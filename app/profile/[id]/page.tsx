@@ -15,6 +15,8 @@ import {
   TeamMemberRecord,
   getTacticalTag,
   getPublicDisplayName,
+  getUserAvatar,
+  calculateContributorPoints,
 } from "@/utils/supabase";
 import { findCharacterByName, SlotCharacter } from "@/data/mockCharacters";
 import CharacterCard from "@/components/matchup/CharacterCard";
@@ -179,15 +181,19 @@ export default function PublicProfilePage() {
     id: userId,
     ingame_name: ingameName,
   });
-  const avatarUrl = profile?.avatar_url || stats?.avatar_url || "";
+  const avatarUrl = getUserAvatar(profile) || getUserAvatar(stats) || "";
   const guildName = profile?.guild_name || stats?.guild_name || null;
   const playerId = profile?.player_id || stats?.player_id || null;
   const bio = profile?.bio || stats?.bio || null;
   const customTitle = profile?.custom_title || stats?.custom_title || null;
 
-  const totalPoints = stats?.total_points ?? 0;
   const totalCounters = stats?.total_counters ?? counters.length;
   const totalUpvotes = stats?.total_upvotes ?? 0;
+  const totalPoints = calculateContributorPoints(
+    totalCounters,
+    totalUpvotes,
+    profile?.penalty_points ?? stats?.penalty_points ?? 0
+  );
   const rankInfo = getUserRankInfo(totalPoints, customTitle);
   const rankTitle = rankInfo.title;
   const rankBadgeClass = rankInfo.badgeClass;
@@ -417,8 +423,8 @@ export default function PublicProfilePage() {
                   </span>
                   <span className="italic text-slate-500 dark:text-slate-400">
                     {isVi
-                      ? "Quy đổi điểm: 1 giải pháp = +2đ • 1 lượt thích = +10đ"
-                      : "Scoring: 1 solution = +2 pts • 1 vote = +10 pts"}
+                      ? "Quy đổi điểm: 1 giải pháp = +20đ • 1 lượt thích = +100đ"
+                      : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts"}
                   </span>
                 </div>
               </div>

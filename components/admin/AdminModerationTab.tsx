@@ -9,6 +9,8 @@ import {
   MatchupRecord,
   DonationRecord,
   getPublicDisplayName,
+  getUserAvatar,
+  matchesVietnameseSearch,
   sanitizeTextInput,
 } from "@/utils/supabase";
 import {
@@ -133,7 +135,8 @@ export default function AdminModerationTab({
     if (!isSupabaseConfigured) return;
     setLoadingCounters(true);
     try {
-      const { data: counters, error } = await supabase
+      let counters: any[] | null = null;
+      const { data: countersWithCustom, error } = await supabase
         .from("counters")
         .select(`
           id,
@@ -142,12 +145,32 @@ export default function AdminModerationTab({
           note,
           votes,
           created_at,
-          profiles:author_id (id, display_name, ingame_name, avatar_url, role, penalty_points)
+          profiles:author_id (id, display_name, ingame_name, avatar_url, custom_avatar_url, role, penalty_points)
         `)
         .order("created_at", { ascending: false })
         .limit(60);
 
-      if (error || !counters) return;
+      if (!error && countersWithCustom) {
+        counters = countersWithCustom;
+      } else {
+        const { data: countersFallback, error: fallbackErr } = await supabase
+          .from("counters")
+          .select(`
+            id,
+            matchup_id,
+            author_id,
+            note,
+            votes,
+            created_at,
+            profiles:author_id (id, display_name, ingame_name, avatar_url, role, penalty_points)
+          `)
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (fallbackErr || !countersFallback) return;
+        counters = countersFallback;
+      }
+
+      if (!counters) return;
 
       const counterIds = counters.map((c) => c.id);
       const matchupIds = Array.from(
@@ -362,7 +385,6 @@ export default function AdminModerationTab({
     let result = [...countersList];
 
     if (counterSearchTerm.trim()) {
-      const term = counterSearchTerm.toLowerCase().trim();
       result = result.filter((c) => {
         const authorName =
           c.profiles?.ingame_name || c.profiles?.display_name || "";
@@ -373,10 +395,10 @@ export default function AdminModerationTab({
           c.counter_team?.map((m) => m.character_name).join(" ") || "";
 
         return (
-          authorName.toLowerCase().includes(term) ||
-          note.toLowerCase().includes(term) ||
-          defNames.toLowerCase().includes(term) ||
-          offNames.toLowerCase().includes(term)
+          matchesVietnameseSearch(authorName, counterSearchTerm) ||
+          matchesVietnameseSearch(note, counterSearchTerm) ||
+          matchesVietnameseSearch(defNames, counterSearchTerm) ||
+          matchesVietnameseSearch(offNames, counterSearchTerm)
         );
       });
     }
@@ -420,7 +442,7 @@ export default function AdminModerationTab({
       counter.profiles?.ingame_name ||
       counter.profiles?.display_name ||
       "Tác giả ẩn danh";
-    const autoDeductPoints = 2 + (counter.votes || 0) * 10;
+    const autoDeductPoints = 20 + (counter.votes || 0) * 100;
 
     const ModalContent = () => {
       const [localPenalty, setLocalPenalty] = useState(0);
@@ -443,7 +465,7 @@ export default function AdminModerationTab({
             </strong>{" "}
             sẽ tự động mất{" "}
             <span className="font-bold underline">
-              2đ bài viết + {counter.votes || 0}0đ lượt thích (tổng:{" "}
+              20đ bài viết + {(counter.votes || 0) * 100}đ lượt thích (tổng:{" "}
               {autoDeductPoints}đ)
             </span>
             .
@@ -1084,7 +1106,7 @@ export default function AdminModerationTab({
                     <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <UserAvatar
-                          src={author?.avatar_url}
+                          src={getUserAvatar(author)}
                           name={authorName}
                           sizeClass="h-7 w-7"
                           textClass="text-[10px]"
@@ -1402,15 +1424,11 @@ export default function AdminModerationTab({
                   {usersList
                     .filter((u) => {
                       if (!userSearch.trim()) return true;
-                      const term = userSearch.toLowerCase().trim();
                       return (
-                        (u.display_name &&
-                          u.display_name.toLowerCase().includes(term)) ||
-                        (u.ingame_name &&
-                          u.ingame_name.toLowerCase().includes(term)) ||
-                        (u.player_id &&
-                          u.player_id.toLowerCase().includes(term)) ||
-                        (u.id && u.id.toLowerCase().includes(term))
+                        matchesVietnameseSearch(u.display_name, userSearch) ||
+                        matchesVietnameseSearch(u.ingame_name, userSearch) ||
+                        matchesVietnameseSearch(u.player_id, userSearch) ||
+                        matchesVietnameseSearch(u.id, userSearch)
                       );
                     })
                     .map((userItem) => {
@@ -1426,7 +1444,7 @@ export default function AdminModerationTab({
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
                               <UserAvatar
-                                src={userItem.avatar_url}
+                                src={getUserAvatar(userItem)}
                                 name={userItem.display_name || "A"}
                                 sizeClass="h-7 w-7"
                                 textClass="text-[10px]"

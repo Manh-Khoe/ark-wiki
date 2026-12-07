@@ -121,4 +121,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Phẳng hóa toàn bộ hệ thống trang (`/`, `/gvg`, `/codes`, `/leaderboard`, `/donate`, `/profile`, `/profile/[id]`, `/settings`) với padding tràn viền `px-3`, góc bo gọn `8px–12px`, viền mảnh `1px` và đường kẻ ngang.
   - Chuẩn hóa 3 Tab Trang Chủ (`grid-cols-3`, `text-[11px] sm:text-sm`) chống cắt chữ `Meta Tier List` và căn đều 3 hàng nút lưới (`3-3-2`) trên `GVGMatchupTab.tsx`.
   - Hiển thị đủ 4 Tháp (`Tháp trên`, `Tháp giữa`, `Tháp dưới`, `Nhà chính`) dạng `grid-cols-2 sm:grid-cols-4`, gỡ bỏ khung lồng khung và căn đều nút hành động trên `GVGCalculator.tsx`.
+- [x] **Giai đoạn 4.12 (Chuẩn Hóa Tiếng Việt, Avatar Tùy Chỉnh & 10x Điểm Thưởng):**
+  - Sửa lỗi UUID khi tạo Tag mới trong Admin (`master_tags` tự sinh UUID, chuẩn hóa slug bằng `normalizeVietnamese`), áp dụng tìm kiếm tiếng Việt không dấu `matchesVietnameseSearch` toàn hệ thống và cấu hình font `latin` + `vietnamese`.
+  - Hỗ trợ đổi Avatar tùy chỉnh (`getUserAvatar`) bằng cách nén ảnh `256x256px` WebP client-side upload lên Storage bucket `avatars`, dán URL trực tiếp hoặc khôi phục ảnh Google mặc định.
+  - Cập nhật công thức thưởng 10x (`+20đ` / giải pháp, `+100đ` / vote) đồng bộ qua `calculateContributorPoints()`, UI hướng dẫn và View SQL `contributor_leaderboard`.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

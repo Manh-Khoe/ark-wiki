@@ -26,6 +26,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import {
   fetchCharacterEquipmentStats,
   getMasterCharacterRarities,
+  matchesVietnameseSearch,
   CharacterEquipmentStats,
   supabase,
   isSupabaseConfigured,
@@ -152,13 +153,13 @@ export default function EquipmentModal({
       })
     : [];
 
-  // Lọc kép: Thỏa mãn Role + Chứa từ khóa tìm kiếm (lọc cả tiếng Anh và tiếng Việt)
+  // Lọc kép: Thỏa mãn Role + Chứa từ khóa tìm kiếm (lọc cả tiếng Anh và tiếng Việt không dấu)
   const filteredBonds = compatibleBonds.filter((bond) => {
     if (!searchBondTerm.trim()) return true;
-    const term = searchBondTerm.trim().toLowerCase();
-    const matchEn = bond.name.toLowerCase().includes(term);
-    const matchVi = bond.name_vi ? bond.name_vi.toLowerCase().includes(term) : false;
-    return matchEn || matchVi;
+    return (
+      matchesVietnameseSearch(bond.name, searchBondTerm) ||
+      matchesVietnameseSearch(bond.name_vi, searchBondTerm)
+    );
   });
 
   // Handle adding a gear set

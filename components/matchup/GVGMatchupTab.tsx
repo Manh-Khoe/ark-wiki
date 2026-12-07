@@ -155,20 +155,29 @@ export default function GVGMatchupTab({
         try {
           const { data: recordsWithProfile, error: profileErr } = await supabase
             .from("counters")
-            .select("*, profiles(id, display_name, avatar_url, ingame_name)")
+            .select("*, profiles(id, display_name, avatar_url, custom_avatar_url, ingame_name)")
             .eq("matchup_id", matchup.id)
             .order("votes", { ascending: false });
 
           if (!profileErr && recordsWithProfile) {
             counterRecords = recordsWithProfile;
           } else {
-            const { data: plainRecords, error: counterErr } = await supabase
+            const { data: fallbackWithProfile, error: fallbackErr } = await supabase
               .from("counters")
-              .select("*")
+              .select("*, profiles(id, display_name, avatar_url, ingame_name)")
               .eq("matchup_id", matchup.id)
               .order("votes", { ascending: false });
-            if (counterErr) throw counterErr;
-            counterRecords = plainRecords || [];
+            if (!fallbackErr && fallbackWithProfile) {
+              counterRecords = fallbackWithProfile;
+            } else {
+              const { data: plainRecords, error: counterErr } = await supabase
+                .from("counters")
+                .select("*")
+                .eq("matchup_id", matchup.id)
+                .order("votes", { ascending: false });
+              if (counterErr) throw counterErr;
+              counterRecords = plainRecords || [];
+            }
           }
         } catch {
           const { data: plainRecords } = await supabase
@@ -206,6 +215,7 @@ export default function GVGMatchupTab({
                     id: profileObj.id || c.author_id,
                     display_name: profileObj.display_name || "Thành viên cộng đồng",
                     avatar_url: profileObj.avatar_url || "",
+                    custom_avatar_url: profileObj.custom_avatar_url || null,
                     ingame_name: profileObj.ingame_name || null,
                   }
                 : null;
@@ -228,6 +238,7 @@ export default function GVGMatchupTab({
                   ? {
                       display_name: profileObj.display_name || "Thành viên cộng đồng",
                       avatar_url: profileObj.avatar_url || "",
+                      custom_avatar_url: profileObj.custom_avatar_url || null,
                     }
                   : null,
               };

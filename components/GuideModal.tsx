@@ -274,13 +274,13 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
                 </h4>
                 <div className="text-[11.5px] text-slate-500 dark:text-slate-400 pl-6 space-y-1 mt-1">
                   <p>
-                    • <strong className="text-slate-700 dark:text-slate-200">+2 điểm:</strong>{" "}
+                    • <strong className="text-slate-700 dark:text-slate-200">{isVi ? "+20 điểm:" : "+20 pts:"}</strong>{" "}
                     {isVi
                       ? "Khi chia sẻ 1 đội hình giải mã Counter mới lên Bàn Chiến Thuật."
                       : "For posting a new verified Counter solution on the Tactical Board."}
                   </p>
                   <p>
-                    • <strong className="text-slate-700 dark:text-slate-200">+10 điểm:</strong>{" "}
+                    • <strong className="text-slate-700 dark:text-slate-200">{isVi ? "+100 điểm:" : "+100 pts:"}</strong>{" "}
                     {isVi
                       ? "Cho mỗi lượt bình chọn 'Hữu ích' nhận được từ thành viên khác (hệ thống chặn tự vote)."
                       : "For each 'Helpful' vote received from peers (self-voting is blocked)."}

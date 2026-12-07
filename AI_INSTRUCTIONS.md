@@ -202,7 +202,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 ## 🏆 12. HỆ THỐNG DANH HIỆU 20 CẢNH GIỚI TU TIÊN, BẢNG XẾP HẠNG & HỒ SƠ CÁ NHÂN (PHASE 3)
 1. **Hệ Thống 20 Cảnh Giới Tu Tiên (Cultivation Realms)**:
    - File định nghĩa & helper dùng chung: `utils/supabase.ts` (`RANK_TIERS`, `getUserRankTitle()`, `getUserRankBadgeClass()`, `getUserRankInfo()`).
-   - Công thức quy đổi điểm: **1 giải pháp = +2đ • 1 lượt thích = +10đ**.
+   - Công thức quy đổi điểm: **1 giải pháp = +20đ • 1 lượt thích = +100đ** (`calculateContributorPoints()` trong `utils/supabase.ts`, giữ nguyên 20 mốc `RANK_TIERS`).
    - **20 Mốc Cảnh Giới Tu Tiên**:
      + Dưới 500đ: **Phàm Nhân**
      + Từ 500đ: **Kim Đan**
@@ -634,3 +634,17 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 4. **Thanh Chọn 4 Tháp Rõ Ràng & Phẳng Hóa `/gvg` (`components/GVGCalculator.tsx`)**:
    - Hiển thị đầy đủ cả 4 nút (`Tháp trên`, `Tháp giữa`, `Tháp dưới`, `Nhà chính`) theo lưới `grid grid-cols-2 sm:grid-cols-4 gap-2 w-full`, loại bỏ nút `+ Thêm tháp tính tốc` chung chung.
    - Gỡ bỏ các khung bo tròn lồng nhau bên trong mỗi tháp; phân tách `Team trên` / `Team dưới` và `Phe mình` / `Phe địch` bằng đường kẻ ngang mảnh (`border-t` / `divide-y`), đồng thời căn đều các cụm nút hành động của từng tháp theo `grid-cols-2 sm:flex sm:flex-wrap`.
+
+
+---
+
+## 🛠️ 22. CHUẨN HÓA TIẾNG VIỆT, AVATAR TÙY CHỈNH & NHÂN 10X ĐIỂM THƯỞNG (PHASE 4.12)
+1. **Sửa Lỗi Tạo Tag UUID, Tìm Kiếm Tiếng Việt Không Dấu & Font Chữ**:
+   - **Tạo Tag (`components/admin/AdminMasterDataTab.tsx`)**: Tuyệt đối không truyền chuỗi slug vào cột `id` khi `insert` vào `master_tags` (để PostgreSQL tự sinh UUID); chuẩn hóa tiếng Việt bằng `normalizeVietnamese()` (`"Khắc Chế"` → `"khac-che"`) cho cột `slug` (có fallback an toàn nếu schema chưa có `slug`).
+   - **Tìm Kiếm Thông Minh (`matchesVietnameseSearch()` trong `utils/supabase.ts`)**: Áp dụng chuẩn hóa không phân biệt dấu tiếng Việt cho bộ lọc ở `/admin` (`AdminMasterDataTab`, `AdminModerationTab`), `/leaderboard`, `CharacterPicker`, `EquipmentModal` và `GVGCalculator`.
+   - **Font Chữ Tiếng Việt (`app/layout.tsx`)**: Cấu hình `subsets: ["latin", "vietnamese"]` cho cả `Geist` và `Geist_Mono`.
+2. **Đổi Avatar Tùy Chỉnh Ưu Tiên Ảnh Riêng (`getUserAvatar`)**:
+   - Helper `getUserAvatar(profile)` trả về `profile?.custom_avatar_url || profile?.avatar_url || null` được áp dụng đồng bộ trên `Navbar`, `/profile`, `/profile/[id]`, `/leaderboard`, `/admin` (`AdminModerationTab`), `GVGMatchupTab`, `CounterList` và `MetaTierListTab`.
+   - Tại `app/profile/page.tsx`: Nén ảnh tải lên qua HTML5 `<canvas>` xuống `256×256px` WebP (`< 100KB`, có fallback JPEG), upload lên Supabase Storage bucket `avatars` tại `${user.id}/avatar.webp` với `?t=${Date.now()}`, hỗ trợ nhập URL ảnh trực tiếp hoặc nút `"Dùng lại ảnh Google"`, và phát sự kiện `"ark-profile-updated"` để `Navbar` cập nhật tức thì.
+3. **Nhân 10x Điểm Thưởng (`+20đ` / giải pháp, `+100đ` / vote)**:
+   - Đồng bộ công thức `calculateContributorPoints(solutions, votes, penalty)` (`solutions * 20 + votes * 100 - penalty`) trên `/leaderboard`, `/profile`, `/profile/[id]`, `AdminModerationTab`, `GuideModal` và View `contributor_leaderboard` trong `supabase_migration.sql`. Giữ nguyên toàn bộ 20 mốc `RANK_TIERS`.

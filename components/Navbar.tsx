@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "@supabase/supabase-js";
-import { supabase, isSupabaseConfigured, getPublicDisplayName } from "@/utils/supabase";
+import { supabase, isSupabaseConfigured, getPublicDisplayName, getUserAvatar } from "@/utils/supabase";
 import {
   Menu,
   X,
@@ -97,6 +97,7 @@ export default function Navbar() {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [ingameName, setIngameName] = useState<string | null>(null);
+  const [navAvatarUrl, setNavAvatarUrl] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -131,26 +132,51 @@ export default function Navbar() {
     };
   }, []);
 
-  // Truy vấn ingame_name và role từ bảng profiles để ẩn tên thật Google & phân quyền admin
+  // Truy vấn ingame_name, role và custom_avatar_url từ bảng profiles (lắng nghe cập nhật live từ /profile)
   useEffect(() => {
     if (!user || !isSupabaseConfigured) {
       setIngameName(null);
+      setNavAvatarUrl(null);
       setUserRole(null);
       return;
     }
-    supabase
-      .from("profiles")
-      .select("ingame_name, role")
-      .eq("id", user.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data?.ingame_name) {
-          setIngameName(data.ingame_name);
-        }
-        if (data?.role) {
-          setUserRole(data.role);
-        }
-      });
+
+    const fetchNavProfile = async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("ingame_name, role, avatar_url, custom_avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (!error && data) {
+        setIngameName(data.ingame_name || null);
+        setUserRole(data.role || null);
+        setNavAvatarUrl(getUserAvatar(data));
+        return;
+      }
+
+      // Fallback an toàn nếu cột custom_avatar_url chưa migrate
+      const { data: fallback } = await supabase
+        .from("profiles")
+        .select("ingame_name, role, avatar_url")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (fallback) {
+        setIngameName(fallback.ingame_name || null);
+        setUserRole(fallback.role || null);
+        setNavAvatarUrl(getUserAvatar(fallback));
+      }
+    };
+
+    fetchNavProfile();
+
+    const handleProfileUpdated = () => {
+      fetchNavProfile();
+    };
+    window.addEventListener("ark-profile-updated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("ark-profile-updated", handleProfileUpdated);
+    };
   }, [user]);
 
   // Handle click outside to close dropdown
@@ -212,7 +238,10 @@ export default function Navbar() {
   };
 
   const userAvatar =
-    user?.user_metadata?.avatar_url || user?.user_metadata?.picture || "";
+    navAvatarUrl ||
+    user?.user_metadata?.avatar_url ||
+    user?.user_metadata?.picture ||
+    "";
   const userDisplayName = getPublicDisplayName({
     id: user?.id,
     ingame_name: ingameName,

@@ -12,6 +12,7 @@ import {
   fetchUserVotedCounterIds,
   getTacticalTag,
   getPublicDisplayName,
+  getUserAvatar,
 } from "@/utils/supabase";
 import { findCharacterByName, SlotCharacter } from "@/data/mockCharacters";
 import CharacterCard from "./CharacterCard";
@@ -499,7 +500,7 @@ export default function CounterList({
                       });
                       const avatarNode = (
                         <UserAvatar
-                          src={item.author?.avatar_url}
+                          src={getUserAvatar(item.author)}
                           name={authorPublicName}
                           sizeClass="w-4 h-4"
                           textClass="text-[9px]"

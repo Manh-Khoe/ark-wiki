@@ -33,6 +33,7 @@ import {
   MasterBondRecord,
   fetchAllTelemetryStats,
   saveCharacterTelemetry,
+  matchesVietnameseSearch,
   CharacterTelemetryStats,
   CharacterTelemetryRecord,
 } from "@/utils/supabase";
@@ -227,20 +228,18 @@ function SearchableSelectInput({
 
   const filteredCharacters = useMemo(() => {
     if (type !== "character") return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return characters.slice(0, 10);
-    return characters.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 12);
+    if (!query.trim()) return characters.slice(0, 10);
+    return characters.filter((c) => matchesVietnameseSearch(c.name, query)).slice(0, 12);
   }, [type, query, characters]);
 
   const filteredBonds = useMemo(() => {
     if (type !== "bond") return [];
-    const q = query.trim().toLowerCase();
-    if (!q) return bonds.slice(0, 12);
+    if (!query.trim()) return bonds.slice(0, 12);
     return bonds
       .filter(
         (b) =>
-          b.name.toLowerCase().includes(q) ||
-          (b.name_vi && b.name_vi.toLowerCase().includes(q))
+          matchesVietnameseSearch(b.name, query) ||
+          matchesVietnameseSearch(b.name_vi, query)
       )
       .slice(0, 15);
   }, [type, query, bonds]);

@@ -21,6 +21,7 @@ export interface AuthorProfile {
   id?: string;
   display_name: string;
   avatar_url?: string;
+  custom_avatar_url?: string | null;
   role?: string;
   player_id?: string | null;
   ingame_name?: string | null;
@@ -34,8 +35,53 @@ export interface AuthorProfile {
   } | null;
 }
 
+/**
+ * Chuẩn hóa chuỗi tiếng Việt về dạng không dấu (hỗ trợ tạo slug sạch và tìm kiếm thông minh)
+ */
+export function normalizeVietnamese(str: string = ""): string {
+  return String(str || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D");
+}
+
+/**
+ * Kiểm tra chuỗi có khớp từ khóa tìm kiếm tiếng Việt không phân biệt dấu và hoa/thường hay không
+ */
+export function matchesVietnameseSearch(
+  text?: string | null,
+  query?: string
+): boolean {
+  const normalizedQuery = normalizeVietnamese(query || "").toLowerCase().trim();
+  if (!normalizedQuery) return true;
+  const normalizedText = normalizeVietnamese(text || "").toLowerCase();
+  return normalizedText.includes(normalizedQuery);
+}
+
+/**
+ * Lấy ảnh đại diện ưu tiên của thành viên (ưu tiên custom_avatar_url, mặc định avatar_url Google)
+ */
+export function getUserAvatar(
+  profile?: { custom_avatar_url?: string | null; avatar_url?: string | null } | null
+): string | null {
+  return profile?.custom_avatar_url || profile?.avatar_url || null;
+}
+
+/**
+ * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ, trừ điểm phạt nếu có)
+ */
+export function calculateContributorPoints(
+  totalCounters: number = 0,
+  totalUpvotes: number = 0,
+  penaltyPoints: number = 0
+): number {
+  const raw = Number(totalCounters || 0) * 20 + Number(totalUpvotes || 0) * 100 - Number(penaltyPoints || 0);
+  return Math.max(0, raw);
+}
+
 // HỆ THỐNG 20 CẢNH GIỚI TU TIÊN (CULTIVATION REALMS)
-// Dựa trên total_points (1 giải pháp = +2đ • 1 lượt thích = +10đ)
+// Dựa trên total_points (1 giải pháp = +20đ • 1 lượt thích = +100đ)
 export interface RankTier {
   title: string;
   minPoints: number;
@@ -286,11 +332,13 @@ export interface ContributorLeaderboardItem {
   id: string;
   display_name: string;
   avatar_url?: string;
+  custom_avatar_url?: string | null;
   player_id?: string | null;
   ingame_name?: string | null;
   guild_name?: string | null;
   bio?: string | null;
   custom_title?: string | null;
+  penalty_points?: number | null;
   total_counters: number;
   total_upvotes: number;
   total_points: number;
@@ -352,6 +400,7 @@ export interface TacticalTag {
 
 export interface MasterTagRecord {
   id: string;
+  slug?: string;
   label: string;
   color_scheme: string;
   color?: string;

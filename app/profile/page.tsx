@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { User } from "@supabase/supabase-js";
 import {
@@ -12,7 +12,10 @@ import {
   getUserRankBadgeClass,
   getUserRankInfo,
   getPublicDisplayName,
+  getUserAvatar,
+  calculateContributorPoints,
   sanitizeTextInput,
+  sanitizeSafeUrl,
   reconstructTeamFromMembers,
   TeamMemberRecord,
   TACTICAL_TAGS,
@@ -49,6 +52,8 @@ import {
   Trash2,
   Clock,
   Quote,
+  Upload,
+  RotateCcw,
 } from "lucide-react";
 
 interface MyCounterItem {
@@ -83,6 +88,9 @@ export default function ProfilePage() {
   const [guildName, setGuildName] = useState("");
   const [playerId, setPlayerId] = useState("");
   const [bio, setBio] = useState("");
+  const [customAvatarUrl, setCustomAvatarUrl] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarFileInputRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   // My Counters Tab State
@@ -121,6 +129,7 @@ export default function ProfilePage() {
         setGuildName(profile.guild_name || "");
         setPlayerId(profile.player_id || "");
         setBio(profile.bio || "");
+        setCustomAvatarUrl(profile.custom_avatar_url || "");
       }
 
       // 2. Lấy số liệu thực chiến từ SQL View contributor_leaderboard
@@ -249,6 +258,158 @@ export default function ProfilePage() {
     setLeaderboardStats(null);
   };
 
+  // Nén & resize ảnh Avatar về 256x256px (< 100KB) ngay trên trình duyệt bằng HTML5 Canvas
+  const compressAvatarTo256WebP = async (
+    file: File
+  ): Promise<{ blob: Blob; mime: string }> => {
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const imageEl = new Image();
+        imageEl.onload = () => resolve(imageEl);
+        imageEl.onerror = () =>
+          reject(
+            new Error(
+              isVi ? "Không thể đọc tệp ảnh đã chọn!" : "Could not read selected image!"
+            )
+          );
+        imageEl.src = objectUrl;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas context unavailable");
+
+      const minSide = Math.min(img.naturalWidth || img.width, img.height || img.naturalHeight);
+      const sx = Math.max(0, ((img.naturalWidth || img.width) - minSide) / 2);
+      const sy = Math.max(0, ((img.naturalHeight || img.height) - minSide) / 2);
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, 256, 256);
+
+      const toBlob = (mime: string, quality: number) =>
+        new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, quality));
+
+      const maxBytes = 100 * 1024;
+      let blob = await toBlob("image/webp", 0.85);
+      let mime = "image/webp";
+
+      if (blob && blob.size >= maxBytes) {
+        const smaller = await toBlob("image/webp", 0.68);
+        if (smaller) blob = smaller;
+      }
+
+      if (!blob) {
+        mime = "image/jpeg";
+        blob = await toBlob("image/jpeg", 0.85);
+        if (blob && blob.size >= maxBytes) {
+          const smallerJpg = await toBlob("image/jpeg", 0.7);
+          if (smallerJpg) blob = smallerJpg;
+        }
+      }
+
+      if (!blob) {
+        throw new Error(isVi ? "Lỗi nén ảnh trên trình duyệt!" : "Image compression failed!");
+      }
+
+      return { blob, mime };
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  };
+
+  const handleAvatarFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !user) return;
+
+    if (!file.type.startsWith("image/")) {
+      showToast(
+        isVi ? "Vui lòng chọn tệp ảnh JPG, PNG hoặc WEBP!" : "Please select a JPG, PNG or WEBP image!",
+        "error"
+      );
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const { blob, mime } = await compressAvatarTo256WebP(file);
+      const uploadPath = `${user.id}/avatar.webp`;
+
+      const { error: uploadErr } = await supabase.storage
+        .from("avatars")
+        .upload(uploadPath, blob, {
+          upsert: true,
+          contentType: mime,
+          cacheControl: "3600",
+        });
+
+      if (uploadErr) throw uploadErr;
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("avatars").getPublicUrl(uploadPath);
+
+      const finalUrl = `${publicUrl}?t=${Date.now()}`;
+
+      const { error: updateErr } = await supabase
+        .from("profiles")
+        .update({ custom_avatar_url: finalUrl })
+        .eq("id", user.id);
+
+      if (updateErr) throw updateErr;
+
+      setCustomAvatarUrl(finalUrl);
+      setProfileData((prev) => (prev ? { ...prev, custom_avatar_url: finalUrl } : prev));
+      window.dispatchEvent(new Event("ark-profile-updated"));
+      showToast(
+        isVi
+          ? "Đã tải lên & cập nhật Avatar tùy chỉnh!"
+          : "Custom avatar uploaded and saved!",
+        "success"
+      );
+    } catch (err: any) {
+      console.error("Lỗi upload avatar:", err);
+      showToast(
+        err?.message ||
+          (isVi
+            ? "Không thể tải ảnh lên bucket avatars. Kiểm tra cấu hình Storage!"
+            : "Failed to upload avatar to storage!"),
+        "error"
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleResetAvatarToGoogle = async () => {
+    if (!user) return;
+    setUploadingAvatar(true);
+    try {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ custom_avatar_url: null })
+        .eq("id", user.id);
+
+      if (error) throw error;
+
+      setCustomAvatarUrl("");
+      setProfileData((prev) => (prev ? { ...prev, custom_avatar_url: null } : prev));
+      window.dispatchEvent(new Event("ark-profile-updated"));
+      showToast(
+        isVi ? "Đã khôi phục sử dụng ảnh đại diện Google!" : "Reverted to Google avatar!",
+        "success"
+      );
+    } catch (err: any) {
+      showToast(
+        err?.message || (isVi ? "Không thể đặt lại Avatar!" : "Failed to reset avatar!"),
+        "error"
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
@@ -256,11 +417,13 @@ export default function ProfilePage() {
     setIsSaving(true);
     try {
       const cleanPlayerId = sanitizeTextInput(playerId, 20).replace(/^#/, "") || null;
+      const safeCustomAvatar = sanitizeSafeUrl(customAvatarUrl) || null;
       const updates = {
         player_id: cleanPlayerId,
         ingame_name: sanitizeTextInput(ingameName, 30) || null,
         guild_name: sanitizeTextInput(guildName, 30) || null,
         bio: sanitizeTextInput(bio, 150) || null,
+        custom_avatar_url: safeCustomAvatar,
       };
 
       const { error } = await supabase
@@ -271,6 +434,7 @@ export default function ProfilePage() {
       if (error) throw error;
 
       setProfileData((prev) => (prev ? { ...prev, ...updates } : null));
+      window.dispatchEvent(new Event("ark-profile-updated"));
       showToast(
         isVi ? "Đã lưu thông tin hồ sơ thành công!" : "Profile updated successfully!",
         "success"
@@ -329,7 +493,7 @@ export default function ProfilePage() {
   };
 
   const userAvatar =
-    profileData?.avatar_url ||
+    getUserAvatar(profileData) ||
     user?.user_metadata?.avatar_url ||
     user?.user_metadata?.picture ||
     "";
@@ -341,9 +505,13 @@ export default function ProfilePage() {
     user?.email?.split("@")[0] ||
     "Chiến Lược Gia";
 
-  const totalPoints = leaderboardStats?.total_points ?? 0;
   const totalCounters = leaderboardStats?.total_counters ?? 0;
   const totalUpvotes = leaderboardStats?.total_upvotes ?? 0;
+  const totalPoints = calculateContributorPoints(
+    totalCounters,
+    totalUpvotes,
+    profileData?.penalty_points ?? 0
+  );
   const rankInfo = getUserRankInfo(totalPoints, profileData?.custom_title);
   const rankTitle = rankInfo.title;
   const rankBadgeClass = rankInfo.badgeClass;
@@ -627,8 +795,8 @@ export default function ProfilePage() {
                   </span>
                   <span className="italic text-slate-500 dark:text-slate-400">
                     {isVi
-                      ? "Quy đổi điểm: 1 giải pháp = +2đ • 1 lượt thích = +10đ"
-                      : "Scoring: 1 solution = +2 pts • 1 vote = +10 pts"}
+                      ? "Quy đổi điểm: 1 giải pháp = +20đ • 1 lượt thích = +100đ"
+                      : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts"}
                   </span>
                 </div>
               </div>
@@ -687,6 +855,93 @@ export default function ProfilePage() {
               </div>
 
               <form onSubmit={handleSaveProfile} className="space-y-4">
+                {/* Ảnh đại diện (Avatar tùy chỉnh) */}
+                <div className="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                        {isVi ? "Ảnh đại diện (Avatar)" : "Profile Avatar"}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        {isVi
+                          ? "Tải ảnh từ máy (tự nén 256×256px WebP < 100KB) hoặc dán URL trực tiếp"
+                          : "Upload image (auto-compressed 256×256px WebP < 100KB) or paste direct URL"}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={uploadingAvatar || !customAvatarUrl}
+                      onClick={handleResetAvatarToGoogle}
+                      className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition disabled:opacity-45 self-start sm:self-auto"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>{isVi ? "Dùng lại ảnh Google" : "Use Google Avatar"}</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <UserAvatar
+                      src={
+                        sanitizeSafeUrl(customAvatarUrl) ||
+                        profileData?.avatar_url ||
+                        user?.user_metadata?.avatar_url ||
+                        user?.user_metadata?.picture ||
+                        ""
+                      }
+                      name={userName}
+                      sizeClass="w-14 h-14"
+                      textClass="text-lg font-black"
+                      className="ring-2 ring-cyan-500/30 shrink-0"
+                    />
+
+                    <div className="flex-1 w-full space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          ref={avatarFileInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          onChange={handleAvatarFileUpload}
+                        />
+                        <button
+                          type="button"
+                          disabled={uploadingAvatar}
+                          onClick={() => avatarFileInputRef.current?.click()}
+                          className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60"
+                        >
+                          {uploadingAvatar ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="h-3.5 w-3.5 text-cyan-400" />
+                          )}
+                          <span>
+                            {uploadingAvatar
+                              ? isVi
+                                ? "Đang xử lý & tải lên..."
+                                : "Compressing & uploading..."
+                              : isVi
+                              ? "Tải ảnh từ máy lên"
+                              : "Upload from device"}
+                          </span>
+                        </button>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={customAvatarUrl}
+                        onChange={(e) => setCustomAvatarUrl(e.target.value)}
+                        placeholder={
+                          isVi
+                            ? "Hoặc dán link ảnh trực tiếp (https://...)"
+                            : "Or paste direct image URL (https://...)"
+                        }
+                        className="h-10 w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none transition focus:border-cyan-500"
+                      />
+                    </div>
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Ingame Name */}
                   <div className="space-y-1.5">

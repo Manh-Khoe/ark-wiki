@@ -10,6 +10,8 @@ import {
   getTagColorClasses,
   TACTICAL_TAGS,
   invalidateMetaBuildsCache,
+  normalizeVietnamese,
+  matchesVietnameseSearch,
   sanitizeSafeUrl,
   sanitizeTextInput,
 } from "@/utils/supabase";
@@ -288,7 +290,7 @@ export default function AdminMasterDataTab({
     try {
       const { data, error } = await supabase
         .from("master_tags")
-        .select("id, label, color_scheme, sort_order, is_active, created_at")
+        .select("*")
         .order("sort_order", { ascending: true });
 
       if (!error && data && data.length > 0) {
@@ -724,9 +726,12 @@ export default function AdminMasterDataTab({
     }
     setSubmittingMaster(true);
     try {
-      const slug = tagForm.id.trim()
-        ? tagForm.id.trim().toLowerCase().replace(/\s+/g, "-")
-        : tagForm.label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      const rawSlugSource = tagForm.id.trim() || tagForm.label.trim();
+      const cleanSlug = normalizeVietnamese(rawSlugSource)
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
 
       const payload = {
         label: sanitizeTextInput(tagForm.label, 60),
@@ -735,18 +740,46 @@ export default function AdminMasterDataTab({
         is_active: Boolean(tagForm.is_active),
       };
 
+      const hasSlugCol =
+        tagsList.length > 0
+          ? Object.prototype.hasOwnProperty.call(tagsList[0], "slug")
+          : null;
+
       if (editingTagId) {
+        const updatePayload =
+          hasSlugCol && cleanSlug ? { ...payload, slug: cleanSlug } : payload;
         const { error } = await supabase
           .from("master_tags")
-          .update(payload)
+          .update(updatePayload)
           .eq("id", editingTagId);
         if (error) throw error;
         showToast(`Đã cập nhật Tag chiến thuật "${payload.label}"`);
       } else {
+        // Tuyệt đối KHÔNG truyền id dạng slug vào cột UUID — để Supabase tự sinh UUID mặc định
+        const tryInsertWithSlug = hasSlugCol === true || (hasSlugCol === null && Boolean(cleanSlug));
+        const insertPayload = tryInsertWithSlug
+          ? { ...payload, slug: cleanSlug }
+          : payload;
+
         const { error } = await supabase
           .from("master_tags")
-          .insert([{ id: slug, ...payload }]);
-        if (error) throw error;
+          .insert([insertPayload]);
+
+        if (error) {
+          const isMissingSlugCol =
+            tryInsertWithSlug &&
+            (error.code === "PGRST204" ||
+              (error.message && error.message.toLowerCase().includes("slug")));
+
+          if (isMissingSlugCol) {
+            const { error: retryErr } = await supabase
+              .from("master_tags")
+              .insert([payload]);
+            if (retryErr) throw retryErr;
+          } else {
+            throw error;
+          }
+        }
         showToast(`Đã thêm Tag chiến thuật mới: "${payload.label}"`);
       }
 
@@ -1113,11 +1146,7 @@ export default function AdminMasterDataTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto pr-1 scrollbar-thin">
               {characterList
-                .filter((c) =>
-                  c.name
-                    .toLowerCase()
-                    .includes(charMasterSearch.toLowerCase().trim())
-                )
+                .filter((c) => matchesVietnameseSearch(c.name, charMasterSearch))
                 .map((char) => {
                   const isCharActive = char.is_active !== false;
                   const charRarity = [3, 4, 5].includes(Number(char.rarity)) ? Number(char.rarity) : 5;
@@ -1622,8 +1651,10 @@ export default function AdminMasterDataTab({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto pr-1 scrollbar-thin">
               {bondsList
-                .filter((b) =>
-                  b.name.toLowerCase().includes(bondSearch.toLowerCase().trim())
+                .filter(
+                  (b) =>
+                    matchesVietnameseSearch(b.name, bondSearch) ||
+                    matchesVietnameseSearch(b.name_vi, bondSearch)
                 )
                 .map((bond) => {
                   const isBondActive = bond.is_active !== false;
@@ -1922,11 +1953,10 @@ export default function AdminMasterDataTab({
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto pr-1 scrollbar-thin">
               {gearsList
                 .filter((g) => {
-                  const term = gearSearch.toLowerCase().trim();
-                  if (!term) return true;
+                  if (!gearSearch.trim()) return true;
                   return (
-                    g.name.toLowerCase().includes(term) ||
-                    (g.effect && g.effect.toLowerCase().includes(term))
+                    matchesVietnameseSearch(g.name, gearSearch) ||
+                    matchesVietnameseSearch(g.effect, gearSearch)
                   );
                 })
                 .map((gear) => (
@@ -2053,20 +2083,19 @@ export default function AdminMasterDataTab({
 
               <div>
                 <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Mã Định Danh (ID Slug){" "}
+                  Slug URL (Tùy chọn){" "}
                   <span className="text-slate-400 font-normal">
-                    (Tự động tạo nếu để trống)
+                    (ID UUID tự sinh bởi hệ thống; để trống slug sẽ tự chuẩn hóa tiếng Việt)
                   </span>
                 </label>
                 <input
                   type="text"
-                  placeholder="VD: burn, stun, burst, sustain..."
+                  placeholder="VD: khac-che, toc-do, hoi-phuc..."
                   value={tagForm.id}
-                  disabled={Boolean(editingTagId)}
                   onChange={(e) =>
                     setTagForm({ ...tagForm, id: e.target.value })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed font-mono"
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono"
                 />
               </div>
 
@@ -2296,11 +2325,11 @@ export default function AdminMasterDataTab({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               {tagsList
                 .filter((t) => {
-                  const term = tagSearch.toLowerCase().trim();
-                  if (!term) return true;
+                  if (!tagSearch.trim()) return true;
                   return (
-                    t.label.toLowerCase().includes(term) ||
-                    t.id.toLowerCase().includes(term)
+                    matchesVietnameseSearch(t.label, tagSearch) ||
+                    matchesVietnameseSearch(t.slug, tagSearch) ||
+                    matchesVietnameseSearch(t.id, tagSearch)
                   );
                 })
                 .map((tag) => {
@@ -2365,7 +2394,7 @@ export default function AdminMasterDataTab({
                           onClick={() => {
                             setEditingTagId(tag.id);
                             setTagForm({
-                              id: tag.id,
+                              id: tag.slug || "",
                               label: tag.label,
                               color_scheme: scheme,
                               sort_order: tag.sort_order ?? 10,

@@ -6,7 +6,7 @@ import {
   REAL_CHARACTERS,
   getElementConfig,
 } from "@/data/mockCharacters";
-import { supabase, isSupabaseConfigured } from "@/utils/supabase";
+import { supabase, isSupabaseConfigured, matchesVietnameseSearch } from "@/utils/supabase";
 import CharacterCard from "./CharacterCard";
 import { Search, RotateCcw } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -212,9 +212,7 @@ export default function CharacterPicker({
 
   const filteredCharacters = useMemo(() => {
     return availableCharacters.filter((char) => {
-      const matchName = char.name
-        .toLowerCase()
-        .includes(searchTerm.toLowerCase().trim());
+      const matchName = matchesVietnameseSearch(char.name, searchTerm);
       const charElLabel = getElementConfig(char.element).label;
       const matchElement =
         selectedElement === "ALL" ||

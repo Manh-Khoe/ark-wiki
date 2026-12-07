@@ -20,6 +20,7 @@ import {
   TACTICAL_TAGS,
   getTacticalTag,
   getPublicDisplayName,
+  getUserAvatar,
   fetchMasterTags,
   TacticalTag,
 } from "@/utils/supabase";
@@ -55,6 +56,7 @@ export interface MetaCounterSolution {
     id?: string;
     display_name: string;
     avatar_url?: string;
+    custom_avatar_url?: string | null;
     ingame_name?: string | null;
   } | null;
   created_at?: string;
@@ -273,6 +275,7 @@ export default function MetaTierListTab({
                 id,
                 display_name,
                 avatar_url,
+                custom_avatar_url,
                 ingame_name
               )
             )
@@ -284,8 +287,8 @@ export default function MetaTierListTab({
         if (!errWithProfiles && dataWithProfiles) {
           data = dataWithProfiles;
         } else {
-          // Fallback nếu profiles relation chưa có foreign key trực tiếp
-          const { data: plainData, error: plainErr } = await supabase
+          // Fallback nếu custom_avatar_url hoặc relation chưa tồn tại
+          const { data: fallbackData, error: fallbackErr } = await supabase
             .from("matchups")
             .select(`
               id,
@@ -304,15 +307,51 @@ export default function MetaTierListTab({
                 losses,
                 tags,
                 created_at,
-                author_id
+                author_id,
+                profiles (
+                  id,
+                  display_name,
+                  avatar_url,
+                  ingame_name
+                )
               )
             `)
             .eq("mode", selectedModeTab)
             .order("created_at", { ascending: false })
             .limit(30);
 
-          if (plainErr) throw plainErr;
-          data = plainData;
+          if (!fallbackErr && fallbackData) {
+            data = fallbackData;
+          } else {
+            const { data: plainData, error: plainErr } = await supabase
+              .from("matchups")
+              .select(`
+                id,
+                matchup_hash,
+                mode,
+                season_id,
+                tags,
+                def_win_rate,
+                sample_matches,
+                created_at,
+                counters (
+                  id,
+                  note,
+                  votes,
+                  wins,
+                  losses,
+                  tags,
+                  created_at,
+                  author_id
+                )
+              `)
+              .eq("mode", selectedModeTab)
+              .order("created_at", { ascending: false })
+              .limit(30);
+
+            if (plainErr) throw plainErr;
+            data = plainData;
+          }
         }
 
         if (data && data.length > 0) {
@@ -383,6 +422,7 @@ export default function MetaTierListTab({
                     id: profileObj.id || cnt.author_id,
                     display_name: profileObj.display_name || "Thành viên cộng đồng",
                     avatar_url: profileObj.avatar_url || "",
+                    custom_avatar_url: profileObj.custom_avatar_url || null,
                     ingame_name: profileObj.ingame_name || null,
                   }
                 : null;
@@ -949,7 +989,7 @@ export default function MetaTierListTab({
                                 });
                                 const avatarNode = (
                                   <UserAvatar
-                                    src={sol.author?.avatar_url}
+                                    src={getUserAvatar(sol.author)}
                                     name={authorPublicName}
                                     sizeClass="w-4 h-4"
                                     textClass="text-[9px]"

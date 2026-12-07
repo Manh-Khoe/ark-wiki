@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import { User } from "@supabase/supabase-js";
 import {
@@ -17,6 +17,7 @@ import {
   Star,
   Swords,
   Crown,
+  Search,
 } from "lucide-react";
 import {
   supabase,
@@ -25,6 +26,9 @@ import {
   getUserRankTitle,
   getUserRankBadgeClass,
   getPublicDisplayName,
+  getUserAvatar,
+  calculateContributorPoints,
+  matchesVietnameseSearch,
 } from "@/utils/supabase";
 import { useLanguage } from "@/contexts/LanguageContext";
 import UserAvatar from "@/components/ui/UserAvatar";
@@ -33,6 +37,7 @@ export default function LeaderboardPage() {
   const { language, t } = useLanguage();
   const isVi = language === "vi";
   const [leaderboard, setLeaderboard] = useState<ContributorLeaderboardItem[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
 
@@ -51,9 +56,52 @@ export default function LeaderboardPage() {
 
       if (error) {
         console.error("Lỗi khi tải bảng xếp hạng:", error);
-      } else {
-        setLeaderboard(data || []);
+        return;
       }
+
+      const rawRows = (data || []) as ContributorLeaderboardItem[];
+      const ids = Array.from(new Set(rawRows.map((r) => r.id).filter(Boolean)));
+      const profileMap = new Map<
+        string,
+        { custom_avatar_url?: string | null; avatar_url?: string; penalty_points?: number | null }
+      >();
+
+      if (ids.length > 0) {
+        const { data: profData, error: profErr } = await supabase
+          .from("profiles")
+          .select("id, custom_avatar_url, avatar_url, penalty_points")
+          .in("id", ids);
+
+        if (!profErr && profData) {
+          profData.forEach((p: any) => profileMap.set(p.id, p));
+        } else {
+          const { data: fallbackProf } = await supabase
+            .from("profiles")
+            .select("id, avatar_url, penalty_points")
+            .in("id", ids);
+          fallbackProf?.forEach((p: any) => profileMap.set(p.id, p));
+        }
+      }
+
+      const normalized = rawRows
+        .map((row) => {
+          const prof = profileMap.get(row.id);
+          const penalty = prof?.penalty_points ?? row.penalty_points ?? 0;
+          return {
+            ...row,
+            avatar_url: prof?.avatar_url || row.avatar_url,
+            custom_avatar_url: prof?.custom_avatar_url ?? row.custom_avatar_url ?? null,
+            penalty_points: penalty,
+            total_points: calculateContributorPoints(
+              row.total_counters,
+              row.total_upvotes,
+              penalty
+            ),
+          };
+        })
+        .sort((a, b) => b.total_points - a.total_points);
+
+      setLeaderboard(normalized);
     } catch (err) {
       console.error("Lỗi fetchLeaderboard:", err);
     } finally {
@@ -89,6 +137,20 @@ export default function LeaderboardPage() {
 
   const top3 = leaderboard.slice(0, 3);
   const restOfLeaderboard = leaderboard.slice(3);
+  const isSearching = searchQuery.trim().length > 0;
+
+  const filteredSearchResults = useMemo(() => {
+    if (!isSearching) return [];
+    return leaderboard
+      .map((item, idx) => ({ item, rank: idx + 1 }))
+      .filter(({ item }) => {
+        const name = getPublicDisplayName(item);
+        return (
+          matchesVietnameseSearch(name, searchQuery) ||
+          matchesVietnameseSearch(item.guild_name, searchQuery)
+        );
+      });
+  }, [leaderboard, searchQuery, isSearching]);
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 relative">
@@ -106,8 +168,8 @@ export default function LeaderboardPage() {
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {isVi
-                ? "Vinh danh các thành viên đóng góp nhiều giải pháp giải mã tháp thủ xuất sắc nhất (1 giải pháp = +2đ • 1 lượt thích = +10đ)"
-                : "Honoring top tacticians contributing the best counter solutions (1 solution = +2 pts • 1 vote = +10 pts)"}
+                ? "Vinh danh các thành viên đóng góp nhiều giải pháp giải mã tháp thủ xuất sắc nhất (1 giải pháp = +20đ • 1 lượt thích = +100đ)"
+                : "Honoring top tacticians contributing the best counter solutions (1 solution = +20 pts • 1 vote = +100 pts)"}
             </p>
           </div>
 
@@ -189,6 +251,31 @@ export default function LeaderboardPage() {
           </div>
         )}
 
+        {/* Thanh Tìm Kiếm Chiến Lược Gia (Tiếng Việt thông minh không dấu) */}
+        <div className="relative w-full">
+          <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={
+              isVi
+                ? "Tìm chiến lược gia theo Tên In-Game (IGN) hoặc Guild..."
+                : "Search tacticians by In-Game Name (IGN) or Guild..."
+            }
+            className="h-10 w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-10 pr-16 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none transition focus:border-cyan-500 dark:focus:border-cyan-400"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-3 top-2.5 text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              {isVi ? "Xóa" : "Clear"}
+            </button>
+          )}
+        </div>
+
         {/* Loading State */}
         {isLoading ? (
           <div className="flex flex-col items-center justify-center py-16 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
@@ -223,6 +310,80 @@ export default function LeaderboardPage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
+        ) : isSearching ? (
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Search className="h-4 w-4 text-cyan-500" />
+                {isVi
+                  ? `Kết quả tìm kiếm (${filteredSearchResults.length})`
+                  : `Search Results (${filteredSearchResults.length})`}
+              </h2>
+            </div>
+
+            {filteredSearchResults.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-400">
+                {isVi
+                  ? `Không tìm thấy chiến lược gia nào khớp với "${searchQuery}".`
+                  : `No tacticians found matching "${searchQuery}".`}
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                {filteredSearchResults.map(({ item, rank }) => {
+                  const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
+                  const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/profile/${item.id}`}
+                      className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-bold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                          #{rank}
+                        </span>
+                        <UserAvatar
+                          src={getUserAvatar(item)}
+                          name={getPublicDisplayName(item)}
+                          sizeClass="w-9 h-9"
+                          className="ring-1 ring-cyan-500/30"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                            {getPublicDisplayName(item)}
+                          </div>
+                          <div className="flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
+                            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${rankBadgeClass}`}>
+                              {rankTitle}
+                            </span>
+                            {item.guild_name && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                [{item.guild_name}]
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="font-black text-sm text-slate-900 dark:text-white">
+                          {item.total_points}{" "}
+                          <span className="text-[10px] font-normal text-slate-400">
+                            {isVi ? "đ" : "pts"}
+                          </span>
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          <span className="text-cyan-600 dark:text-cyan-400 font-bold">
+                            {item.total_counters}
+                          </span>{" "}
+                          {isVi ? "giải pháp" : "solutions"} • {item.total_upvotes} 👍
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         ) : (
           <>
             {/* Top 3 Section */}
@@ -238,7 +399,7 @@ export default function LeaderboardPage() {
                     >
                       <div className="relative mb-1.5">
                         <UserAvatar
-                          src={top3[1].avatar_url}
+                          src={getUserAvatar(top3[1])}
                           name={getPublicDisplayName(top3[1])}
                           sizeClass="w-11 h-11"
                           className="ring-2 ring-slate-400"
@@ -288,7 +449,7 @@ export default function LeaderboardPage() {
                       <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
                       <div className="relative mb-1.5 mt-0.5">
                         <UserAvatar
-                          src={top3[0].avatar_url}
+                          src={getUserAvatar(top3[0])}
                           name={getPublicDisplayName(top3[0])}
                           sizeClass="w-14 h-14"
                           textClass="text-sm font-black"
@@ -338,7 +499,7 @@ export default function LeaderboardPage() {
                     >
                       <div className="relative mb-1.5">
                         <UserAvatar
-                          src={top3[2].avatar_url}
+                          src={getUserAvatar(top3[2])}
                           name={getPublicDisplayName(top3[2])}
                           sizeClass="w-11 h-11"
                           className="ring-2 ring-amber-700/60"
@@ -430,7 +591,7 @@ export default function LeaderboardPage() {
                             className="flex items-center gap-3 mb-4 group hover:opacity-85 transition"
                           >
                             <UserAvatar
-                              src={item.avatar_url}
+                              src={getUserAvatar(item)}
                               name={getPublicDisplayName(item)}
                               sizeClass="w-12 h-12"
                               textClass="text-base font-black"
@@ -549,7 +710,7 @@ export default function LeaderboardPage() {
                                   className="flex items-center gap-2.5 group hover:opacity-85 transition"
                                 >
                                   <UserAvatar
-                                    src={item.avatar_url}
+                                    src={getUserAvatar(item)}
                                     name={getPublicDisplayName(item)}
                                     sizeClass="w-8 h-8"
                                     className="ring-1 ring-cyan-500/30 group-hover:ring-cyan-500/60 transition"
@@ -625,7 +786,7 @@ export default function LeaderboardPage() {
                             </span>
 
                             <UserAvatar
-                              src={item.avatar_url}
+                              src={getUserAvatar(item)}
                               name={getPublicDisplayName(item)}
                               sizeClass="w-9 h-9"
                               className="ring-1 ring-cyan-500/30"

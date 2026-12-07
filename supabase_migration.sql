@@ -638,3 +638,50 @@ DROP POLICY IF EXISTS "Cho phép đọc công khai character_telemetry" ON publi
 CREATE POLICY "Cho phép đọc công khai character_telemetry" ON public.character_telemetry FOR SELECT TO anon, authenticated USING (true);
 DROP POLICY IF EXISTS "Cho phép insert character_telemetry" ON public.character_telemetry;
 CREATE POLICY "Cho phép insert character_telemetry" ON public.character_telemetry FOR INSERT TO anon, authenticated WITH CHECK (true);
+
+-- =========================================================================
+-- 14. PHASE 4.12: CUSTOM AVATAR UPLOAD & BẢNG XẾP HẠNG X10 ĐIỂM THƯỞNG
+-- =========================================================================
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS custom_avatar_url TEXT;
+
+DROP VIEW IF EXISTS public.contributor_leaderboard;
+
+CREATE VIEW public.contributor_leaderboard AS
+SELECT
+  p.id,
+  p.display_name,
+  p.avatar_url,
+  p.custom_avatar_url,
+  p.player_id,
+  p.ingame_name,
+  p.guild_name,
+  p.bio,
+  p.custom_title,
+  COALESCE(p.penalty_points, 0)::integer AS penalty_points,
+  COUNT(c.id)::integer AS total_counters,
+  COALESCE(SUM(c.votes), 0)::integer AS total_upvotes,
+  GREATEST(
+    0,
+    (COUNT(c.id)::integer * 20)
+    + (COALESCE(SUM(c.votes), 0)::integer * 100)
+    - COALESCE(p.penalty_points, 0)::integer
+  )::integer AS total_points
+FROM public.profiles p
+LEFT JOIN public.counters c ON c.author_id = p.id
+GROUP BY
+  p.id,
+  p.display_name,
+  p.avatar_url,
+  p.custom_avatar_url,
+  p.player_id,
+  p.ingame_name,
+  p.guild_name,
+  p.bio,
+  p.custom_title,
+  p.penalty_points
+HAVING COUNT(c.id) > 0
+ORDER BY total_points DESC, total_upvotes DESC, total_counters DESC;
+
+GRANT SELECT ON public.contributor_leaderboard TO anon, authenticated;
