@@ -1,0 +1,14 @@
+names:
+- ag_value
+- avatar
+- name
+nc: 3
+roboflow:
+  license: CC BY 4.0
+  project: ark-recode-gvg
+  url: https://universe.roboflow.com/strong-duong/ark-recode-gvg/dataset/1
+  version: 1
+  workspace: strong-duong
+test: ../test/images
+train: ../train/images
+val: ../valid/images

@@ -1,0 +1,616 @@
+# 🧠 ARK RE:CODE WEB HUB — AI CORE MEMORY & ARCHITECTURAL INSTRUCTIONS
+
+Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Management)** bất di bất dịch cho mọi AI Assistant và lập trình viên tham gia phát triển dự án **Ark Re:Code Web Hub**. Mọi thay đổi mã nguồn trong tương lai BẮT BUỘC phải tuân thủ nghiêm ngặt các quy tắc dưới đây.
+
+---
+
+## 🚫 1. NGUYÊN TẮC BẢO TOÀN CSS & CẤU TRÚC GIAO DIỆN
+- **Tuyệt đối không tự ý xóa hoặc làm hỏng các class CSS cấu trúc**:
+  - `flex`, `grid`, `col-span-*`, `gap-*`
+  - `overflow-y-auto`, `overflow-hidden`, `overscroll-contain`
+  - `z-index` (ví dụ: `z-10`, `z-30`, `z-40`, `z-50`)
+- Mọi thay đổi về layout phải được thảo luận hoặc yêu cầu rõ ràng từ người dùng.
+- **Không dùng `sticky`** cho vùng Sa bàn bên trong cột cuộn độc lập (Split-Pane).
+
+---
+
+## ⚡ 2. THUẬT TOÁN CHUẨN HÓA ĐỘI HÌNH (`generateMatchupHash`)
+- **Quy tắc duy nhất**: Bỏ qua hoàn toàn khái niệm vị trí hoặc chia tuyến (`frontLine` / `backLine`).
+- **Quy trình sinh hash**:
+  1. Nhận vào mảng danh sách tướng (`teamArray`).
+  2. Lọc bỏ hoàn toàn các phần tử rỗng, `null`, `undefined` hoặc chuỗi rỗng `""`.
+  3. Chuẩn hóa tên tướng về chữ thường (`trim().toLowerCase()`).
+  4. Sắp xếp danh sách tên tướng theo bảng chữ cái A-Z (`sort()`).
+  5. Ghép các tên lại với nhau bằng dấu gạch ngang (`join('-')`).
+- **Ví dụ quy chuẩn**:
+  - `["Chloe", "Aoi", "Lily"]` ➔ `"aoi-chloe-lily"`
+  - `["Lily", "", "Chloe", "Aoi"]` ➔ `"aoi-chloe-lily"`
+  - `["Shani", "Feliz", "Noclyn"]` ➔ `"feliz-noclyn-shani"`
+- Cả luồng lưu lên Supabase (`matchups.matchup_hash`) và luồng tự động tra cứu (`fetchCounters`) ĐỀU phải dùng chung thuật toán này.
+
+---
+
+## ⚔️ 3. QUY CHUẨN CHẾ ĐỘ TRẬN ĐẤU (GVG vs ARENA)
+- **Chế độ GVG**:
+  - Mỗi bên hiển thị chính xác **3 ô** (`<DroppableSlot>`): 3 ô Địch (`Thủ 1`, `Thủ 2`, `Thủ 3`) và 3 ô Ta (`Công 1`, `Công 2`, `Công 3`).
+  - Grid: `grid-cols-3`.
+- **Chế độ Arena**:
+  - Mỗi bên hiển thị chính xác **4 ô** (`<DroppableSlot>`): 4 ô Địch (`Thủ 1` đến `Thủ 4`) và 4 ô Ta (`Công 1` đến `Công 4`).
+  - Grid: `grid-cols-4`.
+- **Không dùng logic khóa ô (`disabled={true}`)**:
+  - Số ô render trên màn hình luôn đúng bằng số ô quy định của mode.
+  - Xóa bỏ các văn bản thừa như đếm hệ ("Địch (3/3): 1 Quang...") hay chú thích vị trí ("Tuyến sau Buff 50% Res").
+- **Tự động đồng bộ State khi chuyển đổi Mode**:
+  - Chuyển sang **GVG**: Cắt giảm mảng `enemyTeam` và `allyTeam` về đúng 3 phần tử (`.slice(0, 3)`).
+  - Chuyển sang **Arena**: Mở rộng mảng `enemyTeam` và `allyTeam` thành 4 phần tử (bổ sung `null` nếu cần).
+- **Khởi tạo State rỗng mặc định (Clean Initial State)**:
+  - Khi người dùng mới vào trang, toàn bộ các slot trên Sa bàn (`enemyTeam`, `allyTeam`) và tab Đơn Mục Tiêu (`targetCharacter`, `strongCounters`, `weakCounters`) phải ở trạng thái rỗng hoàn toàn (`null`), tuyệt đối không hardcode tướng mẫu vào initial state.
+
+---
+
+## 🖥️ 4. BỐ CỤC CHIA CỘT ĐỘC LẬP (SPLIT-PANE LAYOUT)
+- **Trên màn hình Desktop (`lg` trở lên)**:
+  - Chia làm 2 cột độc lập song song:
+    - **Cột Trái (Chiếm 60% - 70%)**: Chứa Sa bàn tác chiến (`GVGMatchupTab`) và Danh sách kết quả giải mã (`CounterList`). Có thanh cuộn dọc riêng biệt `overflow-y-auto overscroll-contain` với chiều cao giới hạn `h-[calc(100vh-100px)]`.
+    - **Cột Phải (Chiếm 30% - 40%)**: Chứa Kho tướng (`CharacterPicker`). Có thanh cuộn dọc riêng biệt `overflow-y-auto overscroll-contain`, chiều cao bằng cột trái `h-[calc(100vh-100px)]`.
+- **Trên màn hình Mobile (< `lg`)**:
+  - Tự động chuyển thành xếp chồng (stack) từ trên xuống dưới, cuộn tự nhiên theo thân trang.
+
+---
+
+## 🧊 5. NGUYÊN TẮC HYBRID DATA & MODULE ĐÓNG BĂNG
+1. **Hybrid Data Model**:
+   - Supabase Database chỉ lưu chuỗi Tên nhân vật (Name).
+   - Frontend tự động lookup thông tin chi tiết (ảnh avatar, hệ, role, sao) thông qua `characters.json` / `REAL_CHARACTERS`.
+2. **Đóng Băng Module Tính Tốc GVG**:
+   - `utils/gvgMath.ts` và `components/GVGCalculator.tsx` là các module tính toán Monte Carlo hoàn thiện, tuyệt đối **KHÔNG ĐƯỢC CHỈNH SỬA**.
+
+---
+
+## 🎨 6. QUY TẮC UI/UX CHI TIẾT
+1. **Kéo Thả & Thẻ Tướng Tĩnh (`isDraggable` & `DragOverlay`)**:
+   - Khi kéo thẻ (`isDragging === true`), thẻ gốc ĐỨNG IM tại chỗ (không áp dụng `transform`), chỉ chuyển sang `opacity-50` để giữ chỗ trong Grid, không làm các thẻ khác dồn lên và không gây phình layout / sinh thanh cuộn.
+   - Bản sao bay theo chuột được render bởi `<DragOverlay>` đặt ở Root cao nhất bên ngoài mọi container có scrollbar (`overflow-y-auto`, `overflow-x-auto`).
+   - Mọi danh sách xem trước kết quả (`CounterList`, `MetaTierListTab`) bắt buộc truyền `isDraggable={false}` để thẻ không bị trôi theo khi kéo thả trên Sa bàn.
+2. **Ghi Chú Chiến Thuật (Strategy Note)**:
+   - State khởi tạo luôn là chuỗi rỗng: `useState("")`.
+   - Text mẫu chỉ đặt trong `placeholder`, không lưu text mẫu vào database nếu người dùng không nhập.
+   - Vùng nhập liệu và hiển thị text phải đảm bảo độ tương phản cao ở Dark Mode (`dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400`).
+3. **Thẻ Meta Tier List Tinh Gọn, Đa Giải Pháp & Real Data**:
+   - Sử dụng 100% dữ liệu thực tế từ Supabase (bảng `matchups`, `counters` và `team_members`), lọc trực tiếp theo mode (`gvg` hoặc `arena`), tuyệt đối không dùng mock data tĩnh.
+   - Tỷ lệ giữ tháp được tính từ dữ liệu thực tế: `wins / (wins + losses)` (nếu chưa có trận nào thì mặc định 0%).
+   - Render thẻ tướng bằng `CharacterCard` kèm đầy đủ dữ liệu trang bị `{ character, bond, gears }` và `isDraggable={false}`, giúp hiển thị trọn vẹn mini-badge của Bond và rich hover Tooltip như trên Sa bàn.
+   - Hiển thị theo thứ hạng (`#1`, `#2`) kèm badge tinh gọn (`Meta`, `Phổ Biến`, `Cộng đồng`, `GVG` / `Arena`).
+   - Khu vực "Xem counter" (Expanded Row): Áp dụng bố cục đa giải pháp (map qua mảng `counters`). Phía dưới mỗi khối hiển thị thông tin tác giả `Đóng góp bởi: [Avatar] [display_name]` (hoặc "Thành viên cộng đồng" nếu trống) từ bảng `public.profiles` và cụm thống kê tĩnh `[👍 Hữu ích: {votes}]`.
+   - Sử dụng `flex-1 min-w-0 truncate` để đảm bảo không vỡ layout trên mọi độ phân giải.
+
+---
+
+## 🛡️ 7. HỆ THỐNG BOND & GEAR (TRANG BỊ)
+1. **Quy Tắc Thuật Ngữ (Terminology)**:
+   - TUYỆT ĐỐI giữ nguyên "Bond", "Gear", và giữ nguyên mô tả Effect bằng tiếng Anh.
+   - Không dịch ra "Ký ức đồng hành" hay "Bộ trang bị". Tiêu đề Modal chỉ là "Thiết lập Bond & Gear".
+2. **Cấu Trúc Dữ Liệu Slot & State**:
+   - Mỗi slot trên Sa bàn hỗ trợ cấu trúc mở rộng:
+     ```typescript
+     interface SlotCharacter {
+       name: string;
+       bond: string | null;  // ID của bond (ví dụ 'bond-blissful-moment')
+       gears: string[];      // Mảng ID các set gear (ví dụ ['gear-speed', 'gear-critical'])
+     }
+     ```
+   - Tương thích ngược: Hệ thống tự động nhận cả chuỗi string (tên tướng) lẫn object `SlotCharacter`.
+3. **Quy Tắc Matchup Hash Bất Biến (Hash Invariance)**:
+   - Thuật toán `generateMatchupHash` bóc tách thuộc tính `.name` từ object (hoặc dùng chuỗi string), lọc rỗng, sort A-Z và join('-').
+   - **Mã hash ĐỀ BÀI HOÀN TOÀN KHÔNG ĐỔI** dù có trang bị Gear/Bond hay không, đảm bảo người dùng tra cứu theo tướng vẫn tìm thấy mọi biến thể chiến thuật của cộng đồng.
+4. **Hiển Thị Hybrid Data & Tối Giản Mini-Badge trên CharacterCard**:
+   - Thẻ tướng `CharacterCard` **CHỈ render duy nhất 1 mini-badge của Bond** ở góc dưới bên trái (`bottom-1 left-1`). Ẩn hoàn toàn mini-badge của Gear để chống rối mắt.
+   - **Xóa bỏ icon cài đặt** bên cạnh tên/thẻ. Thao tác mở modal "Thiết lập Bond & Gear" được kích hoạt trực tiếp khi click vào thẻ tướng trên Sa bàn.
+   - **Xóa bỏ thuộc tính `title` thuần**: Thay thế bằng **Rich Hover Tooltip** qua React Portal (`createPortal`) render trực tiếp vào `document.body` với `z-[99999]`, loại bỏ hoàn toàn lỗi cắt xén do container `overflow-y-auto` và đâm xuyên stacking context. State hover (`isHovered`) được cô lập 100% trong từng thẻ (không dùng CSS `group-hover` của component cha). Nội dung Tooltip siêu tinh gọn (Lean UI): Gear được render inline dạng hàng ngang (`flex flex-row` ghép icon liền kề nhau và nối chuỗi tên như "Speed Critical"), ẩn bỏ text Effect và các chữ thừa "(X pieces)" để Tooltip luôn nhỏ gọn và đồng bộ 100% giữa trạng thái "Đã lắp" và "Gợi ý".
+5. **Quy Chuẩn Modal Trang Bị (`EquipmentModal`)**:
+   - Chỉ mở khi click vào thẻ tướng trên Sa bàn (không mở ở Kho tướng bên phải).
+   - Bộ đếm mảnh Gear (Slots Tracker): Tối đa 6 slots. Set 4 món cộng 4 slots, Set 2 món cộng 2 slots. Nếu `gear.requires > remainingSlots`, tự động vô hiệu hóa (`disabled`) lựa chọn.
+   - Bộ lọc Bond: Chỉ hiển thị các Bond trùng Class với nhân vật hoặc thuộc nhóm chung ("Any"). Tối đa 1 Bond.
+   - Cung cấp nút Reset Gear và Xác nhận để cập nhật trực tiếp vào slot tương ứng.
+
+---
+
+## 🗄️ 8. KIẾN TRÚC DATABASE QUAN HỆ & MASTER DATA (SUPABASE SCHEMA V2)
+1. **Bảng Master Data Tĩnh**:
+   - `master_characters`: `id`, `name` (unique), `element`, `role`, `avatar_url`, `detail_url`.
+   - `master_bonds`: `id`, `name`, `class`, `thumbnail_url`.
+   - `master_gears`: `id`, `name`, `requires`, `icon`, `local_icon`, `effect`.
+   - Toàn bộ dữ liệu được quản trị qua script `scripts/seed_master_data.py` và file `supabase_migration.sql`.
+2. **Tái Cấu Trúc Bảng Sa Bàn (Relational Migration)**:
+   - `matchups`: Lưu trữ `id`, `matchup_hash`, `mode`, `season_id` (mặc định 'S1'), `author_id` (UUID tác giả). Đã loại bỏ cột JSON `defense_team`.
+   - `counters`: Lưu trữ `id`, `matchup_id`, `author_id` (UUID tác giả), `note`, `votes`, `wins`, `losses`. Đã loại bỏ cột JSON `counter_team`.
+   - `team_members`: Bảng quan hệ trung gian 1-N:
+     + `id` (uuid, PK)
+     + `parent_id` (uuid) -> Khóa ngoại trỏ tới `matchups.id` hoặc `counters.id`.
+     + `team_type` (text) -> 'defense' hoặc 'offense'.
+     + `slot_index` (int) -> 1, 2, 3, 4.
+     + `character_name` (text) -> Tên nhân vật.
+     + `bond_id` (text) -> ID của Bond trang bị.
+     + `gears` (text[]) -> Mảng chứa ID các set Gear kích hoạt.
+3. **Quy Trình Sync Frontend**:
+   - Khi Insert: Insert bản ghi cha (`matchups` hoặc `counters`) trước kèm `author_id: user.id` để nhận `id`, sau đó insert danh sách slot tương ứng vào `team_members` kèm `parent_id`.
+   - Khi Fetch: Lấy danh sách record cha, đồng thời query bảng `team_members` theo `in('parent_id', parentIds)` và tái cấu trúc thành mảng `SlotCharacter[]` qua helper `reconstructTeamFromMembers`.
+4. **Quy Chuẩn Database (SQL) & Idempotent RLS**:
+   - **QUY TẮC IDEMPOTENT RLS**: Khi viết script cập nhật RLS Policies (`.sql`), BẮT BUỘC phải luôn có lệnh `DROP POLICY IF EXISTS "Tên Policy Chính Xác" ON table_name;` ngay trước lệnh `CREATE POLICY`. Tên policy ở lệnh DROP và CREATE phải khớp nhau 100% từng chữ cái để tránh lỗi `already exists` làm sập quá trình migration.
+
+---
+
+## 🔐 9. HỆ THỐNG XÁC THỰC GOOGLE OAUTH & BẢO VỆ DỮ LIỆU
+1. **Google OAuth State Management**:
+   - Quản lý phiên đăng nhập qua `supabase.auth.onAuthStateChange` và `supabase.auth.getSession()`.
+   - Navbar (`Navbar.tsx`) hiển thị nút `[G] Đăng nhập bằng Google` khi chưa đăng nhập; hiển thị avatar, tên người dùng và nút Đăng xuất khi đã đăng nhập (hỗ trợ cả desktop lẫn mobile drawer).
+2. **Khóa Đóng Góp Đội Hình (Feature Gating)**:
+   - Khi `user` là `null`, nút "Lưu Chiến Thuật" bị vô hiệu hóa (`disabled`, mờ đi `opacity-60 cursor-not-allowed`) và đổi label thành `🔒 Đăng nhập để Lưu`.
+   - Bắt buộc kiểm tra `user` trước khi gửi request insert lên Supabase, tự động gán `author_id: user.id` vào các bản ghi `matchups` và `counters`.
+3. **Chính Sách RLS (Row Level Security)**:
+   - Quản trị tại `supabase_rls_policies.sql`.
+   - SELECT: Cho phép tất cả người dùng (public / anon + authenticated) đọc dữ liệu `matchups`, `counters`, `team_members`, `profiles`, `user_votes` và master data.
+   - INSERT: Chỉ cho phép người dùng có `auth.role() = 'authenticated'` thêm mới, liên kết toàn vẹn quan hệ giữa `team_members` và `matchups` / `counters`.
+4. **Hệ Thống Bình Chọn Tương Tác (Toggle Upvote)**:
+   - Bảng `user_votes`: `id`, `user_id`, `counter_id`, `vote_type`.
+   - Logic: Khi người dùng bấm "Hữu ích":
+     + Nếu chưa đăng nhập: Bật toast thông báo yêu cầu đăng nhập.
+     + Nếu đã đăng nhập: Kiểm tra xem user đã vote chưa. Chưa có -> INSERT `vote_type = 1`; Đã có -> DELETE bản ghi (hủy vote).
+     + Tự động cập nhật Optimistic UI và đồng bộ số vote thực tế vào `counters.votes`.
+     + Nút hiển thị màu chủ đạo nổi bật kèm text "Đã thích" khi user đã vote.
+
+---
+
+## 📱 10. QUY CHUẨN LAYOUT, RESPONSIVE & THUẬT NGỮ (UI RESTRUCTURING)
+1. **Quy Chuẩn Thuật Ngữ (Terminology)**:
+   - Toàn bộ giao diện người dùng sử dụng thuật ngữ **"Bàn Chiến Thuật"** (thay thế hoàn toàn cho từ "Sa bàn").
+   - Giữ nguyên các thuật ngữ tiếng Anh: "Bond", "Gear".
+2. **Khung Layout Chuẩn (Standard Page Container)**:
+   - Toàn bộ nội dung chính của các trang (Dashboard, GVG, Matchup, Leaderboard, Profile, Settings, Donate) và Navbar/Footer phải được bọc trong container chuẩn:
+     `max-w-7xl mx-auto px-4 sm:px-6 lg:px-8`
+   - Đảm bảo độ thẳng lề và độ đồng nhất giao diện trên mọi độ phân giải màn hình.
+3. **Navbar & Dropdown Menu Cá Nhân**:
+   - Navbar tinh gọn giữ đúng 4 link điều hướng chính trên Desktop: `Dashboard` (`/`), `Tính Tốc GVG` (`/gvg`), `Khắc Chế & Meta` (`/matchup`), `Bảng Xếp Hạng` (`/leaderboard`).
+   - Cụm người dùng: Mobile chỉ hiển thị Avatar tròn nhỏ (`w-8 h-8 rounded-full`). Khi click vào Avatar, mở **Dropdown Menu** chứa các liên kết: `Hồ sơ cá nhân (/profile)`, `Cài đặt & Giao diện (/settings)`, `Ủng hộ dự án (/donate)`, toggle `Dark/Light Mode`, và nút `Đăng xuất`.
+   - Nút icon `[?]` mở Hướng dẫn sử dụng Hub dạng Modal nhanh.
+4. **Responsive Mobile Bàn Chiến Thuật (`app/matchup/page.tsx` & `GVGMatchupTab.tsx`)**:
+   - **Sub-tabs**: Dùng `flex overflow-x-auto whitespace-nowrap` bọc ngoài để các tab (`GVG Matchup`, `Đơn Mục Tiêu`, `Meta Tier List`) nằm trên 1 hàng ngang cuộn được trên mobile, không bị nhảy dòng vỡ chữ.
+   - **Ẩn Kho Tướng trên Mobile**: Cột `CharacterPicker` bên dưới bàn chiến thuật có class `hidden lg:flex` để tránh trùng lặp và tiết kiệm diện tích màn hình nhỏ.
+   - **Bottom Sheet Drawer Chọn Tướng**: Khi chạm vào bất kỳ ô trống nào của đội hình trên mobile, hiển thị Bottom Sheet trượt từ dưới lên chứa thanh tìm kiếm, bộ lọc hệ/sao và lưới tướng.
+   - **Auto-Advance Focus**: Sau khi chọn 1 tướng từ Bottom Sheet, hệ thống tự động điền vào ô đó và tự động nhảy focus sang ô trống tiếp theo trong đội hình. Khi đội hình đã đủ tướng (3 tướng cho GVG, 4 tướng cho Arena), tự động đóng Drawer.
+
+---
+
+## 🏷️ 11. HỆ THỐNG TAG CHIẾN THUẬT (TACTICAL TAGS)
+1. **Danh Sách 6 Tag Chuẩn (`TACTICAL_TAGS`)**:
+   - `Dễ mất kiếm đỏ` (rose - đỏ)
+   - `Cần Check Gear` (amber - vàng)
+   - `Farm vé vàng an toàn` (emerald - xanh lá)
+   - `Dành cho Core Team` (purple - tím)
+   - `Mục tiêu dọn dẹp` (sky - xanh dương)
+   - `Phụ thuộc Speed` (orange - cam)
+2. **Quy Tắc Tách Bạch Đội Thủ vs Đội Công**:
+   - Khi người dùng bấm "Lưu Chiến Thuật" trên Bàn Chiến Thuật (`GVGMatchupTab.tsx`), mảng `tags` **CHỈ lưu vào bảng `counters` (giải pháp công)**, TUYỆT ĐỐI KHÔNG lưu hoặc ghi đè `tags` vào bảng `matchups` (đội hình thủ).
+3. **Hiển Thị & Lọc Theo Tag (`MetaTierListTab.tsx`)**:
+   - **Thẻ Đội Thủ**: Hiển thị danh sách `tags` của **giải pháp công Top #1** (giải pháp có nhiều vote nhất).
+   - **Badge Farm An Toàn**: Nếu đội thủ có ít nhất 1 giải pháp công (ở bất kỳ thứ hạng nào) mang tag `Farm vé vàng an toàn`, hiển thị thêm badge phụ nhỏ `✨ Có bài Farm an toàn` bên cạnh.
+   - **Thẻ Giải Pháp Counter**: Hiển thị đầy đủ Badge Tag của từng giải pháp trong phần mở rộng "Xem counter".
+   - **Bộ Lọc Tag**: Thanh lọc dạng nút cuộn ngang bên dưới thanh tìm kiếm lọc các đội hình thủ có ít nhất 1 giải pháp công bên trong chứa tag đang được chọn.
+
+---
+
+## 🏆 12. HỆ THỐNG DANH HIỆU 20 CẢNH GIỚI TU TIÊN, BẢNG XẾP HẠNG & HỒ SƠ CÁ NHÂN (PHASE 3)
+1. **Hệ Thống 20 Cảnh Giới Tu Tiên (Cultivation Realms)**:
+   - File định nghĩa & helper dùng chung: `utils/supabase.ts` (`RANK_TIERS`, `getUserRankTitle()`, `getUserRankBadgeClass()`, `getUserRankInfo()`).
+   - Công thức quy đổi điểm: **1 giải pháp = +2đ • 1 lượt thích = +10đ**.
+   - **20 Mốc Cảnh Giới Tu Tiên**:
+     + Dưới 500đ: **Phàm Nhân**
+     + Từ 500đ: **Kim Đan**
+     + Từ 1.000đ: **Nguyên Anh**
+     + Từ 1.500đ: **Hóa Thần**
+     + Từ 2.000đ: **Luyện Hư**
+     + Từ 3.000đ: **Hợp Thể**
+     + Từ 4.000đ: **Đại Thừa**
+     + Từ 5.000đ: **Phi Thăng**
+     + Từ 6.000đ: **Chân Tiên**
+     + Từ 8.000đ: **Huyền Tiên**
+     + Từ 10.000đ: **Kim Tiên**
+     + Từ 12.000đ: **Đại La Kim Tiên**
+     + Từ 15.000đ: **Chuẩn Đế**
+     + Từ 20.000đ: **Chí Tôn**
+     + Từ 30.000đ: **Thiên Tôn**
+     + Từ 50.000đ: **Thánh Nhân**
+     + Từ 80.000đ: **Đạo Tổ**
+     + Từ 150.000đ: **Hỗn Độn Cảnh**
+     + Từ 250.000đ: **Đế Cảnh**
+     + Từ 1.000.000đ: **Đạp Thiên Đế Cảnh**
+   - **Thanh Tiến Độ Tu Tiên (Cultivation Progress Bar)**: Hiển thị trên `/profile` và `/profile/[id]` phản ánh số điểm cần để đột phá mốc kế tiếp và phần trăm tiến độ.
+   - **Ưu tiên Custom Title**: Nếu tài khoản được Admin cấp `custom_title` trong database `profiles.custom_title`, hệ thống ưu tiên hiển thị `custom_title` trước danh hiệu bậc điểm tự động.
+2. **Trang Bảng Xếp Hạng (`/leaderboard`)**:
+   - Xóa bỏ 100% dữ liệu mock tĩnh. Fetch trực tiếp từ SQL View `contributor_leaderboard` của Supabase, sắp xếp giảm dần theo `total_points`.
+   - **Bục Vinh Danh Top 3**:
+     + Mobile (< 768px): Xếp 3 thứ hạng trên cùng 1 hàng ngang dạng bục (Top 1 nhô cao viền vàng ở giữa, Top 2 bên trái, Top 3 bên phải).
+     + Desktop (md:): Hiển thị 3 thẻ Top 1–3 chi tiết trong grid 3 cột.
+   - **Bảng Tổng Sắp**: Chỉ hiển thị từ Hạng #4 trở đi (không lặp lại Top 1–3).
+   - **Thanh Vị Trí Cá Nhân (My Rank Bar)**: Hiển thị thứ hạng của người dùng hiện tại cả ở banner dưới tiêu đề và thanh ghim nổi linh hoạt (`sticky bottom-3 z-30`).
+3. **Quy Tắc Chặn Tự Vote & Chống Trùng Lặp Đội Hình**:
+   - **Chặn Tự Vote**: Tại `CounterList` và `MetaTierListTab`, nếu `currentUser.id === counter.author_id` thì thay nút bấm bằng badge tĩnh `Bài của bạn • {votes} 👍`. Hàm `toggleCounterVote` trong `utils/supabase.ts` cũng chặn trả về lỗi `SELF_VOTE_BLOCKED` nếu user cố gắng tự vote.
+   - **Chống Trùng Lặp**: Tại `GVGMatchupTab`, trước khi lưu chiến thuật, hệ thống kiểm tra nhanh cả ở bộ nhớ tạm cục bộ lẫn trong database: nếu đội hình thủ đã có giải pháp công với đúng 3 tướng giống nhau (không phân biệt thứ tự qua `generateMatchupHash`) thì hiển thị cảnh báo toast `"Đội hình giải mã này đã tồn tại trên hệ thống!"` và chặn lưu trùng.
+4. **Trang Hồ Sơ Cá Nhân (`/profile`) & Hồ Sơ Công Khai (`/profile/[id]`)**:
+   - Tra cứu và hiển thị chỉ số thực tế của người dùng từ SQL View `contributor_leaderboard`.
+   - `/profile`: Cung cấp form cập nhật trực tiếp `ingame_name`, `guild_name`, `player_id`, và `bio` vào bảng `profiles` với Optimistic Feedback và Toast thông báo trạng thái.
+   - `/profile/[id]`: Trang xem thông tin công khai của bất kỳ thành viên nào (truy vấn theo UUID). Hiển thị bục thông tin cá nhân, `PlayerIdBadge`, 4 thẻ chỉ số cống hiến, thanh tiến độ tu tiên, và toàn bộ các giải pháp Counter mà thành viên đó đã đóng góp kèm đội hình thủ/công chi tiết.
+   - **Liên kết điều hướng**: Click vào Avatar hoặc Tên người đóng góp tại Top 3 / Bảng tổng sắp `/leaderboard`, thẻ Counter ở `MetaTierListTab` và `CounterList` sẽ điều hướng sang `/profile/[id]`.
+5. **Trang Cài Đặt & Giao Diện (`/settings`)**:
+   - Tùy chọn Theme (Sáng/Tối/Hệ thống) được đồng bộ hai chiều: Cập nhật `next-themes` (lưu tại `localStorage`) và tự động lưu vào trường `preferences` (JSONB: `{ "theme": "..." }`) trong bảng `profiles` khi người dùng đã đăng nhập.
+6. **Bộ Thành Phần Giao Diện Tiện Ích (`components/ui/`)**:
+   - `BackButton.tsx`: Nút "Quay lại" gọn nhẹ sử dụng `useRouter().back()` kèm fallback an toàn, tích hợp trên `/profile`, `/profile/[id]`, `/settings`, `/donate`.
+   - `PlayerIdBadge.tsx`: Thẻ hiển thị monospace `#143467717`. Khi hover/active hiện pill nổi `[📋 Copy]`, khi click sao chép UID gốc (không chứa dấu `#`) và đổi trạng thái thành `[✓ Đã chép]` trong 1.5s.
+7. **Tối Ưu Responsive Mobile Cho Leaderboard & Profile**:
+   - `/leaderboard`: Màn hình lớn dùng `<table>` (`hidden md:block`); Mobile (`block md:hidden`) chuyển sang danh sách Thẻ Ngang (Stacked Cards) gọn gàng chống tràn viền và không bẻ chữ xấu.
+   - `/profile` & `/profile/[id]`: Bọc header trong `flex-col sm:flex-row`, lưới thống kê chia `grid-cols-2 lg:grid-cols-4` cân đối.
+
+---
+
+## 🔒 13. BẢO VỆ QUYỀN RIÊNG TƯ GOOGLE ACCOUNT & TRANG ỦNG HỘ ZYPAGE (PHASE 3.1)
+1. **Quy Tắc Ẩn Tên Thật Google & Ưu Tiên Tên In-Game (`getPublicDisplayName`)**:
+   - **Mục tiêu**: Tuyệt đối không hiển thị tên thật của người dùng lấy từ tài khoản Google OAuth (`display_name`) trên các khu vực công cộng để bảo vệ quyền riêng tư người chơi.
+   - **Hàm Chuẩn Hóa**: `getPublicDisplayName(profile)` trong `utils/supabase.ts`:
+     + Nếu `profile.ingame_name` tồn tại và khác rỗng ➔ Trả về `ingame_name`.
+     + Nếu chưa thiết lập `ingame_name` ➔ Tự sinh biệt danh ẩn danh: `'Chiến Lược Gia #' + cleanId.slice(0, 4).toUpperCase()` (với `cleanId` là ID không chứa dấu gạch ngang).
+     + Nếu không có ID ➔ Trả về `'Chiến Lược Gia #ARK'`.
+   - **Phạm vi áp dụng đồng bộ**:
+     + `/leaderboard`: Bục Vinh Danh Top 3 (cả Mobile và Desktop), Bảng Tổng Sắp, và thanh My Rank Bar.
+     + `/profile/[id]`: Tên tiêu đề và thông tin cá nhân công khai.
+     + `CounterList.tsx` & `MetaTierListTab.tsx`: Dòng tác giả `"Đóng góp bởi: [Avatar] [Tên công khai]"`.
+     + `Navbar.tsx`: Nút Avatar góc phải và phần tiêu đề người dùng trong Dropdown Menu.
+     + `/profile`: Khi `!profileData?.ingame_name`, hiển thị Banner màu amber nhắc nhở người dùng đặt Tên Trong Game (IGN) và nêu rõ biệt danh ẩn danh đang được tạm hiển thị.
+
+2. **Trang Ủng Hộ Dự Án (`/donate`) & Tích Hợp ZyPage**:
+   - **Tuyên Bố Bản Quyền & Minh Bạch**:
+     + Hiển thị rõ: *"ARK RE:CODE WEB HUB (v1.0.0) — Dự án mã nguồn mở phi lợi nhuận phục vụ cộng đồng người chơi Ark Re:Code. Mọi tài nguyên đồ họa, tên nhân vật và bản quyền liên quan thuộc về nhà phát triển và phát hành chính thức."*
+     + Minh bạch mục đích đóng góp: 100% duy trì hạ tầng máy chủ Cloud Database (Supabase Pro), băng thông CDN hình ảnh tải nhanh, và tạo động lực cho đội ngũ phát triển tính năng mới.
+   - **Cổng Thanh Toán ZyPage**:
+     + Hằng số cổng: `const ZYPAGE_URL = "https://zypage.vn/arkrecode";`
+     + Khung QR Code: Hiển thị hình ảnh `/zypage-qr.png` kèm Fallback UI đẹp mắt nếu chưa có file ảnh vật lý trên máy chủ.
+     + Nút liên kết ngoài mở cổng thanh toán ZyPage trên tab mới (`target="_blank"` rel="noopener noreferrer").
+     + Biểu mẫu **"Xác Nhận Đóng Góp"**:
+       * Biệt danh / IGN muốn vinh danh (tự động điền theo hồ sơ đăng nhập).
+       * Số tiền đã ủng hộ (VNĐ) kèm các mốc chip chọn nhanh (20.000đ, 50.000đ, 100.000đ, 200.000đ, 500.000đ).
+       * Lời nhắn động viên.
+       * Submit: Gửi lệnh `INSERT` vào bảng `public.donations` với `is_verified: false` và hiển thị Toast: *"Cảm ơn bạn! Đóng góp đã được ghi nhận và sẽ hiển thị lên Bảng Vàng sau khi xác minh."*
+   - **Bảng Vàng Tri Ân (Top Donator) & Lời Nhắn Gần Đây**:
+     + Top 3 Nhà Hảo Tâm: Query từ SQL View `top_donators` (limit 3, order by `total_amount DESC`), hiển thị huy chương Vàng (🥇), Bạc (🥈), Đồng (🥉), tên/IGN, tổng số tiền (format VNĐ), và số lượt đóng góp.
+     + Danh sách Lời Nhắn Tri Ân: Query từ bảng `donations` (`is_verified = true` order by `created_at DESC`), hiển thị tên, số tiền ủng hộ và trích dẫn lời nhắn động viên.
+   - **Idempotent RLS Policies Cho Donations**:
+     + Bảng `public.donations` bật RLS với 2 chính sách chuẩn Idempotent (`DROP POLICY IF EXISTS ...` trước `CREATE POLICY`):
+       1. `Cho phep doc cong khai donations da xac minh`: Cho phép `anon, authenticated` đọc các bản ghi có `is_verified = true`.
+       2. `Cho phep gui xac nhan ung ho donations`: Cho phép `anon, authenticated` gửi thông tin đóng góp mới với `is_verified = false`.
+
+---
+
+## 🎁 14. KHO CODE GAME & THỐNG KÊ THỰC CHIẾN TELEMETRY (PHASE 3.2)
+1. **Trang Kho Code Game (`app/codes/page.tsx`) & Thanh Điều Hướng 5 Mục**:
+   - **Query & Dữ Liệu**: Fetch từ bảng `public.redeem_codes` (`is_active` giảm dần, `created_at` giảm dần). Tự động fallback sang danh sách giftcode cộng đồng nổi bật nếu database chưa có row nào.
+   - **Giao Diện Thẻ Code & Nút Copy 1-Chạm**:
+     + Mã Code in đậm Monospace kèm hiệu ứng Copy 1-chạm (tương tự `PlayerIdBadge`: khi click đổi sang `✓ Đã chép` màu xanh emerald trong 1.5s).
+     + Hiển thị mô tả phần thưởng (`reward_desc`), ngày hết hạn (`expires_at` format ngày tháng hoặc "Vĩnh viễn") và Badge trạng thái: `Còn hạn` (xanh) hoặc `Hết hạn` (xám mờ).
+     + Hướng dẫn trực quan 3 bước nhập code trong cài đặt game Ark Re:Code.
+   - **Chuẩn Hóa Navbar (5 mục chính)**: `Dashboard` (`/`), `Tính Tốc GVG` (`/gvg`), `Khắc Chế & Meta` (`/matchup`), `Kho Code` (`/codes`), `Bảng Xếp Hạng` (`/leaderboard`). Route cũ `/redeem-code` tự động redirect sang `/codes`.
+
+2. **Dữ Liệu Telemetry - Tỷ Lệ Thắng Thủ Trên Meta Tier List (`MetaTierListTab.tsx`)**:
+   - Query mở rộng lấy `def_win_rate` và `sample_matches` từ bảng `matchups`.
+   - **Nguyên Tắc Hiển Thị**:
+     + Nếu `def_win_rate !== null && def_win_rate !== undefined`: Hiển thị Badge nổi bật: `🛡️ Tỷ lệ thắng thủ: {def_win_rate}% ({sample_matches} trận)`.
+     + Tô màu đỏ/cam (`bg-rose-500/15 text-rose-600 border-rose-500/40`) nếu tỷ lệ thắng thủ $\ge 18\%$ (tháp thủ khó chịu/nguy hiểm).
+     + Tô màu xanh lá (`bg-emerald-500/15 text-emerald-600 border-emerald-500/40`) nếu tỷ lệ thắng thủ $< 18\%$.
+     + Nếu `def_win_rate === null`: **ẨN HOÀN TOÀN**, tuyệt đối không hiển thị 0% giả làm sai lệch thông tin chiến thuật.
+
+3. **Gợi Ý Build Chuẩn Thực Chiến 2 Nguồn (Thay Thế Toàn Bộ Mock Data)**:
+   - **Xóa bỏ hoàn toàn** các hàm gợi ý giả định (`getLeanSuggestion`) bịa đặt Speed/Hit hoặc Speed/Crit theo role.
+   - **Kết hợp 2 nguồn dữ liệu thật từ Supabase qua hàm có cache `fetchCharacterEquipmentStats(characterName, characterId)` (`utils/supabase.ts`)**:
+     + **Nguồn 1 (Top Guild Meta Build)**: Query từ bảng `master_characters` lấy cột `meta_build` (`top_bond`, `bond_rate`, `top_sets`, `set_rate`).
+     + **Nguồn 2 (Top Bond Cộng Đồng Dùng)**: Query từ SQL View `public.character_bond_stats` (`character_id`, `bond_id`, `usage_count`) lấy tối đa Top 3 Bond cộng đồng đóng góp thực tế.
+   - **Hiển thị thống nhất trên cả Hover Tooltip (`CharacterCard.tsx`) & Modal Trang Bị (`EquipmentModal.tsx`)**:
+     + Hiển thị đồng thời: Bond phổ biến, Bộ trang bị chuẩn và Top 3 Bond cộng đồng kèm số lượt dùng thực tế.
+     + Nếu nhân vật chưa có bất kỳ dữ liệu nào từ cả 2 nguồn: Hiển thị fallback trung thực *"Chưa có dữ liệu thống kê trang bị cho tướng này"*, tuyệt đối không tự chế tạo số liệu giả.
+
+---
+
+## 🧭 15. TỐI ƯU ĐIỀU HƯỚNG & CẤU TRÚC ROUTE TRANG CHỦ (PHASE 3.3)
+1. **Khắc Chế & Đội Hình Meta Làm Trang Chủ (`/`)**:
+   - Chuyển toàn bộ nội dung Bàn Chiến Thuật, Đơn Mục Tiêu và Meta Tier List từ `/matchup` lên trực tiếp trang chủ `app/page.tsx`.
+   - Route `/dashboard` và `/matchup` thiết lập `redirect("/")` để chống gãy liên kết cũ.
+   - Cập nhật toàn bộ liên kết nội bộ (`Footer.tsx`, `app/leaderboard/page.tsx`, `app/profile/page.tsx`) trỏ về `/`.
+
+2. **Chuẩn Hóa Navbar 4 Mục Tinh Gọn**:
+   - Thanh điều hướng chính gồm đúng 4 mục:
+     1. `Khắc Chế & Meta` (`/`)
+     2. `Tính Tốc GVG` (`/gvg`)
+     3. `Kho Code` (`/codes`)
+     4. `Bảng Xếp Hạng` (`/leaderboard`)
+   - **Khắc Phục Xung Đột Menu Mobile & Avatar Dropdown**:
+     + Thiết lập ràng buộc loại trừ lẫn nhau (Mutual Exclusivity): Khi mở Avatar Dropdown thì tự động đóng menu mobile (`setIsMobileMenuOpen(false)`), và ngược lại khi bấm icon 3 gạch mobile thì tự động đóng Avatar Dropdown (`setIsProfileMenuOpen(false)`).
+     + Xóa bỏ nút "Ủng hộ dự án Ark Re:Code" ở đáy ngăn kéo mobile drawer (chỉ duy trì duy nhất trong menu dropdown của Avatar để tránh trùng lặp).
+
+
+
+
+
+
+
+---
+
+## 🛡️ 16. HỆ THỐNG QUẢN TRỊ ADMIN CMS NÂNG CAO (PHASE 5.1 & 5.2)
+1. **Khắc Phục Cắt Chữ Trên Tooltip Tướng (`CharacterCard.tsx`)**:
+   - Nới chiều rộng tối thiểu Tooltip lên `min-w-[270px] max-w-[320px]`.
+   - Cấu trúc layout 2 tầng cho `Bond phổ biến` và `Bộ trang bị chuẩn`: Tiêu đề & tỷ lệ % ở tầng trên, tên trang bị ở tầng dưới kèm `break-words leading-snug`, bảo toàn trọn vẹn số phần trăm và chống tràn viền.
+
+2. **Trang Quản Trị Hệ Thống (`/admin`) & Bảo Vệ Route**:
+   - **Route Protection**: Kiểm tra xác thực `profiles.role === 'admin'`. Nếu không phải admin hoặc chưa đăng nhập, tự động điều hướng `router.replace('/')`.
+   - **Lối vào quản trị**: Tích hợp mục `Quản Trị Hệ Thống` (`/admin`) với icon `ShieldCheck` bên trong Avatar Dropdown ở `Navbar.tsx` (chỉ hiển thị khi `userRole === 'admin'`).
+   - **4 Tab Quản Lý Toàn Diện Nâng Cấp**:
+     + **Tab 1 — Kho Giftcode (`redeem_codes`)**: Hỗ trợ đầy đủ Thêm mới, Sửa (Edit nạp lên form kèm nút Hủy), Bật/Tắt kích hoạt `is_active` tức thì và Xóa code.
+     + **Tab 2 — Meta & Telemetry (Từ Bot Discord)**:
+       * *Khối A (Build Tướng)*: Cập nhật `top_bond`, `bond_rate`, `top_sets`, `set_rate` vào `master_characters.meta_build`, tự động làm mới cache `invalidateMetaBuildsCache()`.
+       * *Khối B (Tỷ lệ thắng thủ)*: Hiển thị trực quan **Avatar + Tên 3 (hoặc 4) tướng thủ** từ `team_members` / hash, kèm ô tìm kiếm theo tên tướng và điều chỉnh trực tiếp `def_win_rate` (%) & `sample_matches`.
+     + **Tab 3 — Quản Lý Dữ Liệu Game & Tag (Thêm / Sửa / Xóa & Upload Ảnh Trực Tiếp)**:
+        * **6 Class Chuẩn Ark Re:Code**: Cố định đúng 6 Class chính thức: `Warrior`, `Vanguard`, `Defender`, `Caster`, `Sniper`, `Medic` (riêng Bond có thêm `Any`). Tuyệt đối loại bỏ hoàn toàn các class game khác (`Guardian`, `Ranger`, `Healer`, `Assassin`, `Unknown`).
+        * **Sub-tab 4: Tag Chiến Thuật (`master_tags`)**: Cho phép Thêm, Sửa, Xóa, Sắp xếp thứ tự (`sort_order`) và Bật/Tắt (`is_active`) các tag trong bảng `public.master_tags`, kèm chọn bảng 6 màu hiển thị (`rose`, `amber`, `emerald`, `purple`, `sky`, `orange`) và live preview badge.
+        * Nút **"Tải ảnh lên"** upload trực tiếp file `.png`, `.jpg`, `.webp` lên bucket `game-assets` của Supabase Storage, tự động điền URL và hiển thị Preview.
+        * Cung cấp danh sách Quản lý (Xem / Sửa / Xóa) hiện có bên dưới từng form Tướng, Bond, Set Gear và Tag Chiến Thuật.
+      + **Tab 4 — Kiểm Duyệt & Thành Viên**:
+       * *Kiểm duyệt Counter*: Hiển thị trực quan thế trận **Đội Hình Thủ** `VS` **Đội Hình Công Giải Mã** (Avatar + Tên tướng), ghi chú chiến thuật, tác giả và lượt thích. Thanh công cụ Tìm kiếm đa năng kèm Sắp xếp (Mới nhất, Cũ nhất, Lượt thích, Tên tác giả).
+       * *Quản lý Thành viên*: Khóa chống tự hạ quyền (`disabled` chọn quyền cho tài khoản admin hiện tại, hiển thị huy hiệu bảo vệ), gán `custom_title` vinh danh và đổi phân quyền thành viên.
+
+
+---
+
+## ⚛️ 17. QUY CHUẨN AN TOÀN REACT 19 & REACT HOOKS
+1. **Tuân Thủ Tuyệt Đối Rules of Hooks (React 19 Static Flag Safety)**:
+   - Toàn bộ React Hook (`useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`, v.v.) BẮT BUỘC phải đặt ở vị trí cao nhất (top-level) ngay đầu thân hàm component.
+   - **Tuyệt đối không bao giờ** gọi bất kỳ Hook nào sau câu lệnh trả về sớm (`if (...) return ...;`).
+   - Trong các Modal (như `EquipmentModal.tsx`), câu lệnh trả về sớm `if (!isOpen || !character) return null;` phải đặt SAU toàn bộ các khai báo Hooks và biến tính toán phái sinh.
+2. **Không Khai Báo Component Con Bên Trong Thân Hàm Render**:
+   - Mọi component con hoặc hàm render JSX phải được khai báo ở cấp module (cùng file bên ngoài component cha) hoặc tách thành file riêng trong thư mục `components/`.
+3. **An Toàn Dữ Liệu Telemetry & Meta Build**:
+   - Dữ liệu `meta_build` và `character_bond_stats` từ Supabase luôn phải có fallback an toàn khi `null` hoặc `undefined`, tránh gây xáo trộn cây Fiber giữa các lần render.
+
+
+---
+
+## 🛡️ 18. KIẾN TRÚC MODULE ADMIN CMS & NÂNG CẤP TOÀN DIỆN (PHASE 5.3)
+1. **Kiến Trúc Module Hóa Thư Mục `components/admin/`**:
+   - `app/admin/page.tsx`: Gọn nhẹ dưới 250 dòng (quản lý route protection `admin`, chuyển đổi Tab, state `characterMap` và các Modal dùng chung).
+   - `AdminGiftcodeTab.tsx`: Tab 1 — Quản lý Giftcode (Thêm, Sửa, Bật/Tắt, Xóa).
+   - `AdminTelemetryTab.tsx`: Tab 2 — Meta & Telemetry (Build Tướng & Tỷ lệ thắng thủ trực quan).
+   - `AdminMasterDataTab.tsx`: Tab 3 — Dữ Liệu Game & Tag (Tướng, Bond, Set Gear, Tag Chiến Thuật với Color Picker và Upload Storage).
+   - `AdminModerationTab.tsx`: Tab 4 — Kiểm Duyệt & Thành Viên (Kiểm duyệt Counter kèm huy hiệu Bond/Gear, dọn dẹp Đội Thủ Trống, Quản lý thành viên).
+   - `AdminModals.tsx`: Cung cấp `ConfirmModal` (thay thế 100% `window.confirm`/`window.alert`) và `ImagePreviewModal` (phóng to ảnh, sao chép URL, mở tab mới).
+
+2. **Cơ Chế Phóng To Ảnh & Tự Động Thu Gom Rác Storage (Garbage Collection)**:
+   - Tất cả ảnh xem trước trong form và danh sách đều có thể click để mở `ImagePreviewModal`.
+   - Cơ chế Garbage Collection: Admin tải ảnh lên bucket `game-assets` nhưng nếu bấm "Hủy sửa", "Làm mới form", hoặc tải ảnh khác đè lên trước khi lưu, hệ thống sẽ tự động gọi `supabase.storage.from("game-assets").remove([path])` để xóa file mồ côi, tối ưu hóa dung lượng lưu trữ Cloud.
+
+3. **Bảng Chọn Màu Tự Do (Hex Color Picker) Cho Tag Chiến Thuật**:
+   - Tab 3 hỗ trợ chọn màu tự do với bộ chọn native `<input type="color">`, 12 ô màu nhanh (presets) và ô nhập mã Hex (`#...`).
+   - Tương thích ngược: Tag lưu mã hex (`#RRGGBB`) được hệ thống tự sinh `customStyle` (background 10% opacity, border 30% opacity, text màu gốc) và `customActiveStyle` (nền màu gốc, text trắng) đồng bộ trên `GVGMatchupTab`, `MetaTierListTab` và `CounterList`.
+
+4. **Huy Hiệu Bond & Set Gear Mini Trong Kiểm Duyệt Counter**:
+   - Mỗi thẻ tướng ở cả hai bên Đội Thủ và Đội Công trong Tab Kiểm Duyệt đều hiển thị huy hiệu Bond (icon + tên) và Set Gear (icons + tên) nếu có.
+
+5. **Xử Phạt Spam Tác Giả & Dọn Dẹp Đội Thủ Trống**:
+   - Khi xóa Counter spam: Hiển thị cảnh báo trừ 2 điểm tạo bài + 10 điểm mỗi vote, kèm tùy chọn phạt bổ sung (`penalty_points`) trực tiếp vào tài khoản tác giả.
+   - Thêm Sub-tab / Bộ lọc "Đội Thủ Trống (0 giải pháp)" cho phép Admin lọc và dọn dẹp một chạm các đội hình thủ rác/vô tình tạo mà chưa có ai giải mã.
+
+
+---
+
+## ⚡ 19. MÁY TÍNH TỐC ĐỘ GVG NÂNG CẤP & ĐỒNG BỘ TELEMETRY 2 CHIỀU (PHASE 4.1)
+1. **Quản Lý Tên Tiếng Việt Của Bond & Bảng Dịch Nhanh (`AdminMasterDataTab.tsx`)**:
+   - Thêm trường `name_vi` (không bắt buộc) vào form Bond trong cơ sở dữ liệu (`master_bonds`).
+   - Tích hợp công cụ **"Bảng Dịch Nhanh Tiếng Việt"** cho phép Admin dịch nhanh 131 Bond với bộ lọc `"Tất cả"` / `"Chưa dịch"`, hỗ trợ lưu từng dòng bằng nút bấm hoặc phím `Enter` kèm phản hồi lưu tức thì.
+
+2. **Giao Diện Thu Gọn & Quản Lý 4 Tháp Linh Hoạt (`app/gvg/page.tsx` & `GVGCalculator.tsx`)**:
+   - Giữ nguyên 100% thuật toán mô phỏng Monte Carlo (`utils/gvgMath.ts`).
+   - Mặc định chỉ mở 1 tháp gọn gàng; cung cấp thanh điều khiển 4 nút toggle (`Tháp trên`, `Tháp giữa`, `Tháp dưới`, `Nhà chính`) kèm nút `+ Thêm tháp tính tốc`.
+   - Mỗi tháp hỗ trợ nút **`Thu gọn`** (ẩn bảng tính để tiết kiệm không gian) và **`Đóng tháp` (`×`)**.
+   - Tự động lưu và khôi phục trạng thái tháp mở, trạng thái thu gọn và toàn bộ dữ liệu nhập liệu vào `localStorage`.
+
+3. **Nối Luồng 1-Click Từ Bàn Chiến Thuật Sang `/gvg`**:
+   - Trên mỗi thẻ giải pháp Counter tại `GVGMatchupTab.tsx` (`CounterList.tsx`), bổ sung nút **"Tính tốc GVG"** (icon `Zap`). Khi bấm, điều hướng sang `/gvg?def={tên_3_tướng_thủ}&off={tên_3_tướng_công}`.
+   - Tại `/gvg`: Hiển thị **Thanh Điều Phối Nhanh** cho phép chọn Tháp và Vòng (`Team trên` / `Team dưới`), bấm **"Điền vào bảng"** sẽ tự động mở tháp đó và nạp chính xác 3 tướng thủ vào `Phe địch` + 3 tướng công vào `Phe mình`.
+
+4. **Autocomplete Đa Ngôn Ngữ & Dữ Liệu Thực Chiến Telemetry 2 Chiều**:
+   - `SearchableSelectInput`:
+     + Ô `Tên` (Phe mình & Phe địch): Gợi ý thông minh kèm Avatar thu nhỏ.
+     + Ô `Bond` (Bảng kết quả): Tìm kiếm đồng thời theo cả tên tiếng Anh (`name`) và tên tiếng Việt (`name_vi`), hiển thị Thumbnail và cả 2 ngôn ngữ.
+   - **Chiều đọc Telemetry**: Khi chọn tướng `Phe địch`, tự động hiển thị badge thống kê thực chiến: `⚡ Thực chiến: {min}–{max} Spd (TB: {avg}) • {immunity_rate}% Miễn dịch` từ bảng `public.character_telemetry`.
+   - **Chiều ghi Telemetry**: Nút **"Lưu chỉ số thực chiến"** trên header mỗi tháp (chỉ hiện khi đã đăng nhập) cho phép gửi các thông số tốc độ đã tính toán, bond, hp, miễn dịch vào `public.character_telemetry`.
+   - Nút **`Copy bảng`** và **`Copy tất cả bảng`** trích xuất toàn bộ dữ liệu thành văn bản báo cáo có cấu trúc và phản hồi `✓ Đã chép` trong 1.5s.
+
+
+---
+
+## 🌐 20. HỆ THỐNG SONG NGỮ (VI/EN) & TỐI ƯU TRẢI NGHIỆM TÁC CHIẾN (PHASE 4.2)
+1. **Khắc Phục Cắt Khuất Ô Chọn Bond Trong Bảng Tốc GVG (`GVGCalculator.tsx`)**:
+   - Sử dụng React Portal (`createPortal(..., document.body)`) cho menu gợi ý của `SearchableSelectInput`.
+   - Tính toán tọa độ hiển thị tự động qua `getBoundingClientRect()`, giải quyết triệt để vấn đề menu dropdown bị cắt khuất hoặc gây méo thanh cuộn ngang `overflow-x-auto` của bảng kết quả.
+   - Khi chọn Bond: Lưu `bond.id` vào state phục vụ ghi Telemetry (`character_telemetry`), đồng thời hiển thị tên rõ ràng `Tên tiếng Anh (Tên tiếng Việt)` trên ô input và sao chép bảng.
+
+2. **Hiển Thị & Tìm Kiếm Song Ngữ Cho Bond Trên Bàn Chiến Thuật (`EquipmentModal.tsx`)**:
+   - Mở rộng query `master_bonds` lấy thêm trường `name_vi`.
+   - Hỗ trợ tìm kiếm thời gian thực trên cả tên tiếng Anh lẫn tiếng Việt, hiển thị song ngữ với tên tiếng Việt màu hổ phách phía dưới tên tiếng Anh.
+
+3. **Nút "Tính Tốc GVG" Trực Tiếp Trên Bàn Chiến Thuật (`GVGMatchupTab.tsx`)**:
+   - Bổ sung nút **"Tính tốc GVG"** (icon `Zap`) ngay cạnh nút "Lưu Chiến Thuật", kích hoạt khi có ít nhất 1 tướng trên bàn cờ.
+   - Tự động đóng gói danh sách tướng địch và tướng ta thành URL parameters: `/gvg?def={enemy_names}&off={ally_names}` để nạp trực tiếp vào Thanh Điều Phối Nhanh của trang GVG.
+
+4. **Bộ Chuyển Đổi Song Ngữ (Bilingual Switcher) VI / EN (`LanguageContext.tsx`)**:
+   - `LanguageProvider` bao bọc toàn bộ ứng dụng trong `app/layout.tsx`.
+   - Quản lý từ điển tập trung `translations`, cung cấp hàm `t(key, fallback)` và hook `useLanguage()`.
+   - Lưu trữ ngôn ngữ đã chọn vào `localStorage` (`ark_language`) và tự động đồng bộ lên trường `profiles.preferences.language` trên Supabase khi người dùng đã đăng nhập.
+   - Giao diện Cài Đặt (`/settings`) cung cấp 2 nút chọn tương tác `Tiếng Việt` 🇻🇳 và `English` 🇺🇸 với hiệu ứng active, dấu check và thông báo đồng bộ Cloud tức thì.
+   - Đồng bộ nhãn điều hướng trên `Navbar.tsx` (cả Desktop và Mobile Drawer) và menu Hồ sơ người dùng theo ngôn ngữ đã chọn.
+
+
+---
+
+## 📖 21. BỘ LỌC BOND THEO CLASS & MODAL HƯỚNG DẪN 3 TAB (PHASE 4.3)
+1. **Lọc Danh Sách Bond Theo Class Nhân Vật (`components/GVGCalculator.tsx`)**:
+   - Mở rộng state và query `master_characters` lấy thêm thông tin `role` (Class).
+   - Khi chọn Bond cho từng dòng kết quả của Phe địch:
+     + Tra cứu nhân vật tương ứng theo tên (`row.name` / `r.enemy`).
+     + Nếu tìm thấy nhân vật và có `role`, tự động lọc danh sách `master_bonds` chỉ giữ lại các Bond có `bond.class.toLowerCase() === character.role.toLowerCase()` hoặc `bond.class.toLowerCase() === 'any'`.
+     + Nếu chưa khớp nhân vật nào trong DB, hiển thị toàn bộ `master_bonds` như mặc định.
+   - Khi người dùng đổi tên tướng địch ở bảng trên sang tướng khác Class, tự động kiểm tra và xóa giá trị `bondId` cũ nếu Bond đó không còn hợp lệ với Class mới.
+
+2. **Modal Hướng Dẫn Sử Dụng 3 Tab Trực Quan (`components/GuideModal.tsx`)**:
+   - Thiết kế tối giản, bo góc hiện đại, hỗ trợ Dark/Light Mode và Song ngữ Việt – Anh (`useLanguage()`).
+   - Hỗ trợ đóng modal linh hoạt bằng nút `×`, phím `Esc`, hoặc bấm ra ngoài nền mờ backdrop.
+   - Nội dung chia thành 3 Tab súc tích:
+     + **Tab 1: Bàn Chiến Thuật & Meta**: Hướng dẫn xếp đội hình Thủ vs Công (3v3 GVG / 4v4 Arena), tùy biến Bond/Gear gợi ý chuẩn Meta, lọc Meta Tier List theo Tag/Tỷ lệ thắng thủ, và phím tắt 1-chạm `Tính tốc GVG`.
+     + **Tab 2: Tính Tốc Độ GVG**: Giải thích ý nghĩa `%Ag bonus` (0–5% RNG lượt đầu) và `Ag chính` (% thanh CR hiện tại), cách quản lý và thu gọn 4 Tháp độc lập, và nút `Lưu thực chiến` chia sẻ Telemetry.
+     + **Tab 3: Điểm Thưởng & Cảnh Giới**: Quy tắc tính điểm cống hiến (`+2đ/giải pháp`, `+10đ/lượt thích`, chống tự vote), bảo vệ danh tính Google bằng IGN / `Chiến Lược Gia #XXXX`, và danh sách 9 mốc cảnh giới tu tiên.
+   - Kết nối đồng bộ vào nút `[?]` trên thanh điều hướng `components/Navbar.tsx` (cả Desktop Header lẫn Mobile Drawer).
+
+
+---
+
+## 🔒 22. CHUẨN HÓA BẢNG GVG, TƯƠNG PHẢN LIGHT/DARK & BẢO MẬT TOÀN HỆ THỐNG (PHASE 4.4)
+1. **Chuẩn Hóa Cột Bảng Kết Quả Tính Tốc GVG (`components/GVGCalculator.tsx`)**:
+   - Thứ tự 9 cột chuẩn: `Tên` | `Min` | `Max` | `TB` | `Dự đoán` (highlight màu cam nổi bật) | `Chắc chắn đi trước` (`r.allyMin.toFixed(1)`) | `Bond` | `HP` | `Miễn dịch`.
+   - Đã loại bỏ cột `Trung vị` và cột `Chắc chắn đi trước` trùng lặp cũ.
+   - Đồng bộ định dạng xuất clipboard cho cả `Copy bảng` và `Copy tất cả bảng`.
+
+2. **Chuẩn Hóa Tương Phản Sáng / Tối (Light & Dark Mode Contrast)**:
+   - Sửa ô tìm kiếm nhân vật (`CharacterPicker.tsx`) loại bỏ class `focus:bg-white` gây mất chữ trắng trên nền trắng ở Dark Mode; đồng bộ chuẩn `bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100`.
+   - Sửa trạng thái kéo thả (`isOverlay`, `isDragging`) và đang chọn (`isSelected`) trong `CharacterCard.tsx` & `DroppableSlot.tsx` để nền và tên nhân vật luôn tương phản sắc nét trên cả hai giao diện Sáng/Tối.
+   - Bổ sung class màu chữ/nền Light & Dark đầy đủ cho các ô input/select/nút bấm trên `GVGCalculator.tsx`, `AdminModerationTab.tsx`, `AdminMasterDataTab.tsx`, `AdminTelemetryTab.tsx`.
+
+3. **Tăng Cường Bảo Mật Hệ Thống (White-box Security Hardening)**:
+   - **HTTP Security Headers (`next.config.ts`)**: Cấu hình `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection`, `Permissions-Policy`.
+   - **Sanitization & Chống XSS (`utils/supabase.ts`)**: Bổ sung `sanitizeSafeUrl` (chặn `javascript:`, `vbscript:`, `data:text/html`) và `sanitizeTextInput` (loại bỏ control chars & giới hạn độ dài) áp dụng đồng bộ trước khi lưu/render dữ liệu người dùng và quản trị viên.
+   - **Chống IDOR & Leo Thang Đặc Quyền (`supabase_rls_policies.sql` & `utils/supabase.ts`)**:
+     + `saveCharacterTelemetry` bắt buộc xác thực session và gắn `contributor_id = session.user.id`.
+     + `supabase_rls_policies.sql`: Bổ sung helper `public.is_admin()`, trigger `protect_profile_sensitive_columns` (chống user tự sửa `role`/`custom_title`/`penalty_points`), trigger `protect_counter_update` (chống sửa chéo `note`/`tags`/`author_id`), giới hạn `redeem_codes` và storage `game-assets` chỉ cho Admin ghi/xóa, bật RLS cho `character_telemetry` và siết `donations` / `matchups`.
+   - **Bảo Vệ Route `/admin` (`app/admin/page.tsx`)**: Bổ sung listener `onAuthStateChange` tự động thu hồi quyền và chuyển hướng về `/` ngay khi phiên thay đổi hoặc đăng xuất.
+
+
+---
+
+## 🛡️ 23. CHỈNH SỬA HOÀN THIỆN PRE-PRODUCTION (PHASE 4.5)
+1. **Chuẩn Hóa Tên Cột `author_id` Cho `character_telemetry`**:
+   - Cập nhật đồng bộ trong `utils/supabase.ts` (`CharacterTelemetryRecord` & `saveCharacterTelemetry`), `components/GVGCalculator.tsx`, và `supabase_rls_policies.sql` (Mục 12): đổi `contributor_id` thành `author_id` để khớp 100% với schema thật trên Supabase.
+
+2. **Chế Độ An Toàn SFW (Ẩn Ảnh Bond NSFW)**:
+   - Mở rộng `contexts/LanguageContext.tsx` với state toàn cục `hideNsfwBonds` / `setHideNsfwBonds` (lưu `localStorage` key `ark_hide_nsfw_bonds`, mặc định `false`) kèm bộ từ khóa song ngữ VI/EN.
+   - Bổ sung công tắc bật/tắt **"Chế độ An toàn (Ẩn ảnh Bond NSFW)"** trên `/settings` (`app/settings/page.tsx`).
+   - Tự động ẩn ảnh thumbnail gốc của Bond và thay bằng khung biểu tượng trung tính (`Shield` + tên Class) trên toàn bộ hệ thống: `EquipmentModal.tsx`, `CharacterCard.tsx` (mini-badge + tooltip), `GVGCalculator.tsx` (dropdown gợi ý Bond), `CounterList.tsx` / `GVGMatchupTab.tsx`, `AdminMasterDataTab.tsx`, và `AdminModerationTab.tsx`.
+
+3. **Xóa Tài Khoản Thành Viên Trong Quản Trị (`components/admin/AdminModerationTab.tsx`)**:
+   - Bổ sung nút đỏ **"Xóa"** (`Trash2`) ở cuối mỗi dòng thành viên (tự động ẩn ở dòng tài khoản Admin đang đăng nhập).
+   - Khi bấm sẽ mở `ConfirmModal` cảnh báo mất toàn bộ giải pháp, vote và xóa khỏi Bảng Xếp Hạng; khi xác nhận gọi RPC `supabase.rpc('admin_delete_user', { target_user_id })`, làm mới danh sách và hiện Toast thành công.
+
+
+---
+
+## 🚀 24. HOÀN THIỆN DỮ LIỆU THẬT, QUẢN LÝ CÁ NHÂN & MOMO QR (PHASE 4.6)
+1. **Xóa Sạch Mock Giftcode Trên Kho Code (`app/codes/page.tsx`)**:
+   - Loại bỏ hoàn toàn mảng `FALLBACK_CODES` giả lập. Trang `/codes` chỉ truy vấn dữ liệu thật từ bảng `public.redeem_codes` trên Supabase và hiển thị thông báo trạng thái trống song ngữ VI/EN khi chưa có code nào.
+
+2. **Chuẩn Hóa Cột Màu `color_scheme` Cho Tag Chiến Thuật**:
+   - Sửa đồng bộ `utils/supabase.ts` (`MasterTagRecord`, `fetchMasterTags`) và `components/admin/AdminMasterDataTab.tsx` sử dụng đúng tên cột database là `color_scheme` cho toàn bộ truy vấn `select`, `insert`, `update` và hiển thị.
+
+3. **Quản Lý "Bài Giải Mã Của Tôi" Trên Hồ Sơ (`app/profile/page.tsx`) & RLS Xóa Bài (`supabase_rls_policies.sql`)**:
+   - Bổ sung Sub-tab **"Bài giải mã của tôi"** hiển thị đội hình Thủ vs Công, Tag, Ghi chú, Lượt thích và nút **"Xóa bài"** kèm `ConfirmModal` xác nhận (xóa `team_members` con trước khi xóa `counters`).
+   - Cập nhật `supabase_rls_policies.sql` cho phép tác giả (`author_id = auth.uid()`) được xóa các dòng `counters` và `team_members` của chính mình.
+
+4. **Vùng Nguy Hiểm Trên Cài Đặt (`app/settings/page.tsx`)**:
+   - Khi đã đăng nhập, hiển thị khối **"Vùng Nguy Hiểm"** (hỗ trợ song ngữ VI/EN) gồm 2 tính năng kèm `ConfirmModal` cảnh báo:
+     + **Xóa toàn bộ bài giải mã của tôi** (xóa sạch `team_members` và `counters` thuộc về `user.id`).
+     + **Xóa tài khoản vĩnh viễn** (gọi RPC `delete_own_account`, đăng xuất và điều hướng về `/`).
+
+5. **Chuyển Trang Ủng Hộ (`app/donate/page.tsx`) Sang QR Ví MoMo**:
+   - Gỡ bỏ hoàn toàn `ZYPAGE_URL` và mọi nội dung/nút bấm liên quan đến ZyPage.
+   - Thay bằng khung hiển thị **Mã QR Ví MoMo** từ `/momo-qr.png` kèm xử lý `onError` fallback hướng dẫn chép ảnh vào thư mục `public/`, giữ nguyên form Xác Nhận Đóng Góp & Bảng Vàng Tri Ân.
+
+
+---
+
+## 🛡️ 25. PHÂN QUYỀN RBAC CHẶT CHẼ, SONG NGỮ TOÀN DIỆN & MOBILE RESPONSIVE (PHASE 4.7)
+1. **Quy Tắc Kiến Trúc Song Ngữ Bắt Buộc (`contexts/LanguageContext.tsx`)**:
+   - **BẮT BUỘC**: Mọi tính năng, trang hoặc component mới/chỉnh sửa sau này BẮT BUỘC phải khai báo đầy đủ 2 ngôn ngữ `vi` và `en` trong `contexts/LanguageContext.tsx`, tuyệt đối không hardcode văn bản giao diện một ngôn ngữ.
+   - `LanguageProvider` đồng bộ tập trung `user`, `userRole` (`'viewer' | 'contributor' | 'admin' | null`), `isAuthLoading`, `language` (`'vi' | 'en'`), `hideNsfwBonds`, và hàm `t(...)` cho toàn bộ ứng dụng.
+
+2. **Phân Quyền Chặt Chẽ Theo Vai Trò (`Anonymous` / `viewer` / `contributor` / `admin`)**:
+   - **Khách chưa đăng nhập (Anonymous)**: Chỉ được xem `/codes`, `/leaderboard`, `/donate`, và tra cứu đội hình khắc chế trên `/`. Bấm Like/Upvote (`CounterList.tsx`, `MetaTierListTab.tsx`) sẽ mở Modal nhắc *"Vui lòng đăng nhập Google để bình chọn giải pháp"*. Bị chặn truy cập `/gvg` và không được lưu chiến thuật mới.
+   - **Tài khoản `viewer` (mặc định khi đăng ký mới)**: Được Like/Upvote, chỉnh sửa hồ sơ cá nhân (`/profile`, `/settings`). **Bị khóa trang Tính Tốc GVG (`/gvg`)** bằng màn hình Access Restricted Gate (yêu cầu quyền Contributor trở lên) và **bị khóa nút "Lưu Chiến Thuật"** trên Bàn Chiến Thuật (`GVGMatchupTab.tsx`).
+   - **Tài khoản `contributor` & `admin`**: Toàn quyền sử dụng `/gvg`, đóng góp chiến thuật (`matchups`, `counters`, `team_members`), và lưu `character_telemetry`.
+   - **Row Level Security (`supabase_rls_policies.sql`)**: Bổ sung helper `public.is_contributor_or_admin()` khóa thao tác `INSERT` trên `matchups`, `counters`, `team_members` và `character_telemetry` chỉ cho `contributor`/`admin` ở tầng Database (vẫn giữ `user_votes` và update `votes` trên `counters` mở cho `authenticated` để `viewer` có thể bình chọn).
+
+3. **Chuẩn Hóa Mobile Responsive (`375px` - `430px`)**:
+   - Đảm bảo không tràn ngang trên toàn bộ trang, modal, thanh lọc tag (`overflow-x-auto`), cụm 4 Tháp `/gvg`, và lưới nhập liệu (`AllyRow` / `EnemyRow` tự xếp 2 hàng gọn gàng trên `< sm`).
+   - Nút bấm và ô nhập liệu tương tác đảm bảo vùng chạm tối thiểu `38px`–`40px+` (`min-h-[38px]` / `h-10`).
+
+
+---
+
+## 🛠️ 26. TINH CHỈNH UX, AVATAR GOOGLE FALLBACK & BÀN CHIẾN THUẬT (PHASE 4.8)
+1. **Đồng Bộ & Fallback Avatar Google Toàn Hệ Thống (`components/ui/UserAvatar.tsx`, `contexts/LanguageContext.tsx`)**:
+   - Tạo component dùng chung `UserAvatar` tích hợp sẵn `referrerPolicy="no-referrer"` và xử lý `onError` tự động chuyển sang avatar gradient kèm chữ cái đầu tên hiển thị, áp dụng đồng bộ trên `Navbar.tsx`, `CounterList.tsx`, `MetaTierListTab.tsx`, `AdminModerationTab.tsx`, `/leaderboard`, `/profile`, `/profile/[id]`.
+   - Trong `LanguageContext.tsx`, khi đăng nhập nếu `profiles.avatar_url` đang trống mà `user.user_metadata` có `avatar_url`/`picture`, tự động cập nhật đồng bộ lên bảng `profiles`.
+
+2. **Hoàn Thiện Kéo Thả & Quy Tắc Đội Hình Bàn Chiến Thuật (`app/page.tsx`, `CharacterCard.tsx`, `DroppableSlot.tsx`, `CharacterPicker.tsx`, `GVGMatchupTab.tsx`)**:
+   - Kích hoạt song song `PointerSensor` và `TouchSensor` (`delay: 150, tolerance: 5`) kèm `touch-none` trên `CharacterCard` kéo thả cho cảm ứng Mobile.
+   - Kéo tướng giữa 2 ô cùng phe thực hiện hoán đổi vị trí (Swap) kèm trang bị Bond/Gear; khóa gắn/mở `EquipmentModal` trên Đội Phòng Thủ (`enemy`) và tự động xóa Bond/Gear khi bấm `Đổi phe`.
+   - Chống chọn trùng tướng trong cùng một đội hình (vẫn cho phép đối đầu gương 2 phe), hiển thị nhãn trạng thái trực quan trên `CharacterPicker`.
+
+3. **Tối Ưu Meta Tier List & Máy Tính Tốc Độ GVG (`/gvg` & `MetaTierListTab.tsx`)**:
+   - Bổ sung nút **`Tính tốc GVG`** (`Zap`) ngay cạnh nút `Nạp vào Bàn Chiến Thuật ->` trong danh sách giải pháp cộng đồng trên `MetaTierListTab.tsx`.
+   - Sắp xếp lại `GVGCalculator.tsx` theo từng vòng (**Team trên** / **Team dưới**) có nút thu gọn riêng từng vòng, thêm thanh nút tính/copy/lưu phía dưới vùng nhập liệu, và hiển thị kết quả dạng thẻ xếp dọc (`md:hidden`) trên Mobile.
+   - Vá hàm `saveCharacterTelemetry` (`utils/supabase.ts` & `GVGCalculator.tsx`) loại bỏ trường `source` không tồn tại trong bảng `character_telemetry`.
+
+
+---
+
+## 🏁 27. VÁ LỖI PRODUCTION, ĐỒNG BỘ THEME & KIỂM SOÁT HIỂN THỊ DỮ LIỆU (PHASE 4.9)
+1. **Bảo Toàn Kết Quả Tính Tốc Độ GVG Khi Chuyển Trang (`components/GVGCalculator.tsx`)**:
+   - Hợp nhất toàn bộ state 4 Tháp (`openTowerIds`, `collapsedTowerIds`, `towersData` bao gồm cả nhập liệu lẫn `topResults` & `bottomResults`) vào `localStorage` key `ark_gvg_calculator_state`, sử dụng cờ `isStorageHydrated` để chống ghi đè trạng thái rỗng ban đầu trước khi khôi phục xong.
+   - Giữ tương thích ngược đọc fallback từ các key `ark_gvg_*_v2` cũ nếu chưa có key hợp nhất, và chỉ cập nhật đúng Tháp & Vòng được chọn khi bấm `"Điền vào bảng"` trên Thanh Điều Phối Nhanh.
+
+2. **Quản Trị Duyệt Đóng Góp & Phạt Spam Đội Thủ Trống (`components/admin/AdminModerationTab.tsx`)**:
+   - Bổ sung Sub-tab **`4. Duyệt Đóng Góp`** hiển thị riêng đơn chờ duyệt (`is_verified = false`) và đã duyệt (`is_verified = true`) từ bảng `public.donations`, hỗ trợ **`Duyệt lên Bảng Vàng`** và **`Xóa đơn`** (kèm `ConfirmModal`).
+   - Nâng cấp Sub-tab **`2. Đội Thủ Trống`**: truy vấn `matchups.author_id` + `profiles` để hiển thị **`Người tạo: [IGN / Chiến Lược Gia #XXXX]`**, đồng thời tích hợp bộ chọn điểm phạt spam (`+0đ`, `+10đ`, `+20đ`) cộng vào `profiles.penalty_points` trước khi xóa.
+
+3. **Quản Lý Theme Tập Trung & Chống Nhấp Nháy (`/settings`, `ThemeToggle.tsx`, `LanguageContext.tsx`, `app/layout.tsx`)**:
+   - Cấu hình `storageKey="ark_theme"` trên `ThemeProvider` và quản lý tập trung `theme`, `resolvedTheme`, `setTheme` bên trong `LanguageContext.tsx` (chỉ đồng bộ 1 lần duy nhất từ `profiles.preferences.theme` cho mỗi phiên `user.id` qua `lastSyncedThemeUserIdRef`).
+   - Loại bỏ toàn bộ listener theme trùng lặp khỏi `app/settings/page.tsx` và `ThemeToggle.tsx` giúp nút Header và Cài đặt đồng bộ tức thì 100%, không bị giật ngược lại theme cũ khi chuyển trang.
+
+4. **Bật/Tắt Hiển Thị Tướng & Bond (`is_active`) + Xóa Sạch Mock Tag Fallback**:
+   - `AdminMasterDataTab.tsx` & `app/admin/page.tsx`: Thêm nút **`Đang bật` / `Đang ẩn`** cập nhật trực tiếp cột `is_active` cho Tướng (`master_characters`) và Bond (`master_bonds`).
+   - Tự động ẩn các mục `is_active === false` khỏi giao diện người dùng tại `CharacterPicker.tsx`, `EquipmentModal.tsx`, và `GVGCalculator.tsx`.
+   - Loại bỏ hoàn toàn fallback trả về `TACTICAL_TAGS` giả khi bảng `master_tags` rỗng (`utils/supabase.ts`, `AdminMasterDataTab.tsx`, `GVGMatchupTab.tsx`, `MetaTierListTab.tsx`, `app/profile/page.tsx`).
+
+5. **Đổi Tên `PvP Matchup`, Fix Mobile `GuideModal` & Đánh Dấu `Đơn Mục Tiêu` Coming Soon**:
+   - Chuẩn hóa tiêu đề Tab 1 thành **`PvP Matchup`** (`LanguageContext.tsx`, `app/page.tsx`, `GVGCalculator.tsx`, `GuideModal.tsx`).
+   - Sửa thanh 3 tab trong `GuideModal.tsx` sang `grid grid-cols-3` bố cục gọn trên Mobile `375px–390px` để Tab 3 không bị cắt chữ.
+   - Bổ sung nhãn và banner **`Coming Soon`** nổi bật trên `SingleCounterTab.tsx` trong khi vẫn giữ tương tác kéo thả xem trước khắc chế hệ.
+
+
+---
+
+## 🌟 28. QUẢN LÝ ĐỘ HIẾM (`rarity`), `sessionStorage` GVG & SẠCH MOCK DATA (PHASE 4.10)
+1. **Quản Lý Số Sao / Độ Hiếm (`rarity`: 5★, 4★, 3★) Cho Nhân Vật**:
+   - Mở rộng `MasterCharacterRecord`, `MasterCharacterItem`, `Character` và truy vấn `master_characters` với cột `rarity` (mặc định `5`).
+   - `AdminMasterDataTab.tsx`: Bổ sung trường chọn **Độ hiếm (`5★`, `4★`, `3★`)** trong form Thêm/Sửa Tướng, đồng thời hiển thị badge số sao và cụm nút bấm chuyển nhanh (`5★` | `4★` | `3★`) trực tiếp trên từng thẻ tướng để Admin chỉnh hàng loạt không cần mở form.
+   - Đồng bộ `rarity` thực tế từ DB qua `getMasterCharacterRarities()` (`utils/supabase.ts`) tới `CharacterPicker.tsx` (lọc & hiển thị), `CharacterCard.tsx` (badge góc phải dưới), và `EquipmentModal.tsx` (badge trên Header modal).
+
+2. **Cân Đối Chiều Cao Nhập Liệu `/gvg` & Lưu Tạm Theo Phiên `sessionStorage` (`components/GVGCalculator.tsx`)**:
+   - Xóa bỏ hoàn toàn dòng badge `⚡ Thực chiến: ...` bên dưới các ô nhập tướng của `Phe địch` để giữ cân đối tuyệt đối chiều cao giữa cột `Phe mình` và `Phe địch`.
+   - Chuyển lưu tạm trạng thái (`ark_gvg_calculator_state`) sang **`sessionStorage`** (chỉ giữ trong phiên tab đang mở, tự dọn sạch khi đóng tab).
+   - Khi bấm **"Điền vào bảng"** từ Thanh Điều Phối Nhanh (`?def=...&off=...`): reset sạch toàn bộ thông số cũ của các dòng bị ghi đè (`start: ""`, `end: "101"`, `speed: ""` cho `Phe mình`; `start: ""`, `end: ""`, xóa `bond`/`hp`/`hasImmunity` cho `Phe địch`) và xóa mảng kết quả `topResults` / `bottomResults` của tháp/vòng tương ứng.
+
+3. **Xóa Sạch Trạng Thái Giả Trong `EquipmentModal.tsx` & Chuẩn Hóa Favicon (`app/layout.tsx`)**:
+   - Khung **Gợi ý Build Meta** trong `EquipmentModal.tsx` chỉ hiển thị khi có `meta_build` hoặc `character_bond_stats` thật từ DB; ẩn hoàn toàn khung này nếu nhân vật chưa có dữ liệu.
+   - Chuẩn hóa `metadata` (`title: "Ark Re:Code Web Hub"`, cấu hình `icons`) trong `app/layout.tsx` sẵn sàng nhận `app/icon.png` hoặc `public/favicon.ico`.

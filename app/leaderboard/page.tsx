@@ -1,0 +1,744 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { User } from "@supabase/supabase-js";
+import {
+  Trophy,
+  Medal,
+  ThumbsUp,
+  ShieldCheck,
+  ArrowRight,
+  Sparkles,
+  Users,
+  Loader2,
+  RefreshCw,
+  Shield,
+  Star,
+  Swords,
+  Crown,
+} from "lucide-react";
+import {
+  supabase,
+  isSupabaseConfigured,
+  ContributorLeaderboardItem,
+  getUserRankTitle,
+  getUserRankBadgeClass,
+  getPublicDisplayName,
+} from "@/utils/supabase";
+import { useLanguage } from "@/contexts/LanguageContext";
+import UserAvatar from "@/components/ui/UserAvatar";
+
+export default function LeaderboardPage() {
+  const { language, t } = useLanguage();
+  const isVi = language === "vi";
+  const [leaderboard, setLeaderboard] = useState<ContributorLeaderboardItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+
+  const fetchLeaderboard = async () => {
+    if (!isSupabaseConfigured) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("contributor_leaderboard")
+        .select("*")
+        .order("total_points", { ascending: false });
+
+      if (error) {
+        console.error("Lỗi khi tải bảng xếp hạng:", error);
+      } else {
+        setLeaderboard(data || []);
+      }
+    } catch (err) {
+      console.error("Lỗi fetchLeaderboard:", err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchLeaderboard();
+
+    if (isSupabaseConfigured) {
+      supabase.auth.getSession().then(({ data: { session } }) => {
+        setCurrentUser(session?.user ?? null);
+      });
+
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        setCurrentUser(session?.user ?? null);
+      });
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    }
+  }, []);
+
+  const myIndex = currentUser
+    ? leaderboard.findIndex((item) => item.id === currentUser.id)
+    : -1;
+  const myRank = myIndex !== -1 ? myIndex + 1 : null;
+  const myStats = myIndex !== -1 ? leaderboard[myIndex] : null;
+
+  const top3 = leaderboard.slice(0, 3);
+  const restOfLeaderboard = leaderboard.slice(3);
+
+  return (
+    <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 relative">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
+                <Trophy className="h-4 w-4" />
+              </span>
+              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
+                {t("leaderboard_title", "Bảng Xếp Hạng Chiến Thuật Gia")}
+              </h1>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+              {isVi
+                ? "Vinh danh các thành viên đóng góp nhiều giải pháp giải mã tháp thủ xuất sắc nhất (1 giải pháp = +2đ • 1 lượt thích = +10đ)"
+                : "Honoring top tacticians contributing the best counter solutions (1 solution = +2 pts • 1 vote = +10 pts)"}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={fetchLeaderboard}
+              disabled={isLoading}
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60"
+              title={isVi ? "Làm mới bảng xếp hạng" : "Refresh leaderboard"}
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-cyan-500" : ""}`} />
+              <span className="hidden sm:inline">{isVi ? "Làm mới" : "Refresh"}</span>
+            </button>
+
+            <Link
+              href="/"
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+            >
+              <span>{isVi ? "Đóng góp giải pháp" : "Contribute Strategy"}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </div>
+
+        {/* My Rank Banner (Hiển thị ngay dưới tiêu đề) */}
+        {currentUser && (
+          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-3.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
+                ⭐
+              </span>
+              <div className="min-w-0">
+                {myRank ? (
+                  <span className="text-slate-700 dark:text-slate-200">
+                    {isVi ? "Vị trí của bạn: " : "Your Rank: "}
+                    <strong className="text-cyan-600 dark:text-cyan-400 font-black">
+                      {isVi ? `Hạng #${myRank}` : `#${myRank}`}
+                    </strong>{" "}
+                    / {isVi ? `Tổng ${leaderboard.length} chiến lược gia` : `${leaderboard.length} tacticians`} •{" "}
+                    <strong className="text-slate-900 dark:text-white font-bold">
+                      {myStats?.total_points || 0} {isVi ? "điểm" : "pts"}
+                    </strong>{" "}
+                    (
+                    <span
+                      className={`inline-block px-1.5 py-0.2 rounded text-[10px] font-bold border ${getUserRankBadgeClass(
+                        myStats?.total_points || 0,
+                        myStats?.custom_title
+                      )}`}
+                    >
+                      {getUserRankTitle(
+                        myStats?.total_points || 0,
+                        myStats?.custom_title
+                      )}
+                    </span>
+                    )
+                  </span>
+                ) : (
+                  <span className="text-slate-500 dark:text-slate-400">
+                    {isVi ? "Vị trí của bạn: " : "Your Rank: "}
+                    <strong className="text-slate-700 dark:text-slate-300">
+                      {isVi ? "Chưa xếp hạng (0 điểm)" : "Unranked (0 pts)"}
+                    </strong>{" "}
+                    • {isVi
+                      ? "Hãy đóng góp giải pháp đầu tiên để ghi danh vào bảng vàng!"
+                      : "Contribute your first counter strategy to enter the leaderboard!"}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <Link
+              href="/profile"
+              className="shrink-0 text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1"
+            >
+              <span>{t("nav_profile", "Hồ sơ cá nhân")}</span>
+              <ArrowRight className="h-3 w-3" />
+            </Link>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <Loader2 className="h-7 w-7 animate-spin text-cyan-500 mb-2" />
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isVi
+                ? "Đang đồng bộ dữ liệu bảng xếp hạng từ Supabase..."
+                : "Syncing leaderboard data..."}
+            </p>
+          </div>
+        ) : leaderboard.length === 0 ? (
+          /* Empty State */
+          <div className="text-center py-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+            <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto ring-1 ring-amber-500/20">
+              <Trophy className="h-6 w-6" />
+            </div>
+            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              {isVi
+                ? "Chưa có dữ liệu xếp hạng chiến lược gia."
+                : "No leaderboard rankings yet."}
+            </p>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              {isVi
+                ? "Hãy đến Bàn Chiến Thuật và đóng góp giải pháp counter đầu tiên để ghi danh vào bảng vàng vinh danh!"
+                : "Visit the Tactical Board and share your first counter strategy to climb the leaderboard!"}
+            </p>
+            <Link
+              href="/"
+              className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-xs transition mt-2"
+            >
+              <span>{isVi ? "Đến Bàn Chiến Thuật" : "Open Tactical Board"}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Top 3 Section */}
+            {top3.length > 0 && (
+              <>
+                {/* 1. Mobile Podium View (< md: 1 Hàng Ngang dạng bục 2 - 1 - 3) */}
+                <div className="md:hidden flex items-end justify-center gap-2 pt-6 pb-2">
+                  {/* Rank 2 (Bên trái) */}
+                  {top3[1] && (
+                    <Link
+                      href={`/profile/${top3[1].id}`}
+                      className="flex-1 max-w-[110px] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 p-2.5 flex flex-col items-center text-center shadow-xs transition active:scale-95"
+                    >
+                      <div className="relative mb-1.5">
+                        <UserAvatar
+                          src={top3[1].avatar_url}
+                          name={getPublicDisplayName(top3[1])}
+                          sizeClass="w-11 h-11"
+                          className="ring-2 ring-slate-400"
+                        />
+                        <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-400 text-[10px] font-black text-white shadow-xs">
+                          2
+                        </span>
+                      </div>
+                      <div className="w-full">
+                        <div className="font-bold text-[11px] text-slate-900 dark:text-white truncate">
+                          {getPublicDisplayName(top3[1])}
+                        </div>
+                        {top3[1].guild_name && (
+                          <div className="text-[10px] text-cyan-600 dark:text-cyan-400 truncate">
+                            [{top3[1].guild_name}]
+                          </div>
+                        )}
+                        <div className="mt-1">
+                          <span
+                            className={`inline-block px-1 py-0.2 rounded text-[8px] font-bold border truncate max-w-full ${getUserRankBadgeClass(
+                              top3[1].total_points,
+                              top3[1].custom_title
+                            )}`}
+                          >
+                            {getUserRankTitle(
+                              top3[1].total_points,
+                              top3[1].custom_title
+                            )}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-xs font-black text-slate-700 dark:text-slate-300">
+                          {top3[1].total_points}{" "}
+                          <span className="text-[9px] font-normal text-slate-400">
+                            {isVi ? "đ" : "pts"}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  )}
+
+                  {/* Rank 1 (Ở giữa - Nhô cao hơn với viền vàng rực rỡ) */}
+                  {top3[0] && (
+                    <Link
+                      href={`/profile/${top3[0].id}`}
+                      className="flex-1 max-w-[125px] -translate-y-2.5 rounded-2xl border-2 border-amber-500/60 bg-gradient-to-b from-amber-500/20 via-amber-500/10 to-white dark:to-slate-900 p-3 flex flex-col items-center text-center shadow-md relative overflow-hidden transition active:scale-95"
+                    >
+                      <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
+                      <div className="relative mb-1.5 mt-0.5">
+                        <UserAvatar
+                          src={top3[0].avatar_url}
+                          name={getPublicDisplayName(top3[0])}
+                          sizeClass="w-14 h-14"
+                          textClass="text-sm font-black"
+                          className="ring-2 ring-amber-400 shadow-sm"
+                        />
+                        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-[11px] font-black text-white shadow-xs">
+                          👑
+                        </span>
+                      </div>
+                      <div className="w-full">
+                        <div className="font-black text-xs text-slate-900 dark:text-white truncate">
+                          {getPublicDisplayName(top3[0])}
+                        </div>
+                        {top3[0].guild_name && (
+                          <div className="text-[10px] text-cyan-600 dark:text-cyan-400 font-semibold truncate">
+                            [{top3[0].guild_name}]
+                          </div>
+                        )}
+                        <div className="mt-1">
+                          <span
+                            className={`inline-block px-1.5 py-0.2 rounded text-[8.5px] font-bold border truncate max-w-full ${getUserRankBadgeClass(
+                              top3[0].total_points,
+                              top3[0].custom_title
+                            )}`}
+                          >
+                            {getUserRankTitle(
+                              top3[0].total_points,
+                              top3[0].custom_title
+                            )}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-sm font-black text-amber-500">
+                          {top3[0].total_points}{" "}
+                          <span className="text-[10px] font-normal text-slate-400">
+                            {isVi ? "đ" : "pts"}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  )}
+
+                  {/* Rank 3 (Bên phải) */}
+                  {top3[2] && (
+                    <Link
+                      href={`/profile/${top3[2].id}`}
+                      className="flex-1 max-w-[110px] rounded-2xl border border-amber-800/30 dark:border-amber-700/40 bg-white/90 dark:bg-slate-900/90 p-2.5 flex flex-col items-center text-center shadow-xs transition active:scale-95"
+                    >
+                      <div className="relative mb-1.5">
+                        <UserAvatar
+                          src={top3[2].avatar_url}
+                          name={getPublicDisplayName(top3[2])}
+                          sizeClass="w-11 h-11"
+                          className="ring-2 ring-amber-700/60"
+                        />
+                        <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-700 text-[10px] font-black text-white shadow-xs">
+                          3
+                        </span>
+                      </div>
+                      <div className="w-full">
+                        <div className="font-bold text-[11px] text-slate-900 dark:text-white truncate">
+                          {getPublicDisplayName(top3[2])}
+                        </div>
+                        {top3[2].guild_name && (
+                          <div className="text-[10px] text-cyan-600 dark:text-cyan-400 truncate">
+                            [{top3[2].guild_name}]
+                          </div>
+                        )}
+                        <div className="mt-1">
+                          <span
+                            className={`inline-block px-1 py-0.2 rounded text-[8px] font-bold border truncate max-w-full ${getUserRankBadgeClass(
+                              top3[2].total_points,
+                              top3[2].custom_title
+                            )}`}
+                          >
+                            {getUserRankTitle(
+                              top3[2].total_points,
+                              top3[2].custom_title
+                            )}
+                          </span>
+                        </div>
+                        <div className="mt-1 text-xs font-black text-amber-700 dark:text-amber-500">
+                          {top3[2].total_points}{" "}
+                          <span className="text-[9px] font-normal text-slate-400">
+                            {isVi ? "đ" : "pts"}
+                          </span>
+                        </div>
+                      </div>
+                    </Link>
+                  )}
+                </div>
+
+                {/* 2. Desktop Top 3 Cards (md:grid-cols-3) */}
+                <div className="hidden md:grid md:grid-cols-3 gap-4">
+                  {top3.map((item, index) => {
+                    const rank = index + 1;
+                    const isFirst = rank === 1;
+                    const rankBadge =
+                      rank === 1
+                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
+                        : rank === 2
+                        ? "bg-slate-400/15 text-slate-600 dark:text-slate-300 border-slate-400/30"
+                        : "bg-amber-700/15 text-amber-700 dark:text-amber-500 border-amber-700/30";
+
+                    const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
+                    const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-2xl border p-5 transition-all relative overflow-hidden flex flex-col justify-between ${
+                          isFirst
+                            ? "bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-transparent border-amber-500/40 shadow-sm"
+                            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                        }`}
+                      >
+                        {isFirst && (
+                          <div className="absolute -right-6 -top-6 w-28 h-28 bg-amber-500/15 rounded-full blur-xl pointer-events-none" />
+                        )}
+
+                        <div>
+                          {/* Top Rank Badge + Custom Title */}
+                          <div className="flex items-center justify-between gap-2 mb-3">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${rankBadge}`}
+                            >
+                              <Medal className="h-3.5 w-3.5" />
+                              {isVi ? `Hạng #${rank}` : `Rank #${rank}`}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}
+                            >
+                              {rankTitle}
+                            </span>
+                          </div>
+
+                          {/* User Profile */}
+                          <Link
+                            href={`/profile/${item.id}`}
+                            className="flex items-center gap-3 mb-4 group hover:opacity-85 transition"
+                          >
+                            <UserAvatar
+                              src={item.avatar_url}
+                              name={getPublicDisplayName(item)}
+                              sizeClass="w-12 h-12"
+                              textClass="text-base font-black"
+                              className="ring-2 ring-cyan-500/30 group-hover:ring-cyan-500/60 shadow-2xs transition"
+                            />
+
+                            <div className="min-w-0 flex-1">
+                              <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate group-hover:text-cyan-500 transition-colors">
+                                {getPublicDisplayName(item)}
+                              </h3>
+                              {item.guild_name ? (
+                                <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                  [{item.guild_name}]
+                                </span>
+                              ) : (
+                                <p className="text-[11px] text-slate-400 truncate">
+                                  {isVi ? "Chiến lược gia" : "Tactician"}
+                                </p>
+                              )}
+                            </div>
+                          </Link>
+                        </div>
+
+                        {/* Stats Grid */}
+                        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
+                          <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                            <span className="text-slate-400 block text-[10px]">
+                              {isVi ? "Giải pháp" : "Solutions"}
+                            </span>
+                            <span className="font-bold text-cyan-600 dark:text-cyan-400 text-sm">
+                              {item.total_counters}
+                            </span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                            <span className="text-slate-400 block text-[10px]">
+                              {isVi ? "Lượt thích" : "Votes"}
+                            </span>
+                            <span className="font-bold text-amber-500 text-sm">
+                              {item.total_upvotes} 👍
+                            </span>
+                          </div>
+                          <div className="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                            <span className="text-slate-400 block text-[10px]">
+                              {isVi ? "Tổng điểm" : "Points"}
+                            </span>
+                            <span className="font-black text-slate-900 dark:text-white text-sm">
+                              {item.total_points}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* Bảng Tổng Sắp: Chỉ render từ Hạng #4 trở đi */}
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-cyan-500" />
+                  {isVi
+                    ? `Bảng Tổng Sắp Toàn Server (Hạng #4 trở đi: ${restOfLeaderboard.length})`
+                    : `Full Server Standings (Rank #4+: ${restOfLeaderboard.length})`}
+                </h2>
+                <span className="text-xs text-slate-400 hidden sm:inline">
+                  {isVi ? "Tự động cập nhật theo số liệu thực chiến" : "Updated automatically"}
+                </span>
+              </div>
+
+              {restOfLeaderboard.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400">
+                  {isVi
+                    ? "Chưa có thêm chiến lược gia từ hạng #4 trở đi. Hãy đóng góp thêm giải pháp trên Bàn Chiến Thuật để ghi danh!"
+                    : "No additional tacticians below Top 3 yet."}
+                </div>
+              ) : (
+                <>
+                  {/* Desktop Table (hidden on mobile) */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50/80 dark:bg-slate-800/40 text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-100 dark:border-slate-800">
+                        <tr>
+                          <th className="py-3 px-4 w-16 text-center">{isVi ? "Thứ hạng" : "Rank"}</th>
+                          <th className="py-3 px-4">{isVi ? "Chiến lược gia" : "Tactician"}</th>
+                          <th className="py-3 px-4">Guild</th>
+                          <th className="py-3 px-4">{isVi ? "Cảnh giới" : "Title"}</th>
+                          <th className="py-3 px-4 text-center">{isVi ? "Số giải pháp" : "Solutions"}</th>
+                          <th className="py-3 px-4 text-center">{isVi ? "Tổng Vote" : "Votes"}</th>
+                          <th className="py-3 px-4 text-right">{isVi ? "Tổng điểm" : "Points"}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {restOfLeaderboard.map((item, idx) => {
+                          const rank = idx + 4;
+                          const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
+                          const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+
+                          return (
+                            <tr
+                              key={item.id}
+                              className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                            >
+                              {/* Rank */}
+                              <td className="py-3.5 px-4 text-center">
+                                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full font-bold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                  {rank}
+                                </span>
+                              </td>
+
+                              {/* Contributor Profile */}
+                              <td className="py-3.5 px-4">
+                                <Link
+                                  href={`/profile/${item.id}`}
+                                  className="flex items-center gap-2.5 group hover:opacity-85 transition"
+                                >
+                                  <UserAvatar
+                                    src={item.avatar_url}
+                                    name={getPublicDisplayName(item)}
+                                    sizeClass="w-8 h-8"
+                                    className="ring-1 ring-cyan-500/30 group-hover:ring-cyan-500/60 transition"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="font-bold text-slate-900 dark:text-white truncate group-hover:text-cyan-500 transition-colors">
+                                      {getPublicDisplayName(item)}
+                                    </div>
+                                  </div>
+                                </Link>
+                              </td>
+
+                              {/* Guild */}
+                              <td className="py-3.5 px-4">
+                                {item.guild_name ? (
+                                  <span className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                    {item.guild_name}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400 italic text-[11px]">
+                                    {isVi ? "Chưa vào Guild" : "No Guild"}
+                                  </span>
+                                )}
+                              </td>
+
+                              {/* Cảnh giới */}
+                              <td className="py-3.5 px-4">
+                                <span
+                                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}
+                                >
+                                  {rankTitle}
+                                </span>
+                              </td>
+
+                              {/* Solutions */}
+                              <td className="py-3.5 px-4 text-center font-bold text-cyan-600 dark:text-cyan-400">
+                                {item.total_counters}
+                              </td>
+
+                              {/* Upvotes */}
+                              <td className="py-3.5 px-4 text-center font-bold text-amber-500">
+                                {item.total_upvotes}
+                              </td>
+
+                              {/* Total Points */}
+                              <td className="py-3.5 px-4 text-right font-black text-slate-900 dark:text-white">
+                                {item.total_points}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* Mobile Stacked Cards (block md:hidden) */}
+                  <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
+                    {restOfLeaderboard.map((item, idx) => {
+                      const rank = idx + 4;
+                      const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
+                      const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+
+                      return (
+                        <Link
+                          key={item.id}
+                          href={`/profile/${item.id}`}
+                          className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
+                        >
+                          {/* Left: Rank + Avatar + Name/IGN + Badges */}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-bold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                              {rank}
+                            </span>
+
+                            <UserAvatar
+                              src={item.avatar_url}
+                              name={getPublicDisplayName(item)}
+                              sizeClass="w-9 h-9"
+                              className="ring-1 ring-cyan-500/30"
+                            />
+
+                            <div className="min-w-0">
+                              <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                                {getPublicDisplayName(item)}
+                              </div>
+                              <div className="flex items-center gap-1.5 mt-0.5 whitespace-nowrap overflow-x-auto">
+                                <span
+                                  className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${rankBadgeClass} shrink-0`}
+                                >
+                                  {rankTitle}
+                                </span>
+                                {item.guild_name && (
+                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
+                                    [{item.guild_name}]
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Right: Points & Counters */}
+                          <div className="text-right shrink-0">
+                            <div className="font-black text-sm text-slate-900 dark:text-white">
+                              {item.total_points}{" "}
+                              <span className="text-[10px] font-normal text-slate-400">
+                                {isVi ? "đ" : "pts"}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-400">
+                              <span className="text-cyan-600 dark:text-cyan-400 font-bold">
+                                {item.total_counters}
+                              </span>{" "}
+                              {isVi ? "giải pháp" : "solutions"}
+                            </div>
+                            <div className="text-[10px] text-amber-500 font-bold">
+                              {item.total_upvotes} 👍
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Sticky Bottom My Rank Bar (Ghim nổi ở đáy màn hình) */}
+      {currentUser && (
+        <div className="sticky bottom-3 z-30 mx-auto max-w-2xl px-4 pointer-events-none">
+          <div className="rounded-2xl border border-cyan-500/40 bg-white/95 dark:bg-slate-900/95 shadow-xl backdrop-blur-md p-3 px-4 flex items-center justify-between gap-3 text-xs pointer-events-auto">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-cyan-500 text-white font-black text-xs shadow-xs">
+                {myRank ? `#${myRank}` : "—"}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-slate-900 dark:text-white truncate">
+                    {myRank
+                      ? isVi
+                        ? `Thứ hạng #${myRank}`
+                        : `Rank #${myRank}`
+                      : isVi
+                      ? "Bạn chưa được xếp hạng"
+                      : "Unranked"}
+                  </span>
+                  {myRank && (
+                    <span
+                      className={`px-1.5 py-0.2 rounded text-[9px] font-bold border shrink-0 ${getUserRankBadgeClass(
+                        myStats?.total_points || 0,
+                        myStats?.custom_title
+                      )}`}
+                    >
+                      {getUserRankTitle(
+                        myStats?.total_points || 0,
+                        myStats?.custom_title
+                      )}
+                    </span>
+                  )}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                  {myStats
+                    ? isVi
+                      ? `${myStats.total_points} điểm tích lũy • ${myStats.total_counters} giải pháp`
+                      : `${myStats.total_points} total pts • ${myStats.total_counters} solutions`
+                    : isVi
+                    ? "Đóng góp giải pháp trên Bàn Chiến Thuật để ghi danh"
+                    : "Contribute a strategy on the Tactical Board to rank"}
+                </div>
+              </div>
+            </div>
+
+            <Link
+              href={myRank ? "/profile" : "/"}
+              className="min-h-[36px] inline-flex items-center shrink-0 rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition"
+            >
+              {myRank
+                ? isVi
+                  ? "Xem hồ sơ"
+                  : "View Profile"
+                : isVi
+                ? "Đóng góp ngay"
+                : "Contribute"}
+            </Link>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

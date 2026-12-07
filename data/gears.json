@@ -1,0 +1,138 @@
+[
+  {
+    "id": "gear-critical",
+    "name": "Critical",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/54/Critical.png/30px-Critical.png",
+    "localIcon": "/icons/gears/critical.png",
+    "effect": "Crit Rate +12%."
+  },
+  {
+    "id": "gear-hit",
+    "name": "Hit",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/60/Hit.png/30px-Hit.png",
+    "localIcon": "/icons/gears/hit.png",
+    "effect": "Hit Hit Rate +20%."
+  },
+  {
+    "id": "gear-speed",
+    "name": "Speed",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/94/Speed.png/30px-Speed.png",
+    "localIcon": "/icons/gears/speed.png",
+    "effect": "SPD +16%."
+  },
+  {
+    "id": "gear-attack",
+    "name": "Attack",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/00/Attack.png/30px-Attack.png",
+    "localIcon": "/icons/gears/attack.png",
+    "effect": "ATK +45%."
+  },
+  {
+    "id": "gear-health",
+    "name": "Health",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/94/Health.png/30px-Health.png",
+    "localIcon": "/icons/gears/health.png",
+    "effect": "HP +20%."
+  },
+  {
+    "id": "gear-defense",
+    "name": "Defense",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/66/Defense.png/30px-Defense.png",
+    "localIcon": "/icons/gears/defense.png",
+    "effect": "DEF +20%."
+  },
+  {
+    "id": "gear-resistance",
+    "name": "Resistance",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/ac/Resist.png/30px-Resist.png",
+    "localIcon": "/icons/gears/resistance.png",
+    "effect": "Effect RES +20%."
+  },
+  {
+    "id": "gear-destruction",
+    "name": "Destruction",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6b/Destruction.png/30px-Destruction.png",
+    "localIcon": "/icons/gears/destruction.png",
+    "effect": "Crit DMG +50%."
+  },
+  {
+    "id": "gear-lifesteal",
+    "name": "Lifesteal",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/68/Lifesteal.png/30px-Lifesteal.png",
+    "localIcon": "/icons/gears/lifesteal.png",
+    "effect": "When attacking, recover 20% of the damage dealt as HP."
+  },
+  {
+    "id": "gear-counter",
+    "name": "Counter",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cc/Counter.png/30px-Counter.png",
+    "localIcon": "/icons/gears/counter.png",
+    "effect": "30% to Counter when hit by an attack."
+  },
+  {
+    "id": "gear-flanking",
+    "name": "Flanking",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cf/Pinch.png/30px-Pinch.png",
+    "localIcon": "/icons/gears/flanking.png",
+    "effect": "Flanking Rate +8%."
+  },
+  {
+    "id": "gear-immunity",
+    "name": "Immunity",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d1/Immunity.png/30px-Immunity.png",
+    "localIcon": "/icons/gears/immunity.png",
+    "effect": "At the start of the battle, apply Immunity to self (1 Turn). Does not stack with Set Effects of the same type."
+  },
+  {
+    "id": "gear-rage",
+    "name": "Rage",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/27/Rage.png/30px-Rage.png",
+    "localIcon": "/icons/gears/rage.png",
+    "effect": "When attacking a target with a debuff, increase damage dealt by 30%."
+  },
+  {
+    "id": "gear-revenge",
+    "name": "Revenge",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5f/Revenge.png/30px-Revenge.png",
+    "localIcon": "/icons/gears/revenge.png",
+    "effect": "SPD +12%. Increase SPD by an additional 0.5% for every 1% of HP lost."
+  },
+  {
+    "id": "gear-injury",
+    "name": "Injury",
+    "requires": 4,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4e/Injury.png/30px-Injury.png",
+    "localIcon": "/icons/gears/injury.png",
+    "effect": "After an attack, depending on the amount of damage dealt, reduce the Max HP of the target by up to 6% (12% for a single attack). Only works against Members."
+  },
+  {
+    "id": "gear-penetration",
+    "name": "Penetration",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b3/Penetration.png/30px-Penetration.png",
+    "localIcon": "/icons/gears/penetration.png",
+    "effect": "When attacking a single target, penetrate 15% of their DEF. Does not stack with Set Effects of the same type."
+  },
+  {
+    "id": "gear-riptide",
+    "name": "Riptide",
+    "requires": 2,
+    "icon": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f6/Riptide.png/30px-Riptide.png",
+    "localIcon": "/icons/gears/riptide.png",
+    "effect": "Reduce HP by 10%, but increase damage dealt by 10%."
+  }
+]

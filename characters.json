@@ -1,0 +1,1577 @@
+[
+  {
+    "name": "Shani",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/ef/Icon_Shani.png/70px-Icon_Shani.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Shani",
+    "role": "Defender"
+  },
+  {
+    "name": "Feliz",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/98/Icon_Feliz.png/70px-Icon_Feliz.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Feliz",
+    "role": "Warrior"
+  },
+  {
+    "name": "Noclyn",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4e/Icon_Noclyn.png/70px-Icon_Noclyn.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Noclyn",
+    "role": "Medic"
+  },
+  {
+    "name": "Rosalie",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/15/Icon_Head_S_H004.png/70px-Icon_Head_S_H004.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Rosalie",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Naranthir",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6e/Icon_Head_S_H005.png/70px-Icon_Head_S_H005.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Naranthir",
+    "role": "Sniper"
+  },
+  {
+    "name": "Lucia",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d3/Icon_Head_S_H006.png/70px-Icon_Head_S_H006.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Lucia",
+    "role": "Caster"
+  },
+  {
+    "name": "Carolyn",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1c/Icon_Head_S_H026.png/70px-Icon_Head_S_H026.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Carolyn",
+    "role": "Defender"
+  },
+  {
+    "name": "Opaeni",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1b/Icon_Head_S_H027.png/70px-Icon_Head_S_H027.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Opaeni",
+    "role": "Warrior"
+  },
+  {
+    "name": "Giselle",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/59/Icon_Head_S_H028.png/70px-Icon_Head_S_H028.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Giselle",
+    "role": "Warrior"
+  },
+  {
+    "name": "Joyce",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e5/Icon_Head_S_H029.png/70px-Icon_Head_S_H029.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Joyce",
+    "role": "Medic"
+  },
+  {
+    "name": "Julia",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/eb/Icon_Head_S_H030.png/70px-Icon_Head_S_H030.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Julia",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Matilda",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/52/Icon_Head_S_H031.png/70px-Icon_Head_S_H031.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Matilda",
+    "role": "Sniper"
+  },
+  {
+    "name": "Milian",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/48/Icon_Head_S_H032.png/70px-Icon_Head_S_H032.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Milian",
+    "role": "Caster"
+  },
+  {
+    "name": "Ith",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/12/Icon_Head_S_H033.png/70px-Icon_Head_S_H033.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Ith",
+    "role": "Caster"
+  },
+  {
+    "name": "Jen",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/ab/Icon_Head_S_H073.png/70px-Icon_Head_S_H073.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Jen",
+    "role": "Warrior"
+  },
+  {
+    "name": "Scarlett",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/95/Icon_Head_S_H074.png/70px-Icon_Head_S_H074.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Scarlett",
+    "role": "Warrior"
+  },
+  {
+    "name": "Lana",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/64/Icon_Head_S_H075.png/70px-Icon_Head_S_H075.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Lana",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Rubi",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5a/Icon_Head_S_H076.png/70px-Icon_Head_S_H076.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Rubi",
+    "role": "Defender"
+  },
+  {
+    "name": "Grace",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/54/Icon_Head_S_H077.png/70px-Icon_Head_S_H077.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Grace",
+    "role": "Defender"
+  },
+  {
+    "name": "Altemia",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/fb/Icon_Head_S_H078.png/70px-Icon_Head_S_H078.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Altemia",
+    "role": "Caster"
+  },
+  {
+    "name": "Belyn",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9f/Icon_Head_S_H079.png/70px-Icon_Head_S_H079.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Belyn",
+    "role": "Caster"
+  },
+  {
+    "name": "Ingloroe",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/52/Icon_Head_S_H080.png/70px-Icon_Head_S_H080.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Ingloroe",
+    "role": "Sniper"
+  },
+  {
+    "name": "Blossom",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/00/Icon_Head_S_H081.png/70px-Icon_Head_S_H081.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Blossom",
+    "role": "Medic"
+  },
+  {
+    "name": "Senica",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f0/Icon_Head_S_H106.png/70px-Icon_Head_S_H106.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Senica",
+    "role": "Defender"
+  },
+  {
+    "name": "Runiata",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/df/Icon_Head_S_H107.png/70px-Icon_Head_S_H107.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Runiata",
+    "role": "Caster"
+  },
+  {
+    "name": "Heidi",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1a/Icon_Head_S_H109.png/70px-Icon_Head_S_H109.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Heidi",
+    "role": "Warrior"
+  },
+  {
+    "name": "Edalia",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7a/Icon_Head_S_H117.png/70px-Icon_Head_S_H117.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Edalia",
+    "role": "Caster"
+  },
+  {
+    "name": "Anastasia",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/01/Icon_Head_S_H118.png/70px-Icon_Head_S_H118.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Anastasia",
+    "role": "Caster"
+  },
+  {
+    "name": "Aoi Hinamori",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f9/Icon_Head_S_H119.png/70px-Icon_Head_S_H119.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Aoi_Hinamori",
+    "role": "Warrior"
+  },
+  {
+    "name": "Akaoni",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/31/Icon_Head_S_H121.png/70px-Icon_Head_S_H121.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Akaoni",
+    "role": "Sniper"
+  },
+  {
+    "name": "Springtime Celeste",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e2/Icon_Head_S_H123.png/70px-Icon_Head_S_H123.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Springtime_Celeste",
+    "role": "Warrior"
+  },
+  {
+    "name": "Heroic",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/65/Icon_Head_S_H136.png/70px-Icon_Head_S_H136.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Heroic",
+    "role": "Caster"
+  },
+  {
+    "name": "Kumome",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6c/Icon_Head_S_H139.png/70px-Icon_Head_S_H139.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Kumome",
+    "role": "Warrior"
+  },
+  {
+    "name": "Akane",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5b/Icon_Head_S_H145.png/70px-Icon_Head_S_H145.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Akane",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Christmas Mirabelle",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a2/Icon_Head_S_H146.png/70px-Icon_Head_S_H146.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Christmas_Mirabelle",
+    "role": "Warrior"
+  },
+  {
+    "name": "Springtime Mina",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/56/Icon_Head_S_H148.png/70px-Icon_Head_S_H148.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Springtime_Mina",
+    "role": "Sniper"
+  },
+  {
+    "name": "Summertime Joyce",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cd/Icon_Head_S_H151.png/70px-Icon_Head_S_H151.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Summertime_Joyce",
+    "role": "Sniper"
+  },
+  {
+    "name": "Neko Matsuri",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2a/Icon_Head_S_H167.png/70px-Icon_Head_S_H167.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Neko_Matsuri",
+    "role": "Warrior"
+  },
+  {
+    "name": "Pumpkin Pixie Layla",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7e/Icon_Head_S_H172.png/70px-Icon_Head_S_H172.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Pumpkin_Pixie_Layla",
+    "role": "Warrior"
+  },
+  {
+    "name": "Memoria Marsha",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9e/Icon_Head_S_H177.png/70px-Icon_Head_S_H177.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Memoria_Marsha",
+    "role": "Defender"
+  },
+  {
+    "name": "Crimson Hare Bartholo",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/75/Icon_Head_S_H180.png/70px-Icon_Head_S_H180.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Crimson_Hare_Bartholo",
+    "role": "Warrior"
+  },
+  {
+    "name": "Yukie",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/24/Icon_Head_S_H188.png/70px-Icon_Head_S_H188.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Yukie",
+    "role": "Sniper"
+  },
+  {
+    "name": "Mero",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/69/Icon_Head_S_H602.png/70px-Icon_Head_S_H602.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mero",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Luna",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/17/Icon_Head_S_H606.png/70px-Icon_Head_S_H606.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Luna",
+    "role": "Caster"
+  },
+  {
+    "name": "Mina",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/00/Icon_Head_S_H804.png/70px-Icon_Head_S_H804.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mina",
+    "role": "Warrior"
+  },
+  {
+    "name": "Teddy Ith",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/69/Icon_Head_S_H809.png/70px-Icon_Head_S_H809.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Teddy_Ith",
+    "role": "Caster"
+  },
+  {
+    "name": "Teddy Lucia",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e6/Icon_Head_S_H811.png/70px-Icon_Head_S_H811.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Teddy_Lucia",
+    "role": "Caster"
+  },
+  {
+    "name": "Jolanta",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/35/Icon_Head_S_H159.png/70px-Icon_Head_S_H159.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Jolanta",
+    "role": "Defender"
+  },
+  {
+    "name": "Everdream Clara",
+    "element": "Flame",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Everdream_Clara?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Wanderer Apathy",
+    "element": "Flame",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1c/Icon_Head_S_H199.png/70px-Icon_Head_S_H199.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Wanderer_Apathy",
+    "role": "Caster"
+  },
+  {
+    "name": "Yonina",
+    "element": "Flame",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Yonina?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Okinamaru",
+    "element": "Flame",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Okinamaru?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Rifah",
+    "element": "Flame",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Rifah",
+    "role": "Sniper"
+  },
+  {
+    "name": "Natasha",
+    "element": "Flame",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Natasha?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Ariel",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5f/Icon_Head_S_H007.png/70px-Icon_Head_S_H007.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Ariel",
+    "role": "Defender"
+  },
+  {
+    "name": "Hestia",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cd/Icon_Head_S_H008.png/70px-Icon_Head_S_H008.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Hestia",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Rafael",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3f/Icon_Head_S_H009.png/70px-Icon_Head_S_H009.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Rafael",
+    "role": "Medic"
+  },
+  {
+    "name": "Janis",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b7/Icon_Head_S_H010.png/70px-Icon_Head_S_H010.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Janis",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Erica",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/41/Icon_Head_S_H011.png/70px-Icon_Head_S_H011.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Erica",
+    "role": "Sniper"
+  },
+  {
+    "name": "Theresa",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7e/Icon_Head_S_H012.png/70px-Icon_Head_S_H012.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Theresa",
+    "role": "Caster"
+  },
+  {
+    "name": "Galornia",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a3/Icon_Head_S_H034.png/70px-Icon_Head_S_H034.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Galornia",
+    "role": "Defender"
+  },
+  {
+    "name": "Dorin",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/ae/Icon_Head_S_H035.png/70px-Icon_Head_S_H035.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Dorin",
+    "role": "Warrior"
+  },
+  {
+    "name": "Moira",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/71/Icon_Head_S_H036.png/70px-Icon_Head_S_H036.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Moira",
+    "role": "Medic"
+  },
+  {
+    "name": "Dildri",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/59/Icon_Head_S_H037.png/70px-Icon_Head_S_H037.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Dildri",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Kothir",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/aa/Icon_Head_S_H038.png/70px-Icon_Head_S_H038.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Kothir",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Haluti",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/02/Icon_Head_S_H039.png/70px-Icon_Head_S_H039.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Haluti",
+    "role": "Caster"
+  },
+  {
+    "name": "Anheeun",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/55/Icon_Head_S_H040.png/70px-Icon_Head_S_H040.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Anheeun",
+    "role": "Caster"
+  },
+  {
+    "name": "Maeve",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8b/Icon_Head_S_H063.png/70px-Icon_Head_S_H063.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Maeve",
+    "role": "Defender"
+  },
+  {
+    "name": "Silvina",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7a/Icon_Head_S_H064.png/70px-Icon_Head_S_H064.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Silvina",
+    "role": "Defender"
+  },
+  {
+    "name": "Bonnie",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d4/Icon_Head_S_H065.png/70px-Icon_Head_S_H065.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Bonnie",
+    "role": "Warrior"
+  },
+  {
+    "name": "Tracy",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8a/Icon_Head_S_H066.png/70px-Icon_Head_S_H066.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Tracy",
+    "role": "Warrior"
+  },
+  {
+    "name": "Silbal",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9f/Icon_Head_S_H067.png/70px-Icon_Head_S_H067.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Silbal",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Patea",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a7/Icon_Head_S_H068.png/70px-Icon_Head_S_H068.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Patea",
+    "role": "Caster"
+  },
+  {
+    "name": "Olga",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d1/Icon_Head_S_H069.png/70px-Icon_Head_S_H069.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Olga",
+    "role": "Caster"
+  },
+  {
+    "name": "Vanessa",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2a/Icon_Head_S_H070.png/70px-Icon_Head_S_H070.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Vanessa",
+    "role": "Sniper"
+  },
+  {
+    "name": "Euphemia",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/af/Icon_Head_S_H071.png/70px-Icon_Head_S_H071.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Euphemia",
+    "role": "Medic"
+  },
+  {
+    "name": "Mikael",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/23/Icon_Head_S_H072.png/70px-Icon_Head_S_H072.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mikael",
+    "role": "Medic"
+  },
+  {
+    "name": "Gerrimore",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/80/Icon_Head_S_H110.png/70px-Icon_Head_S_H110.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Gerrimore",
+    "role": "Warrior"
+  },
+  {
+    "name": "Darlene",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/53/Icon_Head_S_H112.png/70px-Icon_Head_S_H112.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Darlene",
+    "role": "Defender"
+  },
+  {
+    "name": "Cosma",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6a/Icon_Head_S_H122.png/70px-Icon_Head_S_H122.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Cosma",
+    "role": "Sniper"
+  },
+  {
+    "name": "Seaside Noclyn",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d5/Icon_Head_S_H130.png/70px-Icon_Head_S_H130.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Seaside_Noclyn",
+    "role": "Sniper"
+  },
+  {
+    "name": "Berrica",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/50/Icon_Head_S_H131.png/70px-Icon_Head_S_H131.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Berrica",
+    "role": "Caster"
+  },
+  {
+    "name": "Projekt Melody",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8f/Icon_Head_S_H141.png/70px-Icon_Head_S_H141.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Projekt_Melody",
+    "role": "Caster"
+  },
+  {
+    "name": "Saika",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7c/Icon_Head_S_H143.png/70px-Icon_Head_S_H143.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Saika",
+    "role": "Medic"
+  },
+  {
+    "name": "Radiant Vow Rubi",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3d/Icon_Head_S_H149.png/70px-Icon_Head_S_H149.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Radiant_Vow_Rubi",
+    "role": "Defender"
+  },
+  {
+    "name": "Bunny Girl Erica",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/aa/Icon_Head_S_H153.png/70px-Icon_Head_S_H153.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Bunny_Girl_Erica",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Urd",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/47/Icon_Head_S_H156.png/70px-Icon_Head_S_H156.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Urd",
+    "role": "Medic"
+  },
+  {
+    "name": "Swimsuit Specter Janis",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f0/Icon_Head_S_H162.png/70px-Icon_Head_S_H162.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Swimsuit_Specter_Janis",
+    "role": "Warrior"
+  },
+  {
+    "name": "Redeemer Lucia",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/ab/Icon_Head_S_H163.png/70px-Icon_Head_S_H163.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Redeemer_Lucia",
+    "role": "Sniper"
+  },
+  {
+    "name": "Successor Mikael",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/aa/Icon_Head_S_H168.png/70px-Icon_Head_S_H168.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Successor_Mikael",
+    "role": "Warrior"
+  },
+  {
+    "name": "Chrono Agent Aoi",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/13/Icon_Head_S_H173.png/70px-Icon_Head_S_H173.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Chrono_Agent_Aoi",
+    "role": "Warrior"
+  },
+  {
+    "name": "Junior Innkeeper Silbal",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9e/Icon_Head_S_H175.png/70px-Icon_Head_S_H175.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Junior_Innkeeper_Silbal",
+    "role": "Defender"
+  },
+  {
+    "name": "Chaotic Star Heidi",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c8/Icon_Head_S_H178.png/70px-Icon_Head_S_H178.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Chaotic_Star_Heidi",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Supersonic Silvina",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1f/Icon_Head_S_H189.png/70px-Icon_Head_S_H189.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Supersonic_Silvina",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Ephemeral Love Darlene",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/de/Icon_Head_S_H192.png/70px-Icon_Head_S_H192.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Ephemeral_Love_Darlene",
+    "role": "Caster"
+  },
+  {
+    "name": "Riria",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/01/Icon_Head_S_H601.png/70px-Icon_Head_S_H601.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Riria",
+    "role": "Caster"
+  },
+  {
+    "name": "Mizuki",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2b/Icon_Head_S_H604.png/70px-Icon_Head_S_H604.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mizuki",
+    "role": "Sniper"
+  },
+  {
+    "name": "Vernal Hope Ingloroe",
+    "element": "Water",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Vernal_Hope_Ingloroe?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Verdant Mantle Kalici",
+    "element": "Water",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Verdant_Mantle_Kalici?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Myobu",
+    "element": "Water",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Myobu?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Icey",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0c/Icon_Head_S_H609.png/70px-Icon_Head_S_H609.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Icey",
+    "role": "Sniper"
+  },
+  {
+    "name": "Aurora",
+    "element": "Water",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/38/Icon_Head_S_H614.png/70px-Icon_Head_S_H614.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Aurora",
+    "role": "Unknown"
+  },
+  {
+    "name": "Gaeta",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/40/Icon_Head_S_H013.png/70px-Icon_Head_S_H013.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Gaeta",
+    "role": "Defender"
+  },
+  {
+    "name": "Celeste",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9d/Icon_Head_S_H014.png/70px-Icon_Head_S_H014.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Celeste",
+    "role": "Warrior"
+  },
+  {
+    "name": "Dawn",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a4/Icon_Head_S_H015.png/70px-Icon_Head_S_H015.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Dawn",
+    "role": "Medic"
+  },
+  {
+    "name": "Apathy",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/01/Icon_Head_S_H016.png/70px-Icon_Head_S_H016.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Apathy",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Preema",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e7/Icon_Head_S_H017.png/70px-Icon_Head_S_H017.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Preema",
+    "role": "Sniper"
+  },
+  {
+    "name": "Odea",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2b/Icon_Head_S_H018.png/70px-Icon_Head_S_H018.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Odea",
+    "role": "Caster"
+  },
+  {
+    "name": "Eimi",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d3/Icon_Head_S_H041.png/70px-Icon_Head_S_H041.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Eimi",
+    "role": "Defender"
+  },
+  {
+    "name": "Kalici",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/14/Icon_Head_S_H042.png/70px-Icon_Head_S_H042.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Kalici",
+    "role": "Warrior"
+  },
+  {
+    "name": "Bartholo",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/19/Icon_Head_S_H043.png/70px-Icon_Head_S_H043.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Bartholo",
+    "role": "Warrior"
+  },
+  {
+    "name": "Lina",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4e/Icon_Head_S_H044.png/70px-Icon_Head_S_H044.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Lina",
+    "role": "Medic"
+  },
+  {
+    "name": "Lottie",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e3/Icon_Head_S_H045.png/70px-Icon_Head_S_H045.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Lottie",
+    "role": "Medic"
+  },
+  {
+    "name": "Louis",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/54/Icon_Head_S_H046.png/70px-Icon_Head_S_H046.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Louis",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Trist",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1f/Icon_Head_S_H047.png/70px-Icon_Head_S_H047.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Trist",
+    "role": "Sniper"
+  },
+  {
+    "name": "Clara",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2c/Icon_Head_S_H048.png/70px-Icon_Head_S_H048.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clara",
+    "role": "Sniper"
+  },
+  {
+    "name": "Tina",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/03/Icon_Head_S_H082.png/70px-Icon_Head_S_H082.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Tina",
+    "role": "Warrior"
+  },
+  {
+    "name": "Queenie",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f2/Icon_Head_S_H083.png/70px-Icon_Head_S_H083.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Queenie",
+    "role": "Warrior"
+  },
+  {
+    "name": "Taya",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/af/Icon_Head_S_H084.png/70px-Icon_Head_S_H084.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Taya",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Zaphael",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/05/Icon_Head_S_H085.png/70px-Icon_Head_S_H085.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Zaphael",
+    "role": "Defender"
+  },
+  {
+    "name": "Antiya",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3a/Icon_Head_S_H086.png/70px-Icon_Head_S_H086.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Antiya",
+    "role": "Caster"
+  },
+  {
+    "name": "Yerica",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2c/Icon_Head_S_H087.png/70px-Icon_Head_S_H087.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Yerica",
+    "role": "Caster"
+  },
+  {
+    "name": "Cindy",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/66/Icon_Head_S_H088.png/70px-Icon_Head_S_H088.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Cindy",
+    "role": "Sniper"
+  },
+  {
+    "name": "Pamela",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0a/Icon_Head_S_H089.png/70px-Icon_Head_S_H089.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Pamela",
+    "role": "Medic"
+  },
+  {
+    "name": "Delina",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/be/Icon_Head_S_H111.png/70px-Icon_Head_S_H111.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Delina",
+    "role": "Sniper"
+  },
+  {
+    "name": "Drizella",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d5/Icon_Head_S_H120.png/70px-Icon_Head_S_H120.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Drizella",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Abyss",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/65/Icon_Head_S_H129.png/70px-Icon_Head_S_H129.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Abyss",
+    "role": "Warrior"
+  },
+  {
+    "name": "Nenookaasi",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7e/Icon_Head_S_H132.png/70px-Icon_Head_S_H132.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Nenookaasi",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Bartoz",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/21/Icon_Head_S_H135.png/70px-Icon_Head_S_H135.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Bartoz",
+    "role": "Sniper"
+  },
+  {
+    "name": "HongKongDoll",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/58/Icon_Head_S_H142.png/70px-Icon_Head_S_H142.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/HongKongDoll",
+    "role": "Warrior"
+  },
+  {
+    "name": "Annin Miru",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/96/Icon_Head_S_H144.png/70px-Icon_Head_S_H144.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Annin_Miru",
+    "role": "Caster"
+  },
+  {
+    "name": "Shinonome ft. Fang",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a2/Icon_Head_S_H147.png/70px-Icon_Head_S_H147.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Shinonome_ft._Fang",
+    "role": "Sniper"
+  },
+  {
+    "name": "Summertime Petra",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6a/Icon_Head_S_H152.png/70px-Icon_Head_S_H152.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Summertime_Petra",
+    "role": "Medic"
+  },
+  {
+    "name": "Cheerleader Berrica",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2c/Icon_Head_S_H174.png/70px-Icon_Head_S_H174.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Cheerleader_Berrica",
+    "role": "Warrior"
+  },
+  {
+    "name": "Sweetheart Dawn",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d4/Icon_Head_S_H176.png/70px-Icon_Head_S_H176.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Sweetheart_Dawn",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Combat Mechanic Trist",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/82/Icon_Head_S_H179.png/70px-Icon_Head_S_H179.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Combat_Mechanic_Trist",
+    "role": "Defender"
+  },
+  {
+    "name": "Midsummer Blossom Carolyn",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/44/Icon_Head_S_H187.png/70px-Icon_Head_S_H187.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Midsummer_Blossom_Carolyn",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Summer Breeze Giselle",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/be/Icon_Head_S_H193.png/70px-Icon_Head_S_H193.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Summer_Breeze_Giselle",
+    "role": "Defender"
+  },
+  {
+    "name": "Kagura",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a0/Icon_Head_S_H603.png/70px-Icon_Head_S_H603.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Kagura",
+    "role": "Medic"
+  },
+  {
+    "name": "Shizuna",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e8/Icon_Head_S_H605.png/70px-Icon_Head_S_H605.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Shizuna",
+    "role": "Caster"
+  },
+  {
+    "name": "Tiffany",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cc/Icon_Head_S_H610.png/70px-Icon_Head_S_H610.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Tiffany",
+    "role": "Medic"
+  },
+  {
+    "name": "Sora",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/67/Icon_Head_S_H612.png/70px-Icon_Head_S_H612.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Sora",
+    "role": "Caster"
+  },
+  {
+    "name": "Saku",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d1/Icon_Head_S_H613.png/70px-Icon_Head_S_H613.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Saku",
+    "role": "Medic"
+  },
+  {
+    "name": "Mandragora",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/fb/Icon_Head_S_H157.png/70px-Icon_Head_S_H157.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mandragora",
+    "role": "Medic"
+  },
+  {
+    "name": "Rufina",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/ec/Icon_Head_S_H158.png/70px-Icon_Head_S_H158.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Rufina",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Tashmetum",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/26/Icon_Head_S_H164.png/70px-Icon_Head_S_H164.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Tashmetum",
+    "role": "Caster"
+  },
+  {
+    "name": "Carnival Queen Ermes",
+    "element": "Nature",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Carnival_Queen_Ermes?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Lawbringer Veritte",
+    "element": "Nature",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Lawbringer_Veritte",
+    "role": "Defender"
+  },
+  {
+    "name": "Dusty",
+    "element": "Nature",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Dusty?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Joki",
+    "element": "Nature",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c4/Icon_Head_S_H607.png/70px-Icon_Head_S_H607.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Joki",
+    "role": "Warrior"
+  },
+  {
+    "name": "Claire",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/85/Icon_Head_S_H019.png/70px-Icon_Head_S_H019.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Claire",
+    "role": "Warrior"
+  },
+  {
+    "name": "Bernice",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/14/Icon_Head_S_H020.png/70px-Icon_Head_S_H020.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Bernice",
+    "role": "Medic"
+  },
+  {
+    "name": "Clone Janis",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/ed/Icon_Head_S_H021.png/70px-Icon_Head_S_H021.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Janis",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Jocelyn",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/02/Icon_Head_S_H022.png/70px-Icon_Head_S_H022.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Jocelyn",
+    "role": "Caster"
+  },
+  {
+    "name": "Ermes",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2f/Icon_Head_S_H049.png/70px-Icon_Head_S_H049.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Ermes",
+    "role": "Defender"
+  },
+  {
+    "name": "Clone Carolyn",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d9/Icon_Head_S_H050.png/70px-Icon_Head_S_H050.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Carolyn",
+    "role": "Defender"
+  },
+  {
+    "name": "Clone Bartholo",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c3/Icon_Head_S_H051.png/70px-Icon_Head_S_H051.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Bartholo",
+    "role": "Warrior"
+  },
+  {
+    "name": "Clone Giselle",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d4/Icon_Head_S_H052.png/70px-Icon_Head_S_H052.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Giselle",
+    "role": "Medic"
+  },
+  {
+    "name": "Clone Matilda",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c0/Icon_Head_S_H053.png/70px-Icon_Head_S_H053.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Matilda",
+    "role": "Sniper"
+  },
+  {
+    "name": "Clone Clara",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/29/Icon_Head_S_H054.png/70px-Icon_Head_S_H054.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Clara",
+    "role": "Sniper"
+  },
+  {
+    "name": "Marsha",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/70/Icon_Head_S_H090.png/70px-Icon_Head_S_H090.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Marsha",
+    "role": "Warrior"
+  },
+  {
+    "name": "Petit",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cc/Icon_Head_S_H091.png/70px-Icon_Head_S_H091.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Petit",
+    "role": "Warrior"
+  },
+  {
+    "name": "Financier",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f2/Icon_Head_S_H092.png/70px-Icon_Head_S_H092.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Financier",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Katilda",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/30/Icon_Head_S_H093.png/70px-Icon_Head_S_H093.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Katilda",
+    "role": "Defender"
+  },
+  {
+    "name": "Pantasia",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/66/Icon_Head_S_H094.png/70px-Icon_Head_S_H094.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Pantasia",
+    "role": "Caster"
+  },
+  {
+    "name": "Hinorie",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/13/Icon_Head_S_H095.png/70px-Icon_Head_S_H095.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Hinorie",
+    "role": "Sniper"
+  },
+  {
+    "name": "Petra",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cb/Icon_Head_S_H096.png/70px-Icon_Head_S_H096.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Petra",
+    "role": "Medic"
+  },
+  {
+    "name": "Janice",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f4/Icon_Head_S_H097.png/70px-Icon_Head_S_H097.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Janice",
+    "role": "Medic"
+  },
+  {
+    "name": "Laiisma",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/04/Icon_Head_S_H108.png/70px-Icon_Head_S_H108.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Laiisma",
+    "role": "Sniper"
+  },
+  {
+    "name": "Olive",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5c/Icon_Head_S_H114.png/70px-Icon_Head_S_H114.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Olive",
+    "role": "Medic"
+  },
+  {
+    "name": "Guardian Ariel",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/76/Icon_Head_S_H116.png/70px-Icon_Head_S_H116.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Guardian_Ariel",
+    "role": "Defender"
+  },
+  {
+    "name": "Darlene the Radiant",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9b/Icon_Head_S_H125.png/70px-Icon_Head_S_H125.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Darlene_the_Radiant",
+    "role": "Defender"
+  },
+  {
+    "name": "Naksha",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/18/Icon_Head_S_H127.png/70px-Icon_Head_S_H127.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Naksha",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Noah",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/fd/Icon_Head_S_H133.png/70px-Icon_Head_S_H133.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Noah",
+    "role": "Caster"
+  },
+  {
+    "name": "Amamiya Sakuya",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2f/Icon_Head_S_H137.png/70px-Icon_Head_S_H137.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Amamiya_Sakuya",
+    "role": "Warrior"
+  },
+  {
+    "name": "Belle",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c8/Icon_Head_S_H138.png/70px-Icon_Head_S_H138.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Belle",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Radiant Vow Ith",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/69/Icon_Head_S_H150.png/70px-Icon_Head_S_H150.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Radiant_Vow_Ith",
+    "role": "Warrior"
+  },
+  {
+    "name": "Chloe",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7a/Icon_Head_S_H160.png/70px-Icon_Head_S_H160.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Chloe",
+    "role": "Caster"
+  },
+  {
+    "name": "Sweet Dreams Anheeun",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/63/Icon_Head_S_H170.png/70px-Icon_Head_S_H170.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Sweet_Dreams_Anheeun",
+    "role": "Sniper"
+  },
+  {
+    "name": "Resolute Lana",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/66/Icon_Head_S_H181.png/70px-Icon_Head_S_H181.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Resolute_Lana",
+    "role": "Medic"
+  },
+  {
+    "name": "Mead",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/ff/Icon_Head_S_H183.png/70px-Icon_Head_S_H183.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mead",
+    "role": "Caster"
+  },
+  {
+    "name": "Mirach",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b4/Icon_Head_S_H190.png/70px-Icon_Head_S_H190.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mirach",
+    "role": "Defender"
+  },
+  {
+    "name": "Radiant Vow Teddy Ith",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5c/Icon_Head_S_H810.png/70px-Icon_Head_S_H810.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Radiant_Vow_Teddy_Ith",
+    "role": "Warrior"
+  },
+  {
+    "name": "Gabriel",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5d/Icon_Head_S_H154.png/70px-Icon_Head_S_H154.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Gabriel",
+    "role": "Defender"
+  },
+  {
+    "name": "Reborn Ith",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6f/Icon_Head_S_H161.png/70px-Icon_Head_S_H161.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Reborn_Ith",
+    "role": "Warrior"
+  },
+  {
+    "name": "Fiery Heart Rubi",
+    "element": "Light",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6c/Icon_Head_S_H196.png/70px-Icon_Head_S_H196.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Fiery_Heart_Rubi",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Hope",
+    "element": "Light",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Hope?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Divergent Opaeni",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e2/Icon_Head_S_H023.png/70px-Icon_Head_S_H023.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Divergent_Opaeni",
+    "role": "Warrior"
+  },
+  {
+    "name": "Divergent Apathy",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/57/Icon_Head_S_H024.png/70px-Icon_Head_S_H024.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Divergent_Apathy",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Lucima",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/ac/Icon_Head_S_H025.png/70px-Icon_Head_S_H025.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Lucima",
+    "role": "Caster"
+  },
+  {
+    "name": "Divergent Apostle",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/04/Icon_Head_S_H055.png/70px-Icon_Head_S_H055.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Divergent_Apostle",
+    "role": "Caster"
+  },
+  {
+    "name": "Clone Kalici",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d5/Icon_Head_S_H056.png/70px-Icon_Head_S_H056.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Kalici",
+    "role": "Warrior"
+  },
+  {
+    "name": "Vengeful Kothir",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4c/Icon_Head_S_H057.png/70px-Icon_Head_S_H057.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Vengeful_Kothir",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Vengeful Louis",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/39/Icon_Head_S_H058.png/70px-Icon_Head_S_H058.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Vengeful_Louis",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Clone Dildri",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/04/Icon_Head_S_H059.png/70px-Icon_Head_S_H059.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Dildri",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Apostle",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3a/Icon_Head_S_H060.png/70px-Icon_Head_S_H060.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Apostle",
+    "role": "Caster"
+  },
+  {
+    "name": "Berserk Galornia",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/19/Icon_Head_S_H061.png/70px-Icon_Head_S_H061.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Berserk_Galornia",
+    "role": "Defender"
+  },
+  {
+    "name": "Clone Joyce",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2d/Icon_Head_S_H062.png/70px-Icon_Head_S_H062.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Clone_Joyce",
+    "role": "Medic"
+  },
+  {
+    "name": "Neva",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0f/Icon_Head_S_H098.png/70px-Icon_Head_S_H098.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Neva",
+    "role": "Warrior"
+  },
+  {
+    "name": "Layla",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/58/Icon_Head_S_H099.png/70px-Icon_Head_S_H099.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Layla",
+    "role": "Warrior"
+  },
+  {
+    "name": "Taryn",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/05/Icon_Head_S_H100.png/70px-Icon_Head_S_H100.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Taryn",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Veritte",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f2/Icon_Head_S_H101.png/70px-Icon_Head_S_H101.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Veritte",
+    "role": "Defender"
+  },
+  {
+    "name": "Mulier",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e2/Icon_Head_S_H102.png/70px-Icon_Head_S_H102.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mulier",
+    "role": "Caster"
+  },
+  {
+    "name": "Yibee",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b6/Icon_Head_S_H103.png/70px-Icon_Head_S_H103.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Yibee",
+    "role": "Caster"
+  },
+  {
+    "name": "Haleth",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6e/Icon_Head_S_H104.png/70px-Icon_Head_S_H104.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Haleth",
+    "role": "Sniper"
+  },
+  {
+    "name": "Pennecus",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e4/Icon_Head_S_H105.png/70px-Icon_Head_S_H105.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Pennecus",
+    "role": "Medic"
+  },
+  {
+    "name": "Felicia",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7d/Icon_Head_S_H113.png/70px-Icon_Head_S_H113.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Felicia",
+    "role": "Warrior"
+  },
+  {
+    "name": "Shani in Despair",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d9/Icon_Head_S_H115.png/70px-Icon_Head_S_H115.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Shani_in_Despair",
+    "role": "Defender"
+  },
+  {
+    "name": "Aubrynn",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e5/Icon_Head_S_H124.png/70px-Icon_Head_S_H124.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Aubrynn",
+    "role": "Sniper"
+  },
+  {
+    "name": "Gail",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/be/Icon_Head_S_H126.png/70px-Icon_Head_S_H126.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Gail",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Eva",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4a/Icon_Head_S_H128.png/70px-Icon_Head_S_H128.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Eva",
+    "role": "Warrior"
+  },
+  {
+    "name": "Obsidian",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/af/Icon_Head_S_H134.png/70px-Icon_Head_S_H134.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Obsidian",
+    "role": "Warrior"
+  },
+  {
+    "name": "Chouko",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/27/Icon_Head_S_H140.png/70px-Icon_Head_S_H140.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Chouko",
+    "role": "Sniper"
+  },
+  {
+    "name": "Spider Lily Julia",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/49/Icon_Head_S_H165.png/70px-Icon_Head_S_H165.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Spider_Lily_Julia",
+    "role": "Vanguard"
+  },
+  {
+    "name": "Shien",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f5/Icon_Head_S_H166.png/70px-Icon_Head_S_H166.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Shien",
+    "role": "Warrior"
+  },
+  {
+    "name": "Gagarin",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/41/Icon_Head_S_H171.png/70px-Icon_Head_S_H171.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Gagarin",
+    "role": "Warrior"
+  },
+  {
+    "name": "Mitsuki",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7e/Icon_Head_S_H182.png/70px-Icon_Head_S_H182.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Mitsuki",
+    "role": "Caster"
+  },
+  {
+    "name": "Yuri",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/21/Icon_Head_S_H184.png/70px-Icon_Head_S_H184.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Yuri",
+    "role": "Sniper"
+  },
+  {
+    "name": "Luciphael",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/98/Icon_Head_S_H185.png/70px-Icon_Head_S_H185.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Luciphael",
+    "role": "Medic"
+  },
+  {
+    "name": "Little Devil Lottie",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a5/Icon_Head_S_H186.png/70px-Icon_Head_S_H186.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Little_Devil_Lottie",
+    "role": "Medic"
+  },
+  {
+    "name": "Ramiel",
+    "element": "Dark",
+    "avatarUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cd/Icon_Head_S_H155.png/70px-Icon_Head_S_H155.png",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Ramiel",
+    "role": "Caster"
+  },
+  {
+    "name": "Noir",
+    "element": "Dark",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Noir?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Guardian Angel Euphemia",
+    "element": "Dark",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Guardian_Angel_Euphemia?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Anesidora",
+    "element": "Dark",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Anesidora?action=edit&redlink=1",
+    "role": "Unknown"
+  },
+  {
+    "name": "Andromeda",
+    "element": "Dark",
+    "avatarUrl": "",
+    "detail_url": "https://arkrecodewiki.miraheze.org/wiki/Andromeda?action=edit&redlink=1",
+    "role": "Unknown"
+  }
+]

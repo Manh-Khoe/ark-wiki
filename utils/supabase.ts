@@ -1,0 +1,1159 @@
+import { createClient } from "@supabase/supabase-js";
+import { SlotCharacter } from "@/data/mockCharacters";
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
+
+// Kiểm tra xem người dùng đã cấu hình biến môi trường Supabase chưa
+export const isSupabaseConfigured = Boolean(
+  supabaseUrl && 
+  supabaseAnonKey && 
+  !supabaseUrl.includes("placeholder")
+);
+
+// Khởi tạo Supabase client (fallback an toàn để không crash app khi chưa có .env.local)
+export const supabase = createClient(
+  supabaseUrl || "https://your-project.supabase.co",
+  supabaseAnonKey || "your-anon-key"
+);
+
+export interface AuthorProfile {
+  id?: string;
+  display_name: string;
+  avatar_url?: string;
+  role?: string;
+  player_id?: string | null;
+  ingame_name?: string | null;
+  guild_name?: string | null;
+  bio?: string | null;
+  custom_title?: string | null;
+  penalty_points?: number | null;
+  preferences?: {
+    theme?: "light" | "dark" | "system";
+    [key: string]: any;
+  } | null;
+}
+
+// HỆ THỐNG 20 CẢNH GIỚI TU TIÊN (CULTIVATION REALMS)
+// Dựa trên total_points (1 giải pháp = +2đ • 1 lượt thích = +10đ)
+export interface RankTier {
+  title: string;
+  minPoints: number;
+  maxPoints: number;
+  color: string;
+  badgeClass: string;
+}
+
+export const RANK_TIERS: RankTier[] = [
+  {
+    title: "Đạp Thiên Đế Cảnh",
+    minPoints: 1_000_000,
+    maxPoints: Infinity,
+    color: "amber-rose-purple",
+    badgeClass: "bg-gradient-to-r from-amber-400/25 via-rose-500/25 to-purple-500/25 text-amber-500 dark:text-amber-300 border-amber-400/50 shadow-xs font-black",
+  },
+  {
+    title: "Đế Cảnh",
+    minPoints: 250_000,
+    maxPoints: 999_999,
+    color: "amber-rose",
+    badgeClass: "bg-gradient-to-r from-amber-500/20 to-rose-500/20 text-amber-600 dark:text-amber-400 border-amber-500/40 font-bold",
+  },
+  {
+    title: "Hỗn Độn Cảnh",
+    minPoints: 150_000,
+    maxPoints: 249_999,
+    color: "purple-indigo",
+    badgeClass: "bg-gradient-to-r from-purple-500/20 to-indigo-500/20 text-purple-600 dark:text-purple-400 border-purple-500/40 font-bold",
+  },
+  {
+    title: "Đạo Tổ",
+    minPoints: 80_000,
+    maxPoints: 149_999,
+    color: "cyan-blue",
+    badgeClass: "bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-600 dark:text-cyan-400 border-cyan-500/40 font-bold",
+  },
+  {
+    title: "Thánh Nhân",
+    minPoints: 50_000,
+    maxPoints: 79_999,
+    color: "yellow-amber",
+    badgeClass: "bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/40 font-bold",
+  },
+  {
+    title: "Thiên Tôn",
+    minPoints: 30_000,
+    maxPoints: 49_999,
+    color: "amber",
+    badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-bold",
+  },
+  {
+    title: "Chí Tôn",
+    minPoints: 20_000,
+    maxPoints: 29_999,
+    color: "orange",
+    badgeClass: "bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30 font-bold",
+  },
+  {
+    title: "Chuẩn Đế",
+    minPoints: 15_000,
+    maxPoints: 19_999,
+    color: "rose",
+    badgeClass: "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 font-bold",
+  },
+  {
+    title: "Đại La Kim Tiên",
+    minPoints: 12_000,
+    maxPoints: 14_999,
+    color: "fuchsia",
+    badgeClass: "bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/30 font-semibold",
+  },
+  {
+    title: "Kim Tiên",
+    minPoints: 10_000,
+    maxPoints: 11_999,
+    color: "pink",
+    badgeClass: "bg-pink-500/15 text-pink-600 dark:text-pink-400 border-pink-500/30 font-semibold",
+  },
+  {
+    title: "Huyền Tiên",
+    minPoints: 8_000,
+    maxPoints: 9_999,
+    color: "purple",
+    badgeClass: "bg-purple-500/15 text-purple-600 dark:text-purple-400 border-purple-500/30 font-semibold",
+  },
+  {
+    title: "Chân Tiên",
+    minPoints: 6_000,
+    maxPoints: 7_999,
+    color: "indigo",
+    badgeClass: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 font-semibold",
+  },
+  {
+    title: "Phi Thăng",
+    minPoints: 5_000,
+    maxPoints: 5_999,
+    color: "violet",
+    badgeClass: "bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/30 font-semibold",
+  },
+  {
+    title: "Đại Thừa",
+    minPoints: 4_000,
+    maxPoints: 4_999,
+    color: "sky",
+    badgeClass: "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30 font-semibold",
+  },
+  {
+    title: "Hợp Thể",
+    minPoints: 3_000,
+    maxPoints: 3_999,
+    color: "blue",
+    badgeClass: "bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/30 font-semibold",
+  },
+  {
+    title: "Luyện Hư",
+    minPoints: 2_000,
+    maxPoints: 2_999,
+    color: "cyan",
+    badgeClass: "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30 font-semibold",
+  },
+  {
+    title: "Hóa Thần",
+    minPoints: 1_500,
+    maxPoints: 1_999,
+    color: "teal",
+    badgeClass: "bg-teal-500/15 text-teal-600 dark:text-teal-400 border-teal-500/30 font-semibold",
+  },
+  {
+    title: "Nguyên Anh",
+    minPoints: 1_000,
+    maxPoints: 1_499,
+    color: "emerald",
+    badgeClass: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 font-semibold",
+  },
+  {
+    title: "Kim Đan",
+    minPoints: 500,
+    maxPoints: 999,
+    color: "amber",
+    badgeClass: "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30 font-semibold",
+  },
+  {
+    title: "Phàm Nhân",
+    minPoints: 0,
+    maxPoints: 499,
+    color: "slate",
+    badgeClass: "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20",
+  },
+];
+
+export interface UserRankProgress {
+  title: string;
+  badgeClass: string;
+  currentPoints: number;
+  currentRank: RankTier;
+  nextRankName: string | null;
+  nextRankPoints: number | null;
+  pointsToNext: number;
+  progressPercent: number;
+}
+
+/**
+ * Trả về thông tin cảnh giới chi tiết, thanh tiến độ và mốc kế tiếp
+ */
+export function getUserRankInfo(
+  points: number = 0,
+  customTitle?: string | null
+): UserRankProgress {
+  const currentRankIndex = RANK_TIERS.findIndex((t) => points >= t.minPoints);
+  const currentRank =
+    currentRankIndex !== -1
+      ? RANK_TIERS[currentRankIndex]
+      : RANK_TIERS[RANK_TIERS.length - 1];
+
+  // Cảnh giới kế tiếp nằm ở index (currentRankIndex - 1) do mảng sắp xếp giảm dần
+  const nextRank =
+    currentRankIndex > 0 ? RANK_TIERS[currentRankIndex - 1] : null;
+  const nextRankName = nextRank ? nextRank.title : null;
+  const nextRankPoints = nextRank ? nextRank.minPoints : null;
+
+  let progressPercent = 100;
+  let pointsToNext = 0;
+
+  if (nextRankPoints !== null) {
+    const range = nextRankPoints - currentRank.minPoints;
+    const earned = Math.max(0, points - currentRank.minPoints);
+    progressPercent =
+      range > 0 ? Math.min(100, Math.max(0, Math.round((earned / range) * 100))) : 0;
+    pointsToNext = Math.max(0, nextRankPoints - points);
+  }
+
+  const title =
+    customTitle && customTitle.trim() !== ""
+      ? customTitle.trim()
+      : currentRank.title;
+  const badgeClass =
+    customTitle && customTitle.trim() !== ""
+      ? "bg-gradient-to-r from-amber-500/20 to-purple-500/20 text-amber-600 dark:text-amber-300 border-amber-500/40 font-black"
+      : currentRank.badgeClass;
+
+  return {
+    title,
+    badgeClass,
+    currentPoints: points,
+    currentRank,
+    nextRankName,
+    nextRankPoints,
+    pointsToNext,
+    progressPercent,
+  };
+}
+
+/**
+ * Trả về danh hiệu cảnh giới tương ứng với điểm đóng góp hoặc custom_title
+ */
+export function getUserRankTitle(
+  points: number = 0,
+  customTitle?: string | null
+): string {
+  if (customTitle && customTitle.trim() !== "") {
+    return customTitle.trim();
+  }
+  const found = RANK_TIERS.find((t) => points >= t.minPoints);
+  return found ? found.title : "Phàm Nhân";
+}
+
+/**
+ * Trả về class style badge của danh hiệu
+ */
+export function getUserRankBadgeClass(
+  points: number = 0,
+  customTitle?: string | null
+): string {
+  if (customTitle && customTitle.trim() !== "") {
+    return "bg-gradient-to-r from-amber-500/20 to-purple-500/20 text-amber-600 dark:text-amber-300 border-amber-500/40 font-black";
+  }
+  const found = RANK_TIERS.find((t) => points >= t.minPoints);
+  return found
+    ? found.badgeClass
+    : "bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20";
+}
+
+/**
+ * SQL View: contributor_leaderboard record
+ */
+export interface ContributorLeaderboardItem {
+  id: string;
+  display_name: string;
+  avatar_url?: string;
+  player_id?: string | null;
+  ingame_name?: string | null;
+  guild_name?: string | null;
+  bio?: string | null;
+  custom_title?: string | null;
+  total_counters: number;
+  total_upvotes: number;
+  total_points: number;
+}
+
+/**
+ * Lấy tên hiển thị công khai an toàn (bảo vệ quyền riêng tư Google Account)
+ * 1. Ưu tiên Tên In-Game (IGN) nếu đã thiết lập
+ * 2. Tuyệt đối KHÔNG hiển thị tên thật Google, tự sinh biệt danh 'Chiến Lược Gia #XXXX'
+ */
+export function getPublicDisplayName(
+  profile?: { id?: string | null; ingame_name?: string | null } | null
+): string {
+  if (profile?.ingame_name && profile.ingame_name.trim() !== "") {
+    return profile.ingame_name.trim();
+  }
+  if (profile?.id && typeof profile.id === "string") {
+    const clean = profile.id.replace(/-/g, "");
+    const code = (clean.length >= 4 ? clean.slice(0, 4) : profile.id.slice(0, 4)).toUpperCase();
+    return `Chiến Lược Gia #${code}`;
+  }
+  return "Chiến Lược Gia #ARK";
+}
+
+/**
+ * Bản ghi bảng `public.donations`
+ */
+export interface DonationRecord {
+  id: string;
+  user_id?: string | null;
+  donor_name: string;
+  amount: number;
+  message?: string | null;
+  is_verified: boolean;
+  created_at: string;
+}
+
+/**
+ * Bản ghi SQL View `public.top_donators`
+ */
+export interface TopDonatorRecord {
+  donor_name: string;
+  total_amount: number;
+  donation_count: number;
+}
+
+// BỘ TAG CHIẾN THUẬT CHUẨN (TACTICAL TAGS)
+export interface TacticalTag {
+  id: string;
+  label: string;
+  color: string;
+  bgClass: string;
+  textClass: string;
+  borderClass: string;
+  activeClass: string;
+  customStyle?: React.CSSProperties;
+  customActiveStyle?: React.CSSProperties;
+}
+
+export interface MasterTagRecord {
+  id: string;
+  label: string;
+  color_scheme: string;
+  color?: string;
+  sort_order?: number;
+  is_active?: boolean;
+  created_at?: string;
+}
+
+export function getTagColorClasses(color: string): {
+  bgClass: string;
+  textClass: string;
+  borderClass: string;
+  activeClass: string;
+  customStyle?: React.CSSProperties;
+  customActiveStyle?: React.CSSProperties;
+} {
+  if (color && color.startsWith("#")) {
+    const hex = color.trim();
+    return {
+      bgClass: "",
+      textClass: "",
+      borderClass: "",
+      activeClass: "",
+      customStyle: {
+        backgroundColor: `${hex}1A`,
+        color: hex,
+        borderColor: `${hex}4D`,
+      },
+      customActiveStyle: {
+        backgroundColor: hex,
+        color: "#ffffff",
+        borderColor: hex,
+        boxShadow: `0 1px 3px 0 ${hex}4D`,
+      },
+    };
+  }
+
+  switch (color) {
+    case "rose":
+      return {
+        bgClass: "bg-rose-500/10",
+        textClass: "text-rose-600 dark:text-rose-400",
+        borderClass: "border-rose-500/30",
+        activeClass: "bg-rose-500 text-white border-rose-600 shadow-xs shadow-rose-500/30",
+      };
+    case "amber":
+      return {
+        bgClass: "bg-amber-500/10",
+        textClass: "text-amber-600 dark:text-amber-400",
+        borderClass: "border-amber-500/30",
+        activeClass: "bg-amber-500 text-white border-amber-600 shadow-xs shadow-amber-500/30",
+      };
+    case "emerald":
+      return {
+        bgClass: "bg-emerald-500/10",
+        textClass: "text-emerald-600 dark:text-emerald-400",
+        borderClass: "border-emerald-500/30",
+        activeClass: "bg-emerald-500 text-white border-emerald-600 shadow-xs shadow-emerald-500/30",
+      };
+    case "purple":
+      return {
+        bgClass: "bg-purple-500/10",
+        textClass: "text-purple-600 dark:text-purple-400",
+        borderClass: "border-purple-500/30",
+        activeClass: "bg-purple-600 text-white border-purple-700 shadow-xs shadow-purple-500/30",
+      };
+    case "sky":
+      return {
+        bgClass: "bg-sky-500/10",
+        textClass: "text-sky-600 dark:text-sky-400",
+        borderClass: "border-sky-500/30",
+        activeClass: "bg-sky-500 text-white border-sky-600 shadow-xs shadow-sky-500/30",
+      };
+    case "orange":
+    default:
+      return {
+        bgClass: "bg-orange-500/10",
+        textClass: "text-orange-600 dark:text-orange-400",
+        borderClass: "border-orange-500/30",
+        activeClass: "bg-orange-500 text-white border-orange-600 shadow-xs shadow-orange-500/30",
+      };
+  }
+}
+
+export const TACTICAL_TAGS: TacticalTag[] = [
+  {
+    id: "lose_red_sword",
+    label: "Dễ mất kiếm đỏ",
+    color: "rose",
+    bgClass: "bg-rose-500/10",
+    textClass: "text-rose-600 dark:text-rose-400",
+    borderClass: "border-rose-500/30",
+    activeClass: "bg-rose-500 text-white border-rose-600 shadow-xs shadow-rose-500/30",
+  },
+  {
+    id: "check_gear",
+    label: "Cần Check Gear",
+    color: "amber",
+    bgClass: "bg-amber-500/10",
+    textClass: "text-amber-600 dark:text-amber-400",
+    borderClass: "border-amber-500/30",
+    activeClass: "bg-amber-500 text-white border-amber-600 shadow-xs shadow-amber-500/30",
+  },
+  {
+    id: "safe_gold_ticket",
+    label: "Farm vé vàng an toàn",
+    color: "emerald",
+    bgClass: "bg-emerald-500/10",
+    textClass: "text-emerald-600 dark:text-emerald-400",
+    borderClass: "border-emerald-500/30",
+    activeClass: "bg-emerald-500 text-white border-emerald-600 shadow-xs shadow-emerald-500/30",
+  },
+  {
+    id: "core_team",
+    label: "Dành cho Core Team",
+    color: "purple",
+    bgClass: "bg-purple-500/10",
+    textClass: "text-purple-600 dark:text-purple-400",
+    borderClass: "border-purple-500/30",
+    activeClass: "bg-purple-600 text-white border-purple-700 shadow-xs shadow-purple-500/30",
+  },
+  {
+    id: "clean_up",
+    label: "Mục tiêu dọn dẹp",
+    color: "sky",
+    bgClass: "bg-sky-500/10",
+    textClass: "text-sky-600 dark:text-sky-400",
+    borderClass: "border-sky-500/30",
+    activeClass: "bg-sky-500 text-white border-sky-600 shadow-xs shadow-sky-500/30",
+  },
+  {
+    id: "speed_dependent",
+    label: "Phụ thuộc Speed",
+    color: "orange",
+    bgClass: "bg-orange-500/10",
+    textClass: "text-orange-600 dark:text-orange-400",
+    borderClass: "border-orange-500/30",
+    activeClass: "bg-orange-500 text-white border-orange-600 shadow-xs shadow-orange-500/30",
+  },
+];
+
+let cachedDynamicTags: TacticalTag[] | null = null;
+
+export async function fetchMasterTags(): Promise<TacticalTag[]> {
+  try {
+    if (!isSupabaseConfigured) return [];
+    const { data, error } = await supabase
+      .from("master_tags")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      cachedDynamicTags = [];
+      return [];
+    }
+
+    const tags: TacticalTag[] = data.map((t) => {
+      const scheme = t.color_scheme || t.color || "amber";
+      const colorStyles = getTagColorClasses(scheme);
+      return {
+        id: t.id,
+        label: t.label,
+        color: scheme as any,
+        ...colorStyles,
+      };
+    });
+
+    cachedDynamicTags = tags;
+    return tags;
+  } catch {
+    return [];
+  }
+}
+
+export function getTacticalTag(
+  tagLabelOrId: string,
+  customList?: TacticalTag[]
+): TacticalTag | undefined {
+  const list = customList || cachedDynamicTags || TACTICAL_TAGS;
+  const found = list.find(
+    (t) => t.id === tagLabelOrId || t.label.toLowerCase() === tagLabelOrId.toLowerCase()
+  );
+  if (found) return found;
+
+  // Fallback nếu tag mới chưa có trong list
+  return TACTICAL_TAGS.find(
+    (t) => t.id === tagLabelOrId || t.label.toLowerCase() === tagLabelOrId.toLowerCase()
+  );
+}
+
+// BẢNG 1: MATCHUPS (Đề bài phòng thủ)
+export interface MatchupRecord {
+  id: string;
+  matchup_hash?: string;
+  mode?: "gvg" | "arena";
+  season_id?: string;
+  author_id?: string | null;
+  author?: AuthorProfile | null;
+  profiles?: AuthorProfile | AuthorProfile[] | null;
+  defense_team?: (string | SlotCharacter)[]; // Thuộc tính tiện ích sau khi join team_members
+  tags?: string[];
+  def_win_rate?: number | null;
+  sample_matches?: number | null;
+  created_at?: string;
+}
+
+// BẢNG 2: COUNTERS (Giải pháp tấn công)
+export interface CounterRecord {
+  id: string;
+  matchup_id: string;
+  author_id?: string | null;
+  author?: AuthorProfile | null;
+  profiles?: AuthorProfile | AuthorProfile[] | null;
+  counter_team: (string | SlotCharacter)[]; // Thuộc tính tiện ích sau khi join team_members
+  note: string;
+  votes: number;
+  tags?: string[];
+  wins?: number;
+  losses?: number;
+  created_at?: string;
+}
+
+// BẢNG 3: TEAM_MEMBERS (Chi tiết từng tướng trong đội hình - Relational)
+export interface TeamMemberRecord {
+  id?: string;
+  parent_id: string; // ID của matchup (khi team_type='defense') hoặc counter (khi team_type='offense')
+  team_type: "defense" | "offense";
+  slot_index: number; // 1, 2, 3, 4
+  character_name: string;
+  bond_id?: string | null;
+  gears?: string[];
+  created_at?: string;
+}
+
+// BẢNG MASTER
+export interface CharacterMetaBuild {
+  top_bond?: string;
+  bond_rate?: number;
+  top_sets?: string;
+  set_rate?: number;
+  [key: string]: any;
+}
+
+export interface MasterCharacterRecord {
+  id: string;
+  name: string;
+  element?: string;
+  role?: string;
+  avatar_url?: string;
+  detail_url?: string;
+  rarity?: number;
+  meta_build?: CharacterMetaBuild | null;
+  is_active?: boolean;
+}
+
+export interface MasterBondRecord {
+  id: string;
+  name: string;
+  name_vi?: string | null;
+  class?: string;
+  thumbnail_url?: string;
+  is_active?: boolean;
+}
+
+export interface CharacterTelemetryRecord {
+  id?: string;
+  character_name: string;
+  character_id?: string | null;
+  speed: number;
+  bond_id?: string | null;
+  hp?: string | null;
+  has_immunity?: boolean;
+  author_id?: string | null;
+  created_at?: string;
+}
+
+export interface CharacterTelemetryStats {
+  min: number;
+  max: number;
+  avg: number;
+  immunity_rate: number;
+  sample_count: number;
+}
+
+export interface MasterGearRecord {
+  id: string;
+  name: string;
+  requires: number;
+  icon?: string;
+  local_icon?: string;
+  effect?: string;
+}
+
+// BẢNG REDEEM_CODES (GIFTCODE GAME)
+export interface RedeemCodeRecord {
+  id: string;
+  code: string;
+  reward_desc: string;
+  expires_at?: string | null;
+  is_active: boolean;
+  created_at?: string;
+}
+
+// Cache cục bộ cho Meta Builds & Rarity để tránh re-fetch liên tục
+let cachedMetaBuilds: Record<string, CharacterMetaBuild> | null = null;
+let cachedCharacterRarities: Record<string, number> | null = null;
+let metaBuildsFetchPromise: Promise<Record<string, CharacterMetaBuild>> | null = null;
+
+/**
+ * Xóa cache Meta Builds, Rarity và Trang Bị để cập nhật ngay lập tức khi Admin chỉnh sửa
+ */
+export function invalidateMetaBuildsCache(): void {
+  cachedMetaBuilds = null;
+  cachedCharacterRarities = null;
+  metaBuildsFetchPromise = null;
+  characterEquipmentStatsCache.clear();
+  pendingStatsRequests.clear();
+}
+
+/**
+ * Lấy danh sách thống kê Meta Build & đồng bộ map Rarity của toàn bộ tướng từ bảng master_characters
+ */
+export async function getMasterMetaBuilds(): Promise<Record<string, CharacterMetaBuild>> {
+  if (cachedMetaBuilds) return cachedMetaBuilds;
+  if (metaBuildsFetchPromise) return metaBuildsFetchPromise;
+
+  metaBuildsFetchPromise = (async () => {
+    try {
+      if (!isSupabaseConfigured) return {};
+      const { data, error } = await supabase
+        .from("master_characters")
+        .select("id, name, rarity, meta_build");
+
+      if (error || !data) return {};
+
+      const map: Record<string, CharacterMetaBuild> = {};
+      const rarityMap: Record<string, number> = {};
+      for (const row of data) {
+        const parsedRarity = Number(row.rarity);
+        const safeRarity = [3, 4, 5].includes(parsedRarity) ? parsedRarity : 5;
+        if (row.name) rarityMap[row.name.toLowerCase().trim()] = safeRarity;
+        if (row.id) rarityMap[row.id.toLowerCase().trim()] = safeRarity;
+
+        if (row.meta_build && (row.meta_build.top_bond || row.meta_build.top_sets)) {
+          map[row.name.toLowerCase().trim()] = row.meta_build;
+          map[row.id] = row.meta_build;
+        }
+      }
+      cachedMetaBuilds = map;
+      cachedCharacterRarities = rarityMap;
+      return map;
+    } catch {
+      return {};
+    } finally {
+      metaBuildsFetchPromise = null;
+    }
+  })();
+
+  return metaBuildsFetchPromise;
+}
+
+/**
+ * Lấy map độ hiếm (rarity: 5 | 4 | 3) của toàn bộ tướng từ bảng master_characters (dùng chung cache)
+ */
+export async function getMasterCharacterRarities(): Promise<Record<string, number>> {
+  if (cachedCharacterRarities) return cachedCharacterRarities;
+  await getMasterMetaBuilds();
+  return cachedCharacterRarities || {};
+}
+
+export interface CommunityBondStat {
+  bond_id: string;
+  usage_count: number;
+}
+
+export interface CharacterEquipmentStats {
+  metaBuild: CharacterMetaBuild | null;
+  communityBonds: CommunityBondStat[];
+  hasAnyData: boolean;
+}
+
+// In-memory cache cho thống kê trang bị của từng tướng
+const characterEquipmentStatsCache = new Map<string, CharacterEquipmentStats>();
+const pendingStatsRequests = new Map<string, Promise<CharacterEquipmentStats>>();
+
+/**
+ * Truy vấn dữ liệu thật kết hợp 2 nguồn từ Supabase:
+ * 1. master_characters.meta_build (Thống kê chuẩn Top Guild)
+ * 2. View public.character_bond_stats (Top 3 bond_id được cộng đồng sử dụng nhiều nhất)
+ */
+export async function fetchCharacterEquipmentStats(
+  characterName: string,
+  characterId?: string
+): Promise<CharacterEquipmentStats> {
+  const cacheKey = characterName.toLowerCase().trim();
+  if (characterEquipmentStatsCache.has(cacheKey)) {
+    return characterEquipmentStatsCache.get(cacheKey)!;
+  }
+  if (pendingStatsRequests.has(cacheKey)) {
+    return pendingStatsRequests.get(cacheKey)!;
+  }
+
+  const promise = (async () => {
+    try {
+      if (!isSupabaseConfigured) {
+        const emptyResult: CharacterEquipmentStats = {
+          metaBuild: null,
+          communityBonds: [],
+          hasAnyData: false,
+        };
+        characterEquipmentStatsCache.set(cacheKey, emptyResult);
+        return emptyResult;
+      }
+
+      // Nguồn 1: Cột meta_build của master_characters
+      const metaBuilds = await getMasterMetaBuilds();
+      const metaBuild =
+        metaBuilds[cacheKey] ||
+        (characterId ? metaBuilds[characterId.toLowerCase().trim()] : null) ||
+        null;
+
+      // Nguồn 2: Query từ View public.character_bond_stats (Top 3 bond_id)
+      const { data: bondRows } = await supabase
+        .from("character_bond_stats")
+        .select("bond_id, usage_count")
+        .ilike("character_id", characterName.trim())
+        .order("usage_count", { ascending: false })
+        .limit(3);
+
+      const communityBonds: CommunityBondStat[] = (bondRows || [])
+        .filter((r) => r.bond_id && r.bond_id.trim() !== "")
+        .map((r) => ({
+          bond_id: r.bond_id,
+          usage_count: r.usage_count || 1,
+        }));
+
+      const hasMetaBuild = Boolean(
+        metaBuild && (metaBuild.top_bond || metaBuild.top_sets)
+      );
+      const hasCommunityBonds = communityBonds.length > 0;
+      const hasAnyData = hasMetaBuild || hasCommunityBonds;
+
+      const result: CharacterEquipmentStats = {
+        metaBuild: hasMetaBuild ? metaBuild : null,
+        communityBonds,
+        hasAnyData,
+      };
+
+      characterEquipmentStatsCache.set(cacheKey, result);
+      return result;
+    } catch (err) {
+      console.error("Lỗi khi tải thống kê trang bị tướng:", err);
+      const fallbackResult: CharacterEquipmentStats = {
+        metaBuild: null,
+        communityBonds: [],
+        hasAnyData: false,
+      };
+      characterEquipmentStatsCache.set(cacheKey, fallbackResult);
+      return fallbackResult;
+    } finally {
+      pendingStatsRequests.delete(cacheKey);
+    }
+  })();
+
+  pendingStatsRequests.set(cacheKey, promise);
+  return promise;
+}
+
+/**
+ * Hàm tiện ích: Tái cấu trúc mảng SlotCharacter từ các dòng team_members
+ */
+export function reconstructTeamFromMembers(
+  members: TeamMemberRecord[]
+): SlotCharacter[] {
+  if (!members || !Array.isArray(members)) return [];
+
+  return [...members]
+    .sort((a, b) => a.slot_index - b.slot_index)
+    .map((m) => ({
+      name: m.character_name,
+      bond: m.bond_id || null,
+      gears: m.gears || [],
+    }));
+}
+
+/**
+ * THUẬT TOÁN CHUẨN HÓA ĐỘI HÌNH (MATCHUP HASH) - BỎ QUA VỊ TRÍ
+ * Nhận vào mảng tướng -> Lọc bỏ hoàn toàn các phần tử rỗng/null/undefined/chuỗi rỗng
+ * -> Sắp xếp mảng theo bảng chữ cái A-Z -> Ghép lại bằng dấu gạch ngang ('-').
+ *
+ * Ví dụ:
+ * ["Chloe", "Aoi", "Lily"]        => "aoi-chloe-lily"
+ * ["Lily", "", "Chloe", "Aoi"]   => "aoi-chloe-lily"
+ */
+export function generateMatchupHash(
+  teamArray: (string | null | undefined | { name?: string })[]
+): string {
+  if (!teamArray || !Array.isArray(teamArray)) return "";
+
+  // 1. Chuẩn hóa tên tướng về chuỗi chữ thường, loại bỏ khoảng trắng thừa
+  const names = teamArray
+    .map((item) => {
+      if (!item) return "";
+      if (typeof item === "string") return item.trim().toLowerCase();
+      return (item.name || "").trim().toLowerCase();
+    })
+    // 2. Lọc bỏ hoàn toàn các phần tử rỗng
+    .filter((name) => name.length > 0)
+    // 3. Sắp xếp danh sách tên theo bảng chữ cái A-Z
+    .sort();
+
+  // 4. Ghép lại bằng dấu gạch ngang
+  return names.join("-");
+}
+
+// BẢNG 4: USER_VOTES (Bình chọn giải pháp)
+export interface UserVoteRecord {
+  id?: string;
+  user_id: string;
+  counter_id: string;
+  vote_type: number;
+  created_at?: string;
+}
+
+export interface ToggleVoteResult {
+  success: boolean;
+  hasVoted?: boolean;
+  newVotes?: number;
+  error?: string;
+}
+
+/**
+ * Lấy danh sách ID các counter mà user hiện tại đã bình chọn
+ */
+export async function fetchUserVotedCounterIds(userId: string): Promise<string[]> {
+  if (!isSupabaseConfigured || !userId) return [];
+  try {
+    const { data, error } = await supabase
+      .from("user_votes")
+      .select("counter_id")
+      .eq("user_id", userId);
+
+    if (error) {
+      console.warn("Lỗi fetchUserVotedCounterIds:", error);
+      return [];
+    }
+
+    return (data || []).map((r: any) => r.counter_id).filter(Boolean);
+  } catch (err) {
+    return [];
+  }
+}
+
+/**
+ * Toggle Vote cho một counter:
+ * - Kiểm tra phiên đăng nhập (yêu cầu user đăng nhập)
+ * - Chặn người dùng tự vote giải pháp của chính mình
+ * - Kiểm tra bảng user_votes
+ * - Chưa có: INSERT với vote_type = 1
+ * - Đã có: DELETE record để hủy vote
+ * - Đồng bộ và trả về số vote thực tế
+ */
+export async function toggleCounterVote(
+  counterId: string,
+  currentVotes: number = 0,
+  authorId?: string | null
+): Promise<ToggleVoteResult> {
+  if (!isSupabaseConfigured) {
+    return { success: false, error: "Chưa cấu hình Supabase!" };
+  }
+
+  // 1. Kiểm tra session
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user) {
+    return { success: false, error: "AUTH_REQUIRED" };
+  }
+
+  const userId = session.user.id;
+
+  // 1b. Chặn tự vote bài của chính mình
+  if (authorId && authorId === userId) {
+    return {
+      success: false,
+      error: "SELF_VOTE_BLOCKED",
+    };
+  }
+
+  try {
+    // Nếu chưa có authorId từ client, truy vấn DB để đảm bảo chặn triệt để
+    if (!authorId) {
+      const { data: counterRow } = await supabase
+        .from("counters")
+        .select("author_id")
+        .eq("id", counterId)
+        .maybeSingle();
+
+      if (counterRow?.author_id === userId) {
+        return {
+          success: false,
+          error: "SELF_VOTE_BLOCKED",
+        };
+      }
+    }
+
+    // 2. Kiểm tra xem user đã vote counter này chưa
+    const { data: existingVote, error: checkErr } = await supabase
+      .from("user_votes")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("counter_id", counterId)
+      .maybeSingle();
+
+    if (checkErr && checkErr.code !== "PGRST116") {
+      console.warn("Lỗi kiểm tra user_votes:", checkErr);
+    }
+
+    let hasVoted = false;
+
+    if (existingVote?.id) {
+      // 3a. Đã vote -> Hủy vote (DELETE)
+      const { error: delErr } = await supabase
+        .from("user_votes")
+        .delete()
+        .eq("id", existingVote.id);
+
+      if (delErr) throw delErr;
+      hasVoted = false;
+    } else {
+      // 3b. Chưa vote -> Thêm vote mới (INSERT)
+      const { error: insErr } = await supabase
+        .from("user_votes")
+        .insert([
+          {
+            user_id: userId,
+            counter_id: counterId,
+            vote_type: 1,
+          },
+        ]);
+
+      if (insErr) throw insErr;
+      hasVoted = true;
+    }
+
+    // 4. Lấy tổng số vote thực tế từ bảng user_votes
+    const { count: realCount } = await supabase
+      .from("user_votes")
+      .select("*", { count: "exact", head: true })
+      .eq("counter_id", counterId);
+
+    const updatedVotes =
+      typeof realCount === "number"
+        ? realCount
+        : Math.max(0, currentVotes + (hasVoted ? 1 : -1));
+
+    // 5. Đồng bộ số vote vào bảng counters
+    await supabase
+      .from("counters")
+      .update({ votes: updatedVotes })
+      .eq("id", counterId);
+
+    return {
+      success: true,
+      hasVoted,
+      newVotes: updatedVotes,
+    };
+  } catch (err: any) {
+    console.error("Lỗi toggleCounterVote:", err);
+    return {
+      success: false,
+      error: err?.message || "Không thể xử lý bình chọn. Vui lòng thử lại!",
+    };
+  }
+}
+
+/**
+ * Tải toàn bộ thống kê thực chiến từ public.character_telemetry
+ * Nhóm theo tên tướng (lowercase) để hiển thị badge tốc độ và miễn dịch
+ */
+export async function fetchAllTelemetryStats(): Promise<Record<string, CharacterTelemetryStats>> {
+  if (!isSupabaseConfigured) return {};
+  try {
+    const { data, error } = await supabase
+      .from("character_telemetry")
+      .select("character_name, speed, has_immunity");
+
+    if (error || !data) return {};
+
+    const grouped: Record<string, { speeds: number[]; immunities: number }> = {};
+    data.forEach((row) => {
+      const name = (row.character_name || "").trim().toLowerCase();
+      if (!name) return;
+      if (!grouped[name]) {
+        grouped[name] = { speeds: [], immunities: 0 };
+      }
+      const spd = Number(row.speed);
+      if (typeof spd === "number" && !isNaN(spd) && spd > 0) {
+        grouped[name].speeds.push(spd);
+      }
+      if (row.has_immunity) {
+        grouped[name].immunities++;
+      }
+    });
+
+    const result: Record<string, CharacterTelemetryStats> = {};
+    Object.entries(grouped).forEach(([key, val]) => {
+      if (val.speeds.length === 0) return;
+      const min = Math.min(...val.speeds);
+      const max = Math.max(...val.speeds);
+      const sum = val.speeds.reduce((a, b) => a + b, 0);
+      const avg = Math.round(sum / val.speeds.length);
+      const immunity_rate = Math.round((val.immunities / val.speeds.length) * 100);
+      result[key] = {
+        min,
+        max,
+        avg,
+        immunity_rate,
+        sample_count: val.speeds.length,
+      };
+    });
+
+    return result;
+  } catch (err) {
+    console.error("Lỗi khi tải telemetry stats:", err);
+    return {};
+  }
+}
+
+/**
+ * Kiểm tra và làm sạch URL trước khi lưu hoặc render (chống javascript:/vbscript:/data XSS)
+ */
+export function sanitizeSafeUrl(url: string | null | undefined): string {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+
+  // Cho phép đường dẫn tương đối an toàn bắt đầu bằng '/' (không phải '//')
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return trimmed;
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Làm sạch chuỗi text đầu vào: loại bỏ ký tự điều khiển nguy hiểm và giới hạn độ dài
+ */
+export function sanitizeTextInput(
+  input: string | null | undefined,
+  maxLength: number = 500
+): string {
+  if (!input || typeof input !== "string") return "";
+  return input
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "")
+    .trim()
+    .slice(0, maxLength);
+}
+
+/**
+ * Lưu các dòng chỉ số thực chiến GVG vào public.character_telemetry
+ * Bắt buộc xác thực phiên đăng nhập và gắn author_id từ session để chống IDOR
+ */
+export async function saveCharacterTelemetry(
+  records: CharacterTelemetryRecord[]
+): Promise<{ count: number; error: any }> {
+  if (!isSupabaseConfigured || records.length === 0) return { count: 0, error: null };
+  try {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.user) {
+      return { count: 0, error: new Error("Bạn cần đăng nhập để lưu dữ liệu thực chiến!") };
+    }
+
+    const sanitizedRecords = records.map((r) => ({
+      character_name: sanitizeTextInput(r.character_name, 80),
+      speed: Number(r.speed),
+      bond_id: r.bond_id ? sanitizeTextInput(r.bond_id, 100) : null,
+      hp: r.hp ? sanitizeTextInput(r.hp, 40) : null,
+      has_immunity: Boolean(r.has_immunity),
+      author_id: session.user.id,
+    }));
+
+    const { data, error } = await supabase
+      .from("character_telemetry")
+      .insert(sanitizedRecords)
+      .select("id");
+
+    if (error) throw error;
+    return { count: data?.length || sanitizedRecords.length, error: null };
+  } catch (err) {
+    console.error("Lỗi khi lưu telemetry:", err);
+    return { count: 0, error: err };
+  }
+}

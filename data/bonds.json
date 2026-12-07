@@ -1,0 +1,788 @@
+[
+  {
+    "id": "bond-pleasure-of-exploration",
+    "name": "Pleasure of Exploration",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a0/Icon_Head_S_A0001.png/75px-Icon_Head_S_A0001.png"
+  },
+  {
+    "id": "bond-blissful-moment",
+    "name": "Blissful Moment",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/50/Icon_Head_S_A0002.png/75px-Icon_Head_S_A0002.png"
+  },
+  {
+    "id": "bond-lovers-portrait",
+    "name": "Lover's Portrait",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e1/Icon_Head_S_A0003.png/75px-Icon_Head_S_A0003.png"
+  },
+  {
+    "id": "bond-backward-glance",
+    "name": "Backward Glance",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2c/Icon_Head_S_A0019.png/75px-Icon_Head_S_A0019.png"
+  },
+  {
+    "id": "bond-unmanned-storefront",
+    "name": "Unmanned Storefront",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/82/Icon_Head_S_A0020.png/75px-Icon_Head_S_A0020.png"
+  },
+  {
+    "id": "bond-hidden-affection",
+    "name": "Hidden Affection",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8f/Icon_Head_S_A0021.png/75px-Icon_Head_S_A0021.png"
+  },
+  {
+    "id": "bond-novel-sensation",
+    "name": "Novel Sensation",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/13/Icon_Head_S_A0131.png/75px-Icon_Head_S_A0131.png"
+  },
+  {
+    "id": "bond-intoxicated-limbo",
+    "name": "Intoxicated Limbo",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b4/Icon_Head_S_A0165.png/75px-Icon_Head_S_A0165.png"
+  },
+  {
+    "id": "bond-pristine-sincerity",
+    "name": "Pristine Sincerity",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/93/Icon_Head_S_A0263.png/75px-Icon_Head_S_A0263.png"
+  },
+  {
+    "id": "bond-winter-nights-chime",
+    "name": "Winter Night's Chime",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/84/Icon_Head_S_A0341.png/75px-Icon_Head_S_A0341.png"
+  },
+  {
+    "id": "bond-bittersweet-past",
+    "name": "Bittersweet Past",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/fa/Icon_Head_S_A0347.png/75px-Icon_Head_S_A0347.png"
+  },
+  {
+    "id": "bond-secret-development",
+    "name": "Secret Development",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0f/Icon_Head_S_A0353.png/75px-Icon_Head_S_A0353.png"
+  },
+  {
+    "id": "bond-taste-of-the-afternoon",
+    "name": "Taste of the Afternoon",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2f/Icon_Head_S_A0437.png/75px-Icon_Head_S_A0437.png"
+  },
+  {
+    "id": "bond-a0293",
+    "name": "A0293",
+    "class": "Defender",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/32/Icon_Head_S_A0293.png/75px-Icon_Head_S_A0293.png"
+  },
+  {
+    "id": "bond-a0323",
+    "name": "A0323",
+    "class": "Defender",
+    "thumbnailUrl": ""
+  },
+  {
+    "id": "bond-the-cruel-truth",
+    "name": "The Cruel Truth",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/24/Icon_Head_S_A0004.png/75px-Icon_Head_S_A0004.png"
+  },
+  {
+    "id": "bond-altruistic-businessman",
+    "name": "Altruistic Businessman",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/84/Icon_Head_S_A0005.png/75px-Icon_Head_S_A0005.png"
+  },
+  {
+    "id": "bond-ferocity",
+    "name": "Ferocity",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/58/Icon_Head_S_A0006.png/75px-Icon_Head_S_A0006.png"
+  },
+  {
+    "id": "bond-the-first-flutter",
+    "name": "The First Flutter",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7b/Icon_Head_S_A0022.png/75px-Icon_Head_S_A0022.png"
+  },
+  {
+    "id": "bond-pleasure-of-anticipation",
+    "name": "Pleasure of Anticipation",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2b/Icon_Head_S_A0023.png/75px-Icon_Head_S_A0023.png"
+  },
+  {
+    "id": "bond-loves-resonance",
+    "name": "Love's Resonance",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/16/Icon_Head_S_A0024.png/75px-Icon_Head_S_A0024.png"
+  },
+  {
+    "id": "bond-directors-mask",
+    "name": "Director's Mask",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/61/Icon_Head_S_A0153.png/75px-Icon_Head_S_A0153.png"
+  },
+  {
+    "id": "bond-sweet-contrast",
+    "name": "Sweet Contrast",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4a/Icon_Head_S_A0168.png/75px-Icon_Head_S_A0168.png"
+  },
+  {
+    "id": "bond-sisterly-chemistry",
+    "name": "Sisterly Chemistry",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4f/Icon_Head_S_A0171.png/75px-Icon_Head_S_A0171.png"
+  },
+  {
+    "id": "bond-bashful-proof",
+    "name": "Bashful Proof",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f9/Icon_Head_S_A0207.png/75px-Icon_Head_S_A0207.png"
+  },
+  {
+    "id": "bond-backstreet-friction",
+    "name": "Backstreet Friction",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f9/Icon_Head_S_A0222.png/75px-Icon_Head_S_A0222.png"
+  },
+  {
+    "id": "bond-cyber-clash",
+    "name": "Cyber Clash",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0c/Icon_Head_S_A0237.png/75px-Icon_Head_S_A0237.png"
+  },
+  {
+    "id": "bond-breached-defenses",
+    "name": "Breached Defenses",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7c/Icon_Head_S_A0246.png/75px-Icon_Head_S_A0246.png"
+  },
+  {
+    "id": "bond-an-innocent-ploy",
+    "name": "An Innocent Ploy",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/15/Icon_Head_S_A0377.png/75px-Icon_Head_S_A0377.png"
+  },
+  {
+    "id": "bond-art-of-temptation",
+    "name": "Art of Temptation",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/18/Icon_Head_S_A0389.png/75px-Icon_Head_S_A0389.png"
+  },
+  {
+    "id": "bond-sunlit-afternoon",
+    "name": "Sunlit Afternoon",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/92/Icon_Head_S_A0392.png/75px-Icon_Head_S_A0392.png"
+  },
+  {
+    "id": "bond-rite-of-the-divine",
+    "name": "Rite of the Divine",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cd/Icon_Head_S_A0410.png/75px-Icon_Head_S_A0410.png"
+  },
+  {
+    "id": "bond-coastal-murmurs",
+    "name": "Coastal Murmurs",
+    "class": "Caster",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/09/Icon_Head_S_A0434.png/75px-Icon_Head_S_A0434.png"
+  },
+  {
+    "id": "bond-a0308",
+    "name": "A0308",
+    "class": "Caster",
+    "thumbnailUrl": ""
+  },
+  {
+    "id": "bond-a0440",
+    "name": "A0440",
+    "class": "Caster",
+    "thumbnailUrl": ""
+  },
+  {
+    "id": "bond-gluttonys-price",
+    "name": "Gluttony's Price",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a5/Icon_Head_S_A0008.png/75px-Icon_Head_S_A0008.png"
+  },
+  {
+    "id": "bond-the-real-lead",
+    "name": "The Real Lead",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/74/Icon_Head_S_A0009.png/75px-Icon_Head_S_A0009.png"
+  },
+  {
+    "id": "bond-rage-and-desire",
+    "name": "Rage and Desire",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c5/Icon_Head_S_A0025.png/75px-Icon_Head_S_A0025.png"
+  },
+  {
+    "id": "bond-counterstroke",
+    "name": "Counterstroke",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cd/Icon_Head_S_A0026.png/75px-Icon_Head_S_A0026.png"
+  },
+  {
+    "id": "bond-call-of-the-wild",
+    "name": "Call of the Wild",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/13/Icon_Head_S_A0027.png/75px-Icon_Head_S_A0027.png"
+  },
+  {
+    "id": "bond-corner-of-the-market",
+    "name": "Corner of The Market",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/15/Icon_Head_S_A0037.png/75px-Icon_Head_S_A0037.png"
+  },
+  {
+    "id": "bond-pursuit-of-perfection",
+    "name": "Pursuit of Perfection",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/04/Icon_Head_S_A0156.png/75px-Icon_Head_S_A0156.png"
+  },
+  {
+    "id": "bond-delicious-braised-meat",
+    "name": "Delicious Braised Meat",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b1/Icon_Head_S_A0142.png/75px-Icon_Head_S_A0142.png"
+  },
+  {
+    "id": "bond-the-jesters-invitation",
+    "name": "The Jester's Invitation",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/00/Icon_Head_S_A0160.png/75px-Icon_Head_S_A0160.png"
+  },
+  {
+    "id": "bond-therapeutic-night-raid",
+    "name": "Therapeutic Night Raid",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3f/Icon_Head_S_A0174.png/75px-Icon_Head_S_A0174.png"
+  },
+  {
+    "id": "bond-desire-for-enhancement",
+    "name": "Desire for Enhancement",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/28/Icon_Head_S_A0192.png/75px-Icon_Head_S_A0192.png"
+  },
+  {
+    "id": "bond-treacherous-snare",
+    "name": "Treacherous Snare",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/bd/Icon_Head_S_A0231.png/75px-Icon_Head_S_A0231.png"
+  },
+  {
+    "id": "bond-exclusive-service",
+    "name": "Exclusive Service",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3d/Icon_Head_S_A0240.png/75px-Icon_Head_S_A0240.png"
+  },
+  {
+    "id": "bond-lonely-salvation",
+    "name": "Lonely Salvation",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2e/Icon_Head_S_A0252.png/75px-Icon_Head_S_A0252.png"
+  },
+  {
+    "id": "bond-poolside-secrets",
+    "name": "Poolside Secrets",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/6e/Icon_Head_S_A0302.png/75px-Icon_Head_S_A0302.png"
+  },
+  {
+    "id": "bond-hidden-passion",
+    "name": "Hidden Passion",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/ea/Icon_Head_S_A0317.png/75px-Icon_Head_S_A0317.png"
+  },
+  {
+    "id": "bond-covert-strategy",
+    "name": "Covert Strategy",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/de/Icon_Head_S_A0320.png/75px-Icon_Head_S_A0320.png"
+  },
+  {
+    "id": "bond-reckless-temptation",
+    "name": "Reckless Temptation",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a6/Icon_Head_S_A0332.png/75px-Icon_Head_S_A0332.png"
+  },
+  {
+    "id": "bond-provocative-reversal",
+    "name": "Provocative Reversal",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7f/Icon_Head_S_A0335.png/75px-Icon_Head_S_A0335.png"
+  },
+  {
+    "id": "bond-fervent-cheer",
+    "name": "Fervent Cheer",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/31/Icon_Head_S_A0338.png/75px-Icon_Head_S_A0338.png"
+  },
+  {
+    "id": "bond-hopping-passion",
+    "name": "Hopping Passion",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/9f/Icon_Head_S_A0356.png/75px-Icon_Head_S_A0356.png"
+  },
+  {
+    "id": "bond-shameful-indulgence",
+    "name": "Shameful Indulgence",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b6/Icon_Head_S_A0461.png/75px-Icon_Head_S_A0461.png"
+  },
+  {
+    "id": "bond-luscious-advisor",
+    "name": "Luscious Advisor",
+    "class": "Warrior",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f3/Icon_Head_S_A0464.png/75px-Icon_Head_S_A0464.png"
+  },
+  {
+    "id": "bond-a0395",
+    "name": "A0395",
+    "class": "Warrior",
+    "thumbnailUrl": ""
+  },
+  {
+    "id": "bond-bondage-and-control",
+    "name": "Bondage and Control",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2e/Icon_Head_S_A0007.png/75px-Icon_Head_S_A0007.png"
+  },
+  {
+    "id": "bond-endless-sampling",
+    "name": "Endless Sampling",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/32/Icon_Head_S_A0010.png/75px-Icon_Head_S_A0010.png"
+  },
+  {
+    "id": "bond-unforgettable-punishment",
+    "name": "Unforgettable Punishment",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/fa/Icon_Head_S_A0011.png/75px-Icon_Head_S_A0011.png"
+  },
+  {
+    "id": "bond-restraint-and-indulgence",
+    "name": "Restraint and Indulgence",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/71/Icon_Head_S_A0012.png/75px-Icon_Head_S_A0012.png"
+  },
+  {
+    "id": "bond-necessary-enhancements",
+    "name": "Necessary Enhancements",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/15/Icon_Head_S_A0028.png/75px-Icon_Head_S_A0028.png"
+  },
+  {
+    "id": "bond-loving-caress",
+    "name": "Loving Caress",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/80/Icon_Head_S_A0029.png/75px-Icon_Head_S_A0029.png"
+  },
+  {
+    "id": "bond-pleasure-of-restraint",
+    "name": "Pleasure of Restraint",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/90/Icon_Head_S_A0030.png/75px-Icon_Head_S_A0030.png"
+  },
+  {
+    "id": "bond-queens-pastime",
+    "name": "Queen's Pastime",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/68/Icon_Head_S_A0177.png/75px-Icon_Head_S_A0177.png"
+  },
+  {
+    "id": "bond-candid-affection",
+    "name": "Candid Affection",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/dc/Icon_Head_S_A0210.png/75px-Icon_Head_S_A0210.png"
+  },
+  {
+    "id": "bond-domination-and-submission",
+    "name": "Domination and Submission",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/dd/Icon_Head_S_A0249.png/75px-Icon_Head_S_A0249.png"
+  },
+  {
+    "id": "bond-secret-compensation",
+    "name": "Secret Compensation",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c0/Icon_Head_S_A0275.png/75px-Icon_Head_S_A0275.png"
+  },
+  {
+    "id": "bond-a-sweet-confection",
+    "name": "A Sweet Confection",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8a/Icon_Head_S_A0344.png/75px-Icon_Head_S_A0344.png"
+  },
+  {
+    "id": "bond-soothing-black-silk",
+    "name": "Soothing Black Silk",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0f/Icon_Head_S_A0350.png/75px-Icon_Head_S_A0350.png"
+  },
+  {
+    "id": "bond-morning-caress",
+    "name": "Morning Caress",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/ce/Icon_Head_S_A0380.png/75px-Icon_Head_S_A0380.png"
+  },
+  {
+    "id": "bond-moments-possession",
+    "name": "Moment's Possession",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/2/2e/Icon_Head_S_A0419.png/75px-Icon_Head_S_A0419.png"
+  },
+  {
+    "id": "bond-seductive-midnight-ride",
+    "name": "Seductive Midnight Ride",
+    "class": "Vanguard",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8d/Icon_Head_S_A0425.png/75px-Icon_Head_S_A0425.png"
+  },
+  {
+    "id": "bond-a0290",
+    "name": "A0290",
+    "class": "Vanguard",
+    "thumbnailUrl": ""
+  },
+  {
+    "id": "bond-the-allure-of-the-toe-tip",
+    "name": "The Allure of the Toe Tip",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/83/Icon_Head_S_A0013.png/75px-Icon_Head_S_A0013.png"
+  },
+  {
+    "id": "bond-the-power-of-passion",
+    "name": "The Power of Passion",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b9/Icon_Head_S_A0014.png/75px-Icon_Head_S_A0014.png"
+  },
+  {
+    "id": "bond-the-other-side-of-calm",
+    "name": "The Other Side of Calm",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/1e/Icon_Head_S_A0015.png/75px-Icon_Head_S_A0015.png"
+  },
+  {
+    "id": "bond-a-mission-of-kindness",
+    "name": "A Mission of Kindness",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f6/Icon_Head_S_A0031.png/75px-Icon_Head_S_A0031.png"
+  },
+  {
+    "id": "bond-more-than-a-sample",
+    "name": "More Than a Sample",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/80/Icon_Head_S_A0032.png/75px-Icon_Head_S_A0032.png"
+  },
+  {
+    "id": "bond-alluring-kitten",
+    "name": "Alluring Kitten",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/11/Icon_Head_S_A0033.png/75px-Icon_Head_S_A0033.png"
+  },
+  {
+    "id": "bond-succubus-incoming",
+    "name": "Succubus Incoming",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f0/Icon_Head_S_A0122.png/75px-Icon_Head_S_A0122.png"
+  },
+  {
+    "id": "bond-christmas-gift",
+    "name": "Christmas Gift",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/cc/Icon_Head_S_A0125.png/75px-Icon_Head_S_A0125.png"
+  },
+  {
+    "id": "bond-the-commanders-trade",
+    "name": "The Commander's Trade",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c1/Icon_Head_S_A0159.png/75px-Icon_Head_S_A0159.png"
+  },
+  {
+    "id": "bond-desperate-desire",
+    "name": "Desperate Desire",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8c/Icon_Head_S_A0204.png/75px-Icon_Head_S_A0204.png"
+  },
+  {
+    "id": "bond-breakthrough-attempt",
+    "name": "Breakthrough Attempt",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5a/Icon_Head_S_A0219.png/75px-Icon_Head_S_A0219.png"
+  },
+  {
+    "id": "bond-forbidden-passion",
+    "name": "Forbidden Passion",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/83/Icon_Head_S_A0260.png/75px-Icon_Head_S_A0260.png"
+  },
+  {
+    "id": "bond-source-of-inspiration",
+    "name": "Source of Inspiration",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/c/c6/Icon_Head_S_A0257.png/75px-Icon_Head_S_A0257.png"
+  },
+  {
+    "id": "bond-honesty-training",
+    "name": "Honesty Training",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/99/Icon_Head_S_A0269.png/75px-Icon_Head_S_A0269.png"
+  },
+  {
+    "id": "bond-workplace-whispers",
+    "name": "Workplace Whispers",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/93/Icon_Head_S_A0305.png/75px-Icon_Head_S_A0305.png"
+  },
+  {
+    "id": "bond-beating-the-heat",
+    "name": "Beating the Heat",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/ea/Icon_Head_S_A0386.png/75px-Icon_Head_S_A0386.png"
+  },
+  {
+    "id": "bond-narrow-sanctuary",
+    "name": "Narrow Sanctuary",
+    "class": "Sniper",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e3/Icon_Head_S_A0422.png/75px-Icon_Head_S_A0422.png"
+  },
+  {
+    "id": "bond-a0398",
+    "name": "A0398",
+    "class": "Sniper",
+    "thumbnailUrl": ""
+  },
+  {
+    "id": "bond-effective-treatment",
+    "name": "Effective Treatment",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5c/Icon_Head_S_A0016.png/75px-Icon_Head_S_A0016.png"
+  },
+  {
+    "id": "bond-idols-heart",
+    "name": "Idol's Heart",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/18/Icon_Head_S_A0017.png/75px-Icon_Head_S_A0017.png"
+  },
+  {
+    "id": "bond-deep-kiss-and-posterior",
+    "name": "Deep Kiss and Posterior",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5a/Icon_Head_S_A0018.png/75px-Icon_Head_S_A0018.png"
+  },
+  {
+    "id": "bond-an-inhuman-experience",
+    "name": "An Inhuman Experience",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/f/f0/Icon_Head_S_A0034.png/75px-Icon_Head_S_A0034.png"
+  },
+  {
+    "id": "bond-sharp-tongued-pride",
+    "name": "Sharp-Tongued Pride",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/ad/Icon_Head_S_A0035.png/75px-Icon_Head_S_A0035.png"
+  },
+  {
+    "id": "bond-passionate-treatment",
+    "name": "Passionate Treatment",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a4/Icon_Head_S_A0036.png/75px-Icon_Head_S_A0036.png"
+  },
+  {
+    "id": "bond-bashful-plea",
+    "name": "Bashful Plea",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d3/Icon_Head_S_A0243.png/75px-Icon_Head_S_A0243.png"
+  },
+  {
+    "id": "bond-sensual-sands",
+    "name": "Sensual Sands",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/71/Icon_Head_S_A0272.png/75px-Icon_Head_S_A0272.png"
+  },
+  {
+    "id": "bond-breathless-domination",
+    "name": "Breathless Domination",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/6/67/Icon_Head_S_A0284.png/75px-Icon_Head_S_A0284.png"
+  },
+  {
+    "id": "bond-indulgence-in-the-wild",
+    "name": "Indulgence in the Wild",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d7/Icon_Head_S_A0404.png/75px-Icon_Head_S_A0404.png"
+  },
+  {
+    "id": "bond-flourishing-hibiscus",
+    "name": "Flourishing Hibiscus",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/8e/Icon_Head_S_A0413.png/75px-Icon_Head_S_A0413.png"
+  },
+  {
+    "id": "bond-a0287",
+    "name": "A0287",
+    "class": "Medic",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/0/0d/Icon_Head_S_A0287.png/75px-Icon_Head_S_A0287.png"
+  },
+  {
+    "id": "bond-waves-of-arousal",
+    "name": "Waves of Arousal",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/af/Icon_Head_S_A0038.png/75px-Icon_Head_S_A0038.png"
+  },
+  {
+    "id": "bond-internet-famous",
+    "name": "Internet Famous",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/53/Icon_Head_S_A0039.png/75px-Icon_Head_S_A0039.png"
+  },
+  {
+    "id": "bond-unexpected-shyness",
+    "name": "Unexpected Shyness",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/5b/Icon_Head_S_A0040.png/75px-Icon_Head_S_A0040.png"
+  },
+  {
+    "id": "bond-princess-desire",
+    "name": "Princess' Desire",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a6/Icon_Head_S_A0041.png/75px-Icon_Head_S_A0041.png"
+  },
+  {
+    "id": "bond-saintess-secret",
+    "name": "Saintess' Secret",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b8/Icon_Head_S_A0042.png/75px-Icon_Head_S_A0042.png"
+  },
+  {
+    "id": "bond-stress-reliever",
+    "name": "Stress Reliever",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/7c/Icon_Head_S_A0043.png/75px-Icon_Head_S_A0043.png"
+  },
+  {
+    "id": "bond-forest-clash",
+    "name": "Forest Clash",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/ea/Icon_Head_S_A0044.png/75px-Icon_Head_S_A0044.png"
+  },
+  {
+    "id": "bond-glazed-eyes",
+    "name": "Glazed Eyes",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/5/58/Icon_Head_S_A0045.png/75px-Icon_Head_S_A0045.png"
+  },
+  {
+    "id": "bond-a-little-pleasure",
+    "name": "A Little Pleasure",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/8/88/Icon_Head_S_A0046.png/75px-Icon_Head_S_A0046.png"
+  },
+  {
+    "id": "bond-master-and-pet",
+    "name": "Master and Pet",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3d/Icon_Head_S_A0047.png/75px-Icon_Head_S_A0047.png"
+  },
+  {
+    "id": "bond-malicious-symbol",
+    "name": "Malicious Symbol",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/43/Icon_Head_S_A0048.png/75px-Icon_Head_S_A0048.png"
+  },
+  {
+    "id": "bond-in-vino",
+    "name": "In Vino",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e4/Icon_Head_S_A0049.png/75px-Icon_Head_S_A0049.png"
+  },
+  {
+    "id": "bond-sex-tape",
+    "name": "Sex Tape",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/38/Icon_Head_S_A0050.png/75px-Icon_Head_S_A0050.png"
+  },
+  {
+    "id": "bond-love-mark",
+    "name": "Love Mark",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/4/4b/Icon_Head_S_A0051.png/75px-Icon_Head_S_A0051.png"
+  },
+  {
+    "id": "bond-fallen-miracle",
+    "name": "Fallen Miracle",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b1/Icon_Head_S_A0052.png/75px-Icon_Head_S_A0052.png"
+  },
+  {
+    "id": "bond-suggestive-tentacles",
+    "name": "Suggestive Tentacles",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/dc/Icon_Head_S_A0053.png/75px-Icon_Head_S_A0053.png"
+  },
+  {
+    "id": "bond-frail-threat",
+    "name": "Frail Threat",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/b7/Icon_Head_S_A0054.png/75px-Icon_Head_S_A0054.png"
+  },
+  {
+    "id": "bond-divine-frenzy",
+    "name": "Divine Frenzy",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/a/a7/Icon_Head_S_A0055.png/75px-Icon_Head_S_A0055.png"
+  },
+  {
+    "id": "bond-sense-memory",
+    "name": "Sense Memory",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/9/92/Icon_Head_S_A0056.png/75px-Icon_Head_S_A0056.png"
+  },
+  {
+    "id": "bond-secret-kink",
+    "name": "Secret Kink",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/e/e1/Icon_Head_S_A0057.png/75px-Icon_Head_S_A0057.png"
+  },
+  {
+    "id": "bond-just-the-two-of-us",
+    "name": "Just the Two of Us",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/d/d1/Icon_Head_S_A0058.png/75px-Icon_Head_S_A0058.png"
+  },
+  {
+    "id": "bond-reluctant-compromise",
+    "name": "Reluctant Compromise",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/b/bf/Icon_Head_S_A0201.png/75px-Icon_Head_S_A0201.png"
+  },
+  {
+    "id": "bond-submissive-nemesis",
+    "name": "Submissive Nemesis",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/3/3b/Icon_Head_S_A0213.png/75px-Icon_Head_S_A0213.png"
+  },
+  {
+    "id": "bond-hello-loyal-customer",
+    "name": "Hello, Loyal Customer!",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/1/10/Icon_Carnival006_S.png/75px-Icon_Carnival006_S.png"
+  },
+  {
+    "id": "bond-honey-tea-and-chocolate",
+    "name": "Honey, Tea, and Chocolate",
+    "class": "Any",
+    "thumbnailUrl": "https://static.wikitide.net/arkrecodewikiwiki/thumb/7/76/Icon_Carnival012_S.png/75px-Icon_Carnival012_S.png"
+  }
+]

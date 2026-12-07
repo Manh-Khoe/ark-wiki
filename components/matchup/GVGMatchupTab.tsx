@@ -1,0 +1,944 @@
+"use client";
+
+import React, { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { User } from "@supabase/supabase-js";
+import { Character, EquippedCharacter, SlotCharacter } from "@/data/mockCharacters";
+import DroppableSlot from "./DroppableSlot";
+import CounterList from "./CounterList";
+import { useLanguage } from "@/contexts/LanguageContext";
+import {
+  supabase,
+  isSupabaseConfigured,
+  generateMatchupHash,
+  CounterRecord,
+  TeamMemberRecord,
+  reconstructTeamFromMembers,
+  TACTICAL_TAGS,
+  fetchMasterTags,
+  TacticalTag,
+  sanitizeTextInput,
+} from "@/utils/supabase";
+import {
+  Swords,
+  Shield,
+  ArrowUpDown,
+  Trash2,
+  Copy,
+  Check,
+  FileText,
+  ChevronDown,
+  ChevronUp,
+  CloudUpload,
+  Loader2,
+  Trophy,
+  Lock,
+  Tag,
+  Zap,
+} from "lucide-react";
+
+interface GVGMatchupTabProps {
+  mode: "gvg" | "arena";
+  onModeChange: (mode: "gvg" | "arena") => void;
+  enemyTeam: (EquippedCharacter | null)[];
+  allyTeam: (EquippedCharacter | null)[];
+  onRemoveSlot: (slotId: string) => void;
+  onOpenEquipment?: (slotId: string) => void;
+  onClearEnemy: () => void;
+  onClearAlly: () => void;
+  onSwapTeams: () => void;
+  onClearAll: () => void;
+  onApplyCounterTeam: (counterTeam: (string | SlotCharacter)[]) => void;
+  onSelectSlot?: (slotId: string, teamType: "enemy" | "ally" | "neutral", slotIndex: number) => void;
+  selectedSlotId?: string | null;
+}
+
+export default function GVGMatchupTab({
+  mode,
+  onModeChange,
+  enemyTeam,
+  allyTeam,
+  onRemoveSlot,
+  onOpenEquipment,
+  onClearEnemy,
+  onClearAlly,
+  onSwapTeams,
+  onClearAll,
+  onApplyCounterTeam,
+  onSelectSlot,
+  selectedSlotId,
+}: GVGMatchupTabProps) {
+  const router = useRouter();
+  const { language, t, user, userRole } = useLanguage();
+  const isVi = language === "vi";
+  const canContribute =
+    Boolean(user) && (userRole === "contributor" || userRole === "admin");
+
+  const [strategyNote, setStrategyNote] = useState("");
+  const [showNote, setShowNote] = useState(false);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
+  const [copied, setCopied] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<{
+    type: "idle" | "success" | "error" | "warning";
+    message: string;
+  }>({ type: "idle", message: "" });
+
+  // Tải danh sách Tag động từ master_tags
+  useEffect(() => {
+    fetchMasterTags().then(setTacticalTags);
+  }, []);
+
+  const toggleTag = (tagLabel: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tagLabel)
+        ? prev.filter((tag) => tag !== tagLabel)
+        : [...prev, tagLabel]
+    );
+  };
+
+  // State phục vụ Auto-Search & Crowdsourced Counters (Phần 3)
+  const [counters, setCounters] = useState<CounterRecord[]>([]);
+  const [isLoadingCounters, setIsLoadingCounters] = useState(false);
+  const [lastSearchedHash, setLastSearchedHash] = useState<string>("");
+
+  // Đếm số tướng mỗi bên
+  const isGvg = mode === "gvg";
+  const requiredEnemyCount = isGvg ? 3 : 4;
+  const enemyCount = enemyTeam.slice(0, requiredEnemyCount).filter(Boolean).length;
+  const allyCount = allyTeam.slice(0, requiredEnemyCount).filter(Boolean).length;
+  const isReadyToSearch = enemyCount === requiredEnemyCount;
+
+  // AUTO-SEARCH: Lắng nghe thay đổi của enemyTeam và mode
+  const fetchCounters = useCallback(async () => {
+    if (!isReadyToSearch) {
+      setCounters([]);
+      setIsLoadingCounters(false);
+      setLastSearchedHash("");
+      return;
+    }
+
+    const currentHash = generateMatchupHash(
+      enemyTeam.slice(0, requiredEnemyCount).map((c) => c?.name || "")
+    );
+
+    // Tránh gọi API lặp lại nếu mã hash không đổi
+    if (currentHash === lastSearchedHash && counters.length > 0) {
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      // Nếu chưa cấu hình Supabase, set rỗng an toàn
+      setCounters([]);
+      return;
+    }
+
+    setIsLoadingCounters(true);
+    setLastSearchedHash(currentHash);
+
+    try {
+      // 1. Tìm đề bài qua matchup_hash
+      const { data: matchup, error: matchupErr } = await supabase
+        .from("matchups")
+        .select("id")
+        .eq("matchup_hash", currentHash)
+        .maybeSingle();
+
+      if (matchupErr) {
+        console.warn("Lỗi tra cứu matchup hash:", matchupErr);
+      }
+
+      if (matchup?.id) {
+        // 2. Tìm danh sách đáp án giải mã theo votes DESC (kèm profiles tác giả)
+        let counterRecords: any[] = [];
+        try {
+          const { data: recordsWithProfile, error: profileErr } = await supabase
+            .from("counters")
+            .select("*, profiles(id, display_name, avatar_url, ingame_name)")
+            .eq("matchup_id", matchup.id)
+            .order("votes", { ascending: false });
+
+          if (!profileErr && recordsWithProfile) {
+            counterRecords = recordsWithProfile;
+          } else {
+            const { data: plainRecords, error: counterErr } = await supabase
+              .from("counters")
+              .select("*")
+              .eq("matchup_id", matchup.id)
+              .order("votes", { ascending: false });
+            if (counterErr) throw counterErr;
+            counterRecords = plainRecords || [];
+          }
+        } catch {
+          const { data: plainRecords } = await supabase
+            .from("counters")
+            .select("*")
+            .eq("matchup_id", matchup.id)
+            .order("votes", { ascending: false });
+          counterRecords = plainRecords || [];
+        }
+
+        if (counterRecords && counterRecords.length > 0) {
+          const counterIds = counterRecords.map((c: any) => c.id);
+
+          // 3. Query các tướng tấn công từ bảng team_members
+          const { data: members, error: membersErr } = await supabase
+            .from("team_members")
+            .select("*")
+            .in("parent_id", counterIds)
+            .eq("team_type", "offense")
+            .order("slot_index", { ascending: true });
+
+          if (!membersErr && members && members.length > 0) {
+            // Nhóm theo parent_id
+            const membersByParent = new Map<string, TeamMemberRecord[]>();
+            members.forEach((m: TeamMemberRecord) => {
+              const list = membersByParent.get(m.parent_id) || [];
+              list.push(m);
+              membersByParent.set(m.parent_id, list);
+            });
+
+            const enrichedCounters: CounterRecord[] = counterRecords.map((c: any) => {
+              const profileObj = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+              const author = profileObj
+                ? {
+                    id: profileObj.id || c.author_id,
+                    display_name: profileObj.display_name || "Thành viên cộng đồng",
+                    avatar_url: profileObj.avatar_url || "",
+                    ingame_name: profileObj.ingame_name || null,
+                  }
+                : null;
+
+              return {
+                ...c,
+                author,
+                counter_team: membersByParent.has(c.id)
+                  ? reconstructTeamFromMembers(membersByParent.get(c.id)!)
+                  : (c.counter_team || []),
+              };
+            });
+            setCounters(enrichedCounters);
+          } else {
+            const enrichedCounters: CounterRecord[] = counterRecords.map((c: any) => {
+              const profileObj = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
+              return {
+                ...c,
+                author: profileObj
+                  ? {
+                      display_name: profileObj.display_name || "Thành viên cộng đồng",
+                      avatar_url: profileObj.avatar_url || "",
+                    }
+                  : null,
+              };
+            });
+            setCounters(enrichedCounters);
+          }
+        } else {
+          setCounters([]);
+        }
+      } else {
+        setCounters([]);
+      }
+    } catch (err) {
+      console.error("Lỗi khi auto-search counters:", err);
+      setCounters([]);
+    } finally {
+      setIsLoadingCounters(false);
+    }
+  }, [enemyTeam, isReadyToSearch, lastSearchedHash, counters.length]);
+
+  useEffect(() => {
+    fetchCounters();
+  }, [fetchCounters]);
+
+  const handleCopyStrategy = () => {
+    const emptyStr = isVi ? "[Trống]" : "[Empty]";
+    const enemyNames = enemyTeam.map((c) => c?.name || emptyStr).join(", ");
+    const allyNames = allyTeam.map((c) => c?.name || emptyStr).join(", ");
+    const noteText = strategyNote.trim()
+      ? `\n📝 ${isVi ? "Ghi chú" : "Note"}: ${strategyNote}`
+      : "";
+    const content = isVi
+      ? `【ARK RE:CODE - CHIẾN THUẬT ${mode.toUpperCase()}】\n⚔️ Phòng thủ: ${enemyNames}\n🛡️ Tấn công: ${allyNames}${noteText}\n🔗 Phân tích tại Ark Re:Code Web Hub`
+      : `【ARK RE:CODE - ${mode.toUpperCase()} STRATEGY】\n⚔️ Defense: ${enemyNames}\n🛡️ Offense: ${allyNames}${noteText}\n🔗 Analyzed on Ark Re:Code Web Hub`;
+
+    navigator.clipboard.writeText(content);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  // Logic lưu và chia sẻ chiến thuật lên Supabase (Đã fix lỗi trùng key 23505)
+  const handleSaveStrategy = async () => {
+    const defenseTeamData = enemyTeam
+      .slice(0, requiredEnemyCount)
+      .map((c) =>
+        c
+          ? {
+              name: c.name,
+              bond: c.bond || null,
+              gears: c.gears || [],
+            }
+          : ""
+      );
+
+    const counterTeamData = allyTeam
+      .slice(0, requiredEnemyCount)
+      .map((c) =>
+        c
+          ? {
+              name: c.name,
+              bond: c.bond || null,
+              gears: c.gears || [],
+            }
+          : ""
+      );
+
+    const defenseNames = enemyTeam
+      .slice(0, requiredEnemyCount)
+      .map((c) => c?.name || "");
+    const counterNames = allyTeam
+      .slice(0, requiredEnemyCount)
+      .map((c) => c?.name || "");
+
+    const currentEnemyCount = defenseNames.filter((n) => n.trim() !== "").length;
+    const currentAllyCount = counterNames.filter((n) => n.trim() !== "").length;
+
+    if (!user) {
+      setSaveStatus({
+        type: "warning",
+        message: isVi
+          ? "Bạn cần đăng nhập Google để đóng góp đội hình!"
+          : "Please sign in with Google to submit a strategy!",
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 3500);
+      return;
+    }
+
+    if (!canContribute) {
+      setSaveStatus({
+        type: "warning",
+        message: t(
+          "role_gate_save_locked",
+          "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới."
+        ),
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4000);
+      return;
+    }
+
+    if (currentEnemyCount < requiredEnemyCount) {
+      setSaveStatus({
+        type: "warning",
+        message: isVi
+          ? `Vui lòng chọn đủ ${requiredEnemyCount} tướng phòng thủ trước khi lưu!`
+          : `Please select all ${requiredEnemyCount} defense heroes before saving!`,
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 3500);
+      return;
+    }
+
+    if (currentAllyCount === 0) {
+      setSaveStatus({
+        type: "warning",
+        message: isVi
+          ? "Vui lòng chọn ít nhất 1 tướng tấn công để lưu chiến thuật!"
+          : "Please select at least 1 offense hero to save this strategy!",
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 3500);
+      return;
+    }
+
+    // Kiểm tra trùng lặp nhanh trong danh sách giải pháp đã tải của trận này
+    const currentAllyHash = generateMatchupHash(counterTeamData);
+    const duplicateLocal = counters.find(
+      (c) => generateMatchupHash(c.counter_team) === currentAllyHash
+    );
+    if (duplicateLocal) {
+      setSaveStatus({
+        type: "warning",
+        message: isVi
+          ? "Đội hình giải mã này đã tồn tại trên hệ thống!"
+          : "This counter formation already exists!",
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4000);
+      return;
+    }
+
+    if (!isSupabaseConfigured) {
+      setSaveStatus({
+        type: "error",
+        message: isVi
+          ? "Chưa cấu hình Supabase! Vui lòng điền URL và Anon Key vào file .env.local theo hướng dẫn."
+          : "Supabase is not configured! Check your .env.local keys.",
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 5000);
+      return;
+    }
+
+    setIsSaving(true);
+    setSaveStatus({ type: "idle", message: "" });
+
+    try {
+      let matchupId: string | null = null;
+      const matchupHash = generateMatchupHash(defenseTeamData);
+
+      // 1. Kiểm tra xem đội hình phòng thủ này đã tồn tại chưa qua matchup_hash
+      const { data: existingByHash } = await supabase
+        .from("matchups")
+        .select("id")
+        .eq("matchup_hash", matchupHash)
+        .maybeSingle();
+
+      if (existingByHash?.id) {
+        matchupId = existingByHash.id;
+      } else {
+        // Kiểm tra tiếp theo defense_team phòng trường hợp record cũ chưa có matchup_hash
+        const { data: existingByDefense } = await supabase
+          .from("matchups")
+          .select("id")
+          .eq("defense_team", JSON.stringify(defenseNames))
+          .maybeSingle();
+
+        if (existingByDefense?.id) {
+          matchupId = existingByDefense.id;
+          // Đồng bộ lại hash nếu record cũ chưa có
+          await supabase
+            .from("matchups")
+            .update({ matchup_hash: matchupHash, mode: mode })
+            .eq("id", existingByDefense.id);
+        }
+      }
+
+      // 1b. Nếu đội hình thủ đã có, kiểm tra xem giải pháp công này đã tồn tại trong DB chưa
+      if (matchupId) {
+        const { data: dbCounters } = await supabase
+          .from("counters")
+          .select("id")
+          .eq("matchup_id", matchupId);
+
+        if (dbCounters && dbCounters.length > 0) {
+          const cIds = dbCounters.map((c) => c.id);
+          const { data: dbMembers } = await supabase
+            .from("team_members")
+            .select("parent_id, character_name")
+            .in("parent_id", cIds)
+            .eq("team_type", "offense");
+
+          if (dbMembers && dbMembers.length > 0) {
+            const grouped = new Map<string, string[]>();
+            dbMembers.forEach((m) => {
+              const list = grouped.get(m.parent_id) || [];
+              list.push(m.character_name);
+              grouped.set(m.parent_id, list);
+            });
+
+            for (const [_, chars] of grouped.entries()) {
+              if (generateMatchupHash(chars) === currentAllyHash) {
+                setIsSaving(false);
+                setSaveStatus({
+                  type: "warning",
+                  message: "Đội hình giải mã này đã tồn tại trên hệ thống!",
+                });
+                setTimeout(
+                  () => setSaveStatus({ type: "idle", message: "" }),
+                  4000
+                );
+                return;
+              }
+            }
+          }
+        }
+      }
+
+      // Nếu CHƯA TỒN TẠI: Mới tiến hành insert vào matchups (Schema quan hệ mới)
+      // Lưu ý: tags chỉ gắn với giải pháp công trong counters, không lưu vào matchups
+      if (!matchupId) {
+        const { data: newMatchup, error: insertMatchupError } = await supabase
+          .from("matchups")
+          .insert([
+            {
+              matchup_hash: matchupHash,
+              mode: mode,
+              season_id: "S1",
+              author_id: user.id,
+            },
+          ])
+          .select("id")
+          .single();
+
+        if (insertMatchupError) {
+          // Bắt trường hợp vi phạm unique constraint (23505) do race condition
+          if (
+            insertMatchupError.code === "23505" ||
+            insertMatchupError.message?.includes("duplicate")
+          ) {
+            const { data: retryMatchup } = await supabase
+              .from("matchups")
+              .select("id")
+              .eq("matchup_hash", matchupHash)
+              .maybeSingle();
+
+            if (retryMatchup?.id) {
+              matchupId = retryMatchup.id;
+            } else {
+              throw insertMatchupError;
+            }
+          } else {
+            throw insertMatchupError;
+          }
+        } else {
+          matchupId = newMatchup.id;
+
+          // Insert từng tướng phòng thủ vào bảng quan hệ team_members
+          const defenseMembers: TeamMemberRecord[] = [];
+          defenseTeamData.forEach((slotChar, idx) => {
+            if (slotChar && typeof slotChar === "object") {
+              defenseMembers.push({
+                parent_id: matchupId!,
+                team_type: "defense",
+                slot_index: idx + 1,
+                character_name: slotChar.name,
+                bond_id: slotChar.bond || null,
+                gears: slotChar.gears || [],
+              });
+            }
+          });
+
+          if (defenseMembers.length > 0) {
+            const { error: defMemberErr } = await supabase
+              .from("team_members")
+              .insert(defenseMembers);
+
+            if (defMemberErr) {
+              console.warn("Lỗi khi insert defense team_members:", defMemberErr);
+            }
+          }
+        }
+      }
+
+      // 2. Trực tiếp insert đáp án vào bảng counters với matchupId thu được
+      const { data: newCounter, error: insertCounterError } = await supabase
+        .from("counters")
+        .insert([
+          {
+            matchup_id: matchupId,
+            author_id: user.id,
+            note: sanitizeTextInput(strategyNote, 1000),
+            votes: 0,
+            wins: 0,
+            losses: 0,
+            tags: selectedTags,
+          },
+        ])
+        .select("id")
+        .single();
+
+      if (insertCounterError) {
+        throw insertCounterError;
+      }
+
+      // Insert từng tướng tấn công vào bảng quan hệ team_members với parent_id = newCounter.id
+      const offenseMembers: TeamMemberRecord[] = [];
+      counterTeamData.forEach((slotChar, idx) => {
+        if (slotChar && typeof slotChar === "object") {
+          offenseMembers.push({
+            parent_id: newCounter.id,
+            team_type: "offense",
+            slot_index: idx + 1,
+            character_name: slotChar.name,
+            bond_id: slotChar.bond || null,
+            gears: slotChar.gears || [],
+          });
+        }
+      });
+
+      if (offenseMembers.length > 0) {
+        const { error: offMemberErr } = await supabase
+          .from("team_members")
+          .insert(offenseMembers);
+
+        if (offMemberErr) {
+          console.warn("Lỗi khi insert offense team_members:", offMemberErr);
+        }
+      }
+
+      setSaveStatus({
+        type: "success",
+        message: isVi
+          ? "Đã lưu và chia sẻ chiến thuật lên cộng đồng thành công!"
+          : "Strategy saved and shared with the community!",
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 3500);
+
+      // Kích hoạt lại tìm kiếm để cập nhật danh sách giải pháp
+      fetchCounters();
+    } catch (err: any) {
+      console.error("Lỗi khi lưu chiến thuật:", err);
+      setSaveStatus({
+        type: "error",
+        message:
+          err?.message ||
+          (isVi ? "Không thể lưu chiến thuật. Vui lòng thử lại!" : "Failed to save strategy. Please try again!"),
+      });
+      setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4000);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Bàn Chiến Thuật container */}
+      <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md p-3 sm:p-4 shadow-md transition-all">
+        {/* Top Header: Mode Switcher & Actions Toolbar (Đã dọn sạch text thừa, chống rớt dòng) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+          {/* Mode Switcher Toggle: GVG vs Arena */}
+          <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => onModeChange("gvg")}
+              className={`min-h-[38px] flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                isGvg
+                  ? "bg-cyan-500 text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+              title={isVi ? "Chế độ GVG: Tối đa 3 tướng mỗi bên" : "GVG Mode: Up to 3 heroes per side"}
+            >
+              <Swords className="h-3.5 w-3.5" />
+              <span>GVG</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onModeChange("arena")}
+              className={`min-h-[38px] flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                !isGvg
+                  ? "bg-purple-600 text-white shadow-xs"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+              title={isVi ? "Chế độ Arena: Tối đa 4 tướng mỗi bên" : "Arena Mode: Up to 4 heroes per side"}
+            >
+              <Trophy className="h-3.5 w-3.5" />
+              <span>Arena</span>
+            </button>
+          </div>
+
+          {/* Action Buttons Toolbar */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={onSwapTeams}
+              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition shrink-0"
+              title={isVi ? "Đổi phe Phòng thủ và Tấn công" : "Swap Defense and Offense teams"}
+            >
+              <ArrowUpDown className="h-3 w-3 text-cyan-500" />
+              <span>{isVi ? "Đổi phe" : "Swap"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onClearEnemy}
+              className="min-h-[38px] rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400 transition shrink-0"
+              title={isVi ? "Xóa tướng phòng thủ" : "Clear defense heroes"}
+            >
+              {isVi ? "Xóa Thủ" : "Clear Def"}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClearAlly}
+              className="min-h-[38px] rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-medium text-cyan-700 hover:bg-cyan-100 dark:border-cyan-900/40 dark:bg-cyan-950/30 dark:text-cyan-400 transition shrink-0"
+              title={isVi ? "Xóa tướng tấn công" : "Clear offense heroes"}
+            >
+              {isVi ? "Xóa Công" : "Clear Atk"}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClearAll}
+              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition shrink-0"
+              title={isVi ? "Làm trống tất cả ô" : "Clear all slots"}
+            >
+              <Trash2 className="h-3 w-3" />
+              <span>{isVi ? "Làm trống" : "Reset"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowNote(!showNote)}
+              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition shrink-0"
+            >
+              <FileText className="h-3 w-3 text-amber-500" />
+              <span>{isVi ? "Ghi chú" : "Note"}</span>
+              {showNote ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopyStrategy}
+              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 whitespace-nowrap"
+              title={isVi ? "Sao chép nội dung chiến thuật vào clipboard" : "Copy formation text to clipboard"}
+            >
+              {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+              <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
+            </button>
+
+            {/* Nút Tính Tốc GVG ngay từ Bàn Chiến Thuật */}
+            <button
+              type="button"
+              disabled={enemyCount === 0 && allyCount === 0}
+              onClick={() => {
+                const defNames = enemyTeam
+                  .slice(0, requiredEnemyCount)
+                  .map((c) => c?.name || "")
+                  .filter(Boolean);
+                const offNames = allyTeam
+                  .slice(0, requiredEnemyCount)
+                  .map((c) => c?.name || "")
+                  .filter(Boolean);
+                const defParam = encodeURIComponent(defNames.join(","));
+                const offParam = encodeURIComponent(offNames.join(","));
+                router.push(`/gvg?def=${defParam}&off=${offParam}`);
+              }}
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold shadow-xs transition select-none shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-95 text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              title={
+                enemyCount === 0 && allyCount === 0
+                  ? isVi
+                    ? "Chọn ít nhất 1 tướng Thủ hoặc 1 tướng Công để chuyển sang máy tính tốc độ"
+                    : "Select at least 1 hero to send to the GVG calculator"
+                  : isVi
+                  ? "Chuyển đội hình hiện tại sang Máy Tính Tốc Độ GVG để đo tốc độ"
+                  : "Send this matchup to the GVG Speed Calculator"
+              }
+            >
+              <Zap className="h-3.5 w-3.5 fill-current" />
+              <span>{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
+            </button>
+
+            {/* Nút Lưu & Chia Sẻ Chiến Thuật lên Supabase */}
+            <button
+              type="button"
+              disabled={isSaving || !canContribute}
+              onClick={handleSaveStrategy}
+              className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold shadow-xs transition select-none shrink-0 whitespace-nowrap ${
+                !canContribute
+                  ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 opacity-70 cursor-not-allowed"
+                  : "bg-cyan-500 hover:bg-cyan-600 active:scale-95 text-white"
+              } disabled:opacity-60 disabled:cursor-not-allowed`}
+              title={
+                !user
+                  ? isVi
+                    ? "Bạn cần đăng nhập Google để đóng góp đội hình"
+                    : "Sign in with Google to submit formations"
+                  : !canContribute
+                  ? t(
+                      "role_gate_save_locked",
+                      "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới."
+                    )
+                  : isVi
+                  ? "Lưu và chia sẻ đội hình giải mã này lên cộng đồng"
+                  : "Save and share this counter strategy with the community"
+              }
+            >
+              {isSaving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : !canContribute ? (
+                <Lock className="h-3.5 w-3.5" />
+              ) : (
+                <CloudUpload className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isSaving
+                  ? isVi
+                    ? "Đang lưu..."
+                    : "Saving..."
+                  : !user
+                  ? isVi
+                    ? "🔒 Đăng nhập để Lưu"
+                    : "🔒 Sign in to Save"
+                  : !canContribute
+                  ? isVi
+                    ? "🔒 Cần quyền Contributor"
+                    : "🔒 Contributor Only"
+                  : t("matchup_save", "Lưu Chiến Thuật")}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer */}
+        {user && !canContribute && (
+          <div className="mb-2.5 flex items-center gap-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>
+              {t(
+                "role_gate_save_locked",
+                "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới. Liên hệ Admin Guild để nâng quyền."
+              )}
+            </span>
+          </div>
+        )}
+
+        {/* Thông báo trạng thái lưu chiến thuật */}
+        {saveStatus.type !== "idle" && (
+          <div
+            className={`mb-2.5 flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-150 ${
+              saveStatus.type === "success"
+                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
+                : saveStatus.type === "warning"
+                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
+                : "bg-rose-50 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-800"
+            }`}
+          >
+            <div className="flex items-center gap-2">
+              <span>
+                {saveStatus.type === "success" && "✅"}
+                {saveStatus.type === "warning" && "⚠️"}
+                {saveStatus.type === "error" && "❌"}
+              </span>
+              <span>{saveStatus.message}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSaveStatus({ type: "idle", message: "" })}
+              className="ml-3 text-current opacity-60 hover:opacity-100 font-bold"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {/* Hàng nút chọn Tag Chiến Thuật (chỉ hiện khi có tag đang bật trong DB) */}
+        {tacticalTags.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 py-2 px-0.5 border-t border-slate-200/70 dark:border-slate-800/70">
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
+              <Tag className="h-3.5 w-3.5 text-cyan-500" />
+              <span className="font-semibold">{isVi ? "Tag Chiến Thuật:" : "Tactical Tags:"}</span>
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {tacticalTags.map((tag) => {
+                const isSelected = selectedTags.includes(tag.label);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => toggleTag(tag.label)}
+                    style={isSelected ? tag.customActiveStyle : tag.customStyle}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border transition-all active:scale-95 select-none ${
+                      isSelected
+                        ? tag.activeClass
+                        : `${tag.bgClass} ${tag.textClass} ${tag.borderClass} hover:opacity-85`
+                    }`}
+                    title={`Gắn tag: ${tag.label}`}
+                  >
+                    <span>{tag.label}</span>
+                    {isSelected && <span className="text-[10px]">✓</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Main Slots Area: 3 Slots (GVG) hoặc 4 Slots (Arena) */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+          {/* Left: Slots ĐỘI HÌNH PHÒNG THỦ */}
+          <div className="flex-1 w-full flex flex-col items-center sm:items-start">
+            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              <Swords className="h-3.5 w-3.5" />
+              <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
+            </div>
+
+            <div className={`grid ${isGvg ? "grid-cols-3" : "grid-cols-4"} gap-2 sm:gap-2.5 w-full justify-items-center sm:justify-items-start`}>
+              {enemyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
+                <DroppableSlot
+                  key={`enemy-slot-${idx}`}
+                  slotId={`enemy-${idx}`}
+                  slotIndex={idx}
+                  label={isVi ? `Thủ ${idx + 1}` : `Def ${idx + 1}`}
+                  teamType="enemy"
+                  character={char}
+                  bond={null}
+                  gears={[]}
+                  onRemove={onRemoveSlot}
+                  onSelectSlot={onSelectSlot}
+                  isSelected={selectedSlotId === `enemy-${idx}`}
+                  size="md"
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Center: Sleek VS Badge */}
+          <div className="shrink-0 flex items-center justify-center my-1 md:my-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 dark:bg-slate-800 text-white font-black text-[11px] shadow-sm border border-slate-700">
+              VS
+            </div>
+          </div>
+
+          {/* Right: Slots ĐỘI HÌNH TẤN CÔNG */}
+          <div className="flex-1 w-full flex flex-col items-center sm:items-end">
+            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+              <Shield className="h-3.5 w-3.5" />
+              <span>{isVi ? "ĐỘI HÌNH TẤN CÔNG" : "OFFENSE TEAM"}</span>
+            </div>
+
+            <div className={`grid ${isGvg ? "grid-cols-3" : "grid-cols-4"} gap-2 sm:gap-2.5 w-full justify-items-center sm:justify-items-end`}>
+              {allyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
+                <DroppableSlot
+                  key={`ally-slot-${idx}`}
+                  slotId={`ally-${idx}`}
+                  slotIndex={idx}
+                  label={isVi ? `Công ${idx + 1}` : `Atk ${idx + 1}`}
+                  teamType="ally"
+                  character={char}
+                  bond={char?.bond}
+                  gears={char?.gears}
+                  onRemove={onRemoveSlot}
+                  onOpenEquipment={onOpenEquipment}
+                  onSelectSlot={onSelectSlot}
+                  isSelected={selectedSlotId === `ally-${idx}`}
+                  size="md"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Expandable Strategy Note */}
+        {showNote && (
+          <div className="mt-3 pt-3 border-t border-slate-200 dark:border-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
+            <textarea
+              rows={2}
+              value={strategyNote}
+              onChange={(e) => setStrategyNote(e.target.value)}
+              placeholder={
+                isVi
+                  ? "Ghi chú chiến thuật (ví dụ: Thứ tự kỹ năng, dồn sát thương mục tiêu chủ lực, lưu ý xếp đội hình)..."
+                  : "Strategy note (e.g. skill turn order, speed tuning, priority target)..."
+              }
+              className="w-full rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 p-2.5 text-xs outline-none transition focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-xs"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Phần 3: Danh Sách Đội Hình Giải Mã Tự Động Tìm Kiếm (Crowdsourced CounterList) */}
+      <CounterList
+        counters={counters}
+        isLoading={isLoadingCounters}
+        isReadyToSearch={isReadyToSearch}
+        mode={mode}
+        enemyCount={enemyCount}
+        defenseTeamNames={enemyTeam
+          .slice(0, requiredEnemyCount)
+          .map((c) => c?.name || "")
+          .filter(Boolean)}
+        onApplyCounter={onApplyCounterTeam}
+        onRefresh={fetchCounters}
+      />
+    </>
+  );
+}
+
