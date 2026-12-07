@@ -92,7 +92,7 @@ export default function LeaderboardPage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 relative">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
@@ -135,9 +135,9 @@ export default function LeaderboardPage() {
 
         {/* My Rank Banner (Hiển thị ngay dưới tiêu đề) */}
         {currentUser && (
-          <div className="rounded-2xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-3.5 px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-2xs">
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-3 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
                 ⭐
               </span>
               <div className="min-w-0">
@@ -191,7 +191,7 @@ export default function LeaderboardPage() {
 
         {/* Loading State */}
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex flex-col items-center justify-center py-16 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-500 mb-2" />
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isVi
@@ -201,7 +201,7 @@ export default function LeaderboardPage() {
           </div>
         ) : leaderboard.length === 0 ? (
           /* Empty State */
-          <div className="text-center py-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+          <div className="text-center py-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
             <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto ring-1 ring-amber-500/20">
               <Trophy className="h-6 w-6" />
             </div>
@@ -234,7 +234,7 @@ export default function LeaderboardPage() {
                   {top3[1] && (
                     <Link
                       href={`/profile/${top3[1].id}`}
-                      className="flex-1 max-w-[110px] rounded-2xl border border-slate-300 dark:border-slate-700 bg-white/90 dark:bg-slate-900/90 p-2.5 flex flex-col items-center text-center shadow-xs transition active:scale-95"
+                      className="flex-1 max-w-[115px] rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2.5 flex flex-col items-center text-center transition active:scale-[0.98]"
                     >
                       <div className="relative mb-1.5">
                         <UserAvatar
@@ -283,7 +283,7 @@ export default function LeaderboardPage() {
                   {top3[0] && (
                     <Link
                       href={`/profile/${top3[0].id}`}
-                      className="flex-1 max-w-[125px] -translate-y-2.5 rounded-2xl border-2 border-amber-500/60 bg-gradient-to-b from-amber-500/20 via-amber-500/10 to-white dark:to-slate-900 p-3 flex flex-col items-center text-center shadow-md relative overflow-hidden transition active:scale-95"
+                      className="flex-1 max-w-[130px] -translate-y-2 rounded-xl border-2 border-amber-500/60 bg-amber-500/10 dark:bg-slate-900 p-2.5 flex flex-col items-center text-center relative overflow-hidden transition active:scale-[0.98]"
                     >
                       <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500" />
                       <div className="relative mb-1.5 mt-0.5">
@@ -334,7 +334,7 @@ export default function LeaderboardPage() {
                   {top3[2] && (
                     <Link
                       href={`/profile/${top3[2].id}`}
-                      className="flex-1 max-w-[110px] rounded-2xl border border-amber-800/30 dark:border-amber-700/40 bg-white/90 dark:bg-slate-900/90 p-2.5 flex flex-col items-center text-center shadow-xs transition active:scale-95"
+                      className="flex-1 max-w-[115px] rounded-xl border border-amber-800/30 dark:border-amber-700/40 bg-white dark:bg-slate-900 p-2.5 flex flex-col items-center text-center transition active:scale-[0.98]"
                     >
                       <div className="relative mb-1.5">
                         <UserAvatar
@@ -398,9 +398,9 @@ export default function LeaderboardPage() {
                     return (
                       <div
                         key={item.id}
-                        className={`rounded-2xl border p-5 transition-all relative overflow-hidden flex flex-col justify-between ${
+                        className={`rounded-xl border p-4 transition-colors relative overflow-hidden flex flex-col justify-between ${
                           isFirst
-                            ? "bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-transparent border-amber-500/40 shadow-sm"
+                            ? "bg-amber-500/5 border-amber-500/40"
                             : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800"
                         }`}
                       >
@@ -489,8 +489,8 @@ export default function LeaderboardPage() {
             )}
 
             {/* Bảng Tổng Sắp: Chỉ render từ Hạng #4 trở đi */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-cyan-500" />
                   {isVi
@@ -681,8 +681,8 @@ export default function LeaderboardPage() {
 
       {/* Sticky Bottom My Rank Bar (Ghim nổi ở đáy màn hình) */}
       {currentUser && (
-        <div className="sticky bottom-3 z-30 mx-auto max-w-2xl px-4 pointer-events-none">
-          <div className="rounded-2xl border border-cyan-500/40 bg-white/95 dark:bg-slate-900/95 shadow-xl backdrop-blur-md p-3 px-4 flex items-center justify-between gap-3 text-xs pointer-events-auto">
+        <div className="sticky bottom-3 z-30 mx-auto max-w-2xl px-3 pointer-events-none">
+          <div className="rounded-xl border border-cyan-500/40 bg-white/95 dark:bg-slate-900/95 shadow-lg backdrop-blur-md p-2.5 px-3.5 flex items-center justify-between gap-3 text-xs pointer-events-auto">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-cyan-500 text-white font-black text-xs shadow-xs">
                 {myRank ? `#${myRank}` : "—"}

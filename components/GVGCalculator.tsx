@@ -662,33 +662,46 @@ function TowerCard({
   };
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-[14px] shadow-[0_8px_24px_rgba(15,23,42,0.06)] dark:shadow-none border border-[#e2e8f0] dark:border-slate-800 p-3 sm:p-4 mb-5 transition-all duration-150">
+    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 mb-4 transition-colors duration-150">
       {/* HEADER THÁP */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3 pb-2.5 border-b border-slate-100 dark:border-slate-800/80">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-[22px] bg-[#2563eb] dark:bg-cyan-500 rounded-full"></div>
-          <h2 className="text-[17px] font-bold text-[#1e3a8a] dark:text-cyan-400 m-0">
-            {towerLabel}
-          </h2>
-          {isCollapsed && (
-            <span className="text-[11px] text-slate-400 italic ml-2">
-              ({t("gvg_collapse", "Đang thu gọn")})
-            </span>
-          )}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="w-1.5 h-5 bg-[#2563eb] dark:bg-cyan-500 rounded-full"></div>
+            <h2 className="text-base sm:text-[17px] font-bold text-[#1e3a8a] dark:text-cyan-400 m-0">
+              {towerLabel}
+            </h2>
+            {isCollapsed && (
+              <span className="text-[11px] text-slate-400 italic">
+                ({t("gvg_collapse", "Đang thu gọn")})
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            className="sm:hidden min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+            title={isVi ? "Đóng tháp này" : "Close tower"}
+          >
+            <X size={16} />
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <button
+            type="button"
             onClick={handleCalculate}
             disabled={isCalculating}
-            className="min-h-[38px] bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-3 py-[7px] rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap shadow-xs disabled:opacity-50"
+            className="min-h-[38px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
           >
             {isCalculating ? (isVi ? "Đang tính..." : "Calculating...") : t("gvg_calculate", "Tính Tốc Độ")}
           </button>
 
           <button
+            type="button"
             onClick={handleCopyTable}
-            className={`min-h-[38px] flex items-center gap-1 px-3 py-[7px] rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap ${
+            className={`min-h-[38px] flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
               isCopied
                 ? "bg-emerald-500 text-white"
                 : "bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
@@ -701,9 +714,10 @@ function TowerCard({
           {/* Nút [Lưu chỉ số thực chiến] */}
           {currentUser && (
             <button
+              type="button"
               onClick={handleSaveTelemetry}
               disabled={isSavingTelemetry}
-              className="min-h-[38px] flex items-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3 py-[7px] rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap shadow-xs disabled:opacity-50"
+              className="min-h-[38px] flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
               title={
                 isVi
                   ? "Lưu chỉ số tốc độ và trang bị phe địch lên cơ sở dữ liệu Telemetry"
@@ -720,15 +734,17 @@ function TowerCard({
           )}
 
           <button
+            type="button"
             onClick={handleClear}
-            className="min-h-[38px] bg-[#fee2e2] hover:bg-red-200 text-[#991b1b] dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border dark:border-rose-900/50 px-3 py-[7px] rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap"
+            className="min-h-[38px] flex items-center justify-center bg-[#fee2e2] hover:bg-red-200 text-[#991b1b] dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border dark:border-rose-900/50 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap"
           >
             {t("gvg_clear", "Xóa nhập")}
           </button>
 
           <button
+            type="button"
             onClick={onToggleCollapse}
-            className="min-h-[38px] flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 px-2.5 py-[7px] rounded-[9px] text-[12px] font-semibold transition"
+            className={`${currentUser ? "col-span-2 sm:col-span-1" : ""} min-h-[38px] flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap`}
             title={isCollapsed ? t("gvg_expand", "Mở rộng") : t("gvg_collapse", "Thu gọn")}
           >
             {isCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
@@ -736,8 +752,9 @@ function TowerCard({
           </button>
 
           <button
+            type="button"
             onClick={onClose}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-[9px] text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+            className="hidden sm:flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
             title={isVi ? "Đóng tháp này" : "Close tower"}
           >
             <X size={16} />
@@ -775,13 +792,13 @@ function TowerCard({
           return (
             <div
               key={round}
-              className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/30 p-3 space-y-3"
+              className={`${!isTop ? "pt-3 border-t border-slate-200 dark:border-slate-800" : ""} space-y-3`}
             >
-              {/* Header Vòng + Nút Thu gọn / Mở rộng */}
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/70 dark:border-slate-800/80">
+              {/* Header Vòng phẳng kèm đường kẻ phân tách */}
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800/80">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`text-[12px] font-extrabold px-2.5 py-1 rounded-full border ${
+                    className={`text-[12px] font-extrabold px-2.5 py-0.5 rounded-md border ${
                       isTop
                         ? "text-[#1d4ed8] bg-[#dbeafe] border-blue-200 dark:text-cyan-300 dark:bg-cyan-950/70 dark:border-cyan-800/50"
                         : "text-indigo-700 bg-indigo-100 border-indigo-200 dark:text-indigo-300 dark:bg-indigo-950/70 dark:border-indigo-800/50"
@@ -799,7 +816,7 @@ function TowerCard({
                 <button
                   type="button"
                   onClick={toggleRoundCollapse}
-                  className="min-h-[34px] inline-flex items-center gap-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition"
+                  className="min-h-[32px] inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition"
                 >
                   {roundCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
                   <span>
@@ -813,7 +830,7 @@ function TowerCard({
                   {/* Phe mình của vòng */}
                   <div className="flex flex-col min-w-0">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-[12px] font-extrabold text-[#1d4ed8] bg-[#dbeafe] dark:text-cyan-300 dark:bg-cyan-950/70 dark:border dark:border-cyan-800/50 px-[9px] py-0.5 rounded-full">
+                      <span className="text-[12px] font-extrabold text-[#1d4ed8] bg-[#dbeafe] dark:text-cyan-300 dark:bg-cyan-950/70 dark:border dark:border-cyan-800/50 px-2.5 py-0.5 rounded-md">
                         {t("gvg_my_team", "Phe mình")}
                       </span>
                       <button
@@ -821,17 +838,18 @@ function TowerCard({
                         onClick={() =>
                           updateAllies([...allies, { name: "", start: "", end: "", speed: "" }])
                         }
-                        className="min-h-[34px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
+                        className="min-h-[32px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
                       >
                         <Plus size={12} /> {isVi ? "Dòng" : "Row"}
                       </button>
                     </div>
 
-                    {allies.map((ally, idx) => (
-                      <div
-                        key={`${round}-ally-${idx}`}
-                        className="grid grid-cols-12 sm:grid-cols-[1.55fr_0.85fr_0.85fr_0.85fr_36px] gap-1.5 mb-2.5 sm:mb-1.5 items-end p-2 sm:p-0 rounded-xl sm:rounded-none bg-white dark:bg-slate-900/50 sm:bg-transparent dark:sm:bg-transparent border border-slate-200/70 dark:border-slate-800/80 sm:border-0"
-                      >
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/70 sm:divide-y-0">
+                      {allies.map((ally, idx) => (
+                        <div
+                          key={`${round}-ally-${idx}`}
+                          className="grid grid-cols-12 sm:grid-cols-[1.55fr_0.85fr_0.85fr_0.85fr_36px] gap-1.5 py-2 sm:py-0 sm:mb-1.5 items-end"
+                        >
                         <div className="col-span-10 sm:col-span-1 order-1">
                           <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px]`}>
                             {t("gvg_name", "Tên")}
@@ -917,12 +935,13 @@ function TowerCard({
                         </button>
                       </div>
                     ))}
+                    </div>
                   </div>
 
-                  {/* Phe địch của vòng */}
-                  <div className="flex flex-col min-w-0">
+                  {/* Phe địch của vòng (ngăn cách phẳng bằng đường kẻ ngang trên mobile) */}
+                  <div className="flex flex-col min-w-0 pt-3 border-t border-slate-200/80 dark:border-slate-800 lg:border-t-0 lg:pt-0">
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-[12px] font-extrabold text-[#b91c1c] bg-[#fee2e2] dark:text-rose-300 dark:bg-rose-950/70 dark:border dark:border-rose-900/50 px-[9px] py-0.5 rounded-full">
+                      <span className="text-[12px] font-extrabold text-[#b91c1c] bg-[#fee2e2] dark:text-rose-300 dark:bg-rose-950/70 dark:border dark:border-rose-900/50 px-2.5 py-0.5 rounded-md">
                         {t("gvg_enemy_team", "Phe địch")}
                       </span>
                       <button
@@ -933,15 +952,16 @@ function TowerCard({
                             [...extras, { bond: "", hp: "", hasImmunity: false }]
                           )
                         }
-                        className="min-h-[34px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
+                        className="min-h-[32px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
                       >
                         <Plus size={12} /> {isVi ? "Dòng" : "Row"}
                       </button>
                     </div>
 
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/70 sm:divide-y-0">
                     {enemies.map((enemy, idx) => (
-                      <div key={`${round}-enemy-${idx}`} className="mb-2.5 sm:mb-2">
-                        <div className="grid grid-cols-12 sm:grid-cols-[1.5fr_1fr_1fr_36px] gap-1.5 items-end p-2 sm:p-0 rounded-xl sm:rounded-none bg-white dark:bg-slate-900/50 sm:bg-transparent dark:sm:bg-transparent border border-slate-200/70 dark:border-slate-800/80 sm:border-0">
+                      <div key={`${round}-enemy-${idx}`} className="py-2 sm:py-0 sm:mb-1.5">
+                        <div className="grid grid-cols-12 sm:grid-cols-[1.5fr_1fr_1fr_36px] gap-1.5 items-end">
                           <div className="col-span-10 sm:col-span-1 order-1">
                             <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px]`}>
                               {t("gvg_name", "Tên")}
@@ -1019,6 +1039,7 @@ function TowerCard({
                         </div>
                       </div>
                     ))}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1189,13 +1210,13 @@ function TowerCard({
             {renderRoundSection("top")}
             {renderRoundSection("bottom")}
 
-            {/* 2. Thanh Nút Hành Động Phía Dưới Vùng Nhập Liệu (Tiện thao tác trên Mobile) */}
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            {/* 2. Thanh Nút Hành Động Phía Dưới Vùng Nhập Liệu (Lưới đều trên Mobile) */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={handleCalculate}
                 disabled={isCalculating}
-                className="min-h-[40px] flex-1 sm:flex-none bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-4 py-2 rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap shadow-xs disabled:opacity-50"
+                className="min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
               >
                 {isCalculating
                   ? isVi
@@ -1207,7 +1228,7 @@ function TowerCard({
               <button
                 type="button"
                 onClick={handleCopyTable}
-                className={`min-h-[40px] flex-1 sm:flex-none flex items-center justify-center gap-1 px-3.5 py-2 rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap ${
+                className={`min-h-[40px] flex items-center justify-center gap-1 px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap ${
                   isCopied
                     ? "bg-emerald-500 text-white"
                     : "bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
@@ -1224,7 +1245,7 @@ function TowerCard({
                   type="button"
                   onClick={handleSaveTelemetry}
                   disabled={isSavingTelemetry}
-                  className="min-h-[40px] flex-1 sm:flex-none flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-[9px] text-[12.5px] font-bold transition whitespace-nowrap shadow-xs disabled:opacity-50"
+                  className="col-span-2 sm:col-span-1 min-h-[40px] flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
                 >
                   {isSavingTelemetry ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -1756,7 +1777,7 @@ export default function GVGCalculator() {
   }
 
   return (
-    <div className="max-w-[1420px] mx-auto px-3 sm:px-4 py-3 sm:py-4 font-sans text-[#172033] dark:text-slate-100 min-h-screen transition-colors duration-150">
+    <div className="max-w-[1420px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 font-sans text-[#172033] dark:text-slate-100 min-h-screen transition-colors duration-150">
       {/* Toast Feedback */}
       {toastMessage && (
         <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
@@ -1775,7 +1796,7 @@ export default function GVGCalculator() {
 
       {/* THANH ĐIỀU PHỐI NHANH (KHI NHẬN TƯỚNG TỪ MATCHUP /GVG?DEF=...&OFF=...) */}
       {(dispatchDef.length > 0 || dispatchOff.length > 0) && !isDispatchDismissed && (
-        <div className="mb-4 p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-rose-500/10 to-cyan-500/15 border border-amber-500/30 dark:border-amber-500/20 backdrop-blur-md shadow-sm animate-in fade-in duration-200">
+        <div className="mb-4 p-3 sm:p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 dark:border-amber-500/20 animate-in fade-in duration-200">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="p-2 rounded-xl bg-amber-500 text-white shrink-0 mt-0.5">
@@ -1861,34 +1882,34 @@ export default function GVGCalculator() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
           <button
+            type="button"
             onClick={handleCalculateAll}
-            className="min-h-[40px] flex-1 sm:flex-none bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white font-bold px-[12px] py-[7px] rounded-[9px] text-[12.5px] whitespace-nowrap shadow-xs"
+            className="min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
           >
             {t("gvg_calc_all", "Tính tất cả")}
           </button>
           <button
+            type="button"
             onClick={handleCopyAllTables}
-            className="min-h-[40px] flex-1 sm:flex-none bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 font-bold px-[12px] py-[7px] rounded-[9px] text-[12.5px] whitespace-nowrap"
+            className="min-h-[40px] flex items-center justify-center bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
           >
             {t("gvg_copy_all", "Copy tất cả bảng")}
           </button>
         </div>
       </div>
 
-      {/* THANH ĐIỀU KHIỂN CHỌN THÁP (4 NÚT TOGGLE & THÊM THÁP) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 mb-4 rounded-xl bg-white dark:bg-slate-900 border border-[#e2e8f0] dark:border-slate-800 shadow-xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0">
-          <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1 hidden sm:inline shrink-0">
-            {t("gvg_towers", "Cụm Tháp:")}
-          </span>
+      {/* THANH CHỌN 4 THÁP RÕ RÀNG (THÁP TRÊN, THÁP GIỮA, THÁP DƯỚI, NHÀ CHÍNH) */}
+      <div className="p-2.5 mb-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
           {ALL_TOWERS.map((tower) => {
             const isOpen = openTowerIds.includes(tower.id);
             const towerLabel = isVi ? tower.name : tower.nameEn;
             return (
               <button
                 key={tower.id}
+                type="button"
                 onClick={() => {
                   if (isOpen) {
                     if (openTowerIds.length > 1) {
@@ -1905,40 +1926,18 @@ export default function GVGCalculator() {
                     setCollapsedTowerIds(collapsedTowerIds.filter((id) => id !== tower.id));
                   }
                 }}
-                className={`min-h-[38px] shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                className={`min-h-[40px] w-full px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 border ${
                   isOpen
-                    ? "bg-[#2563eb] text-white shadow-xs dark:bg-cyan-600"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    ? "bg-[#2563eb] text-white border-transparent dark:bg-cyan-600"
+                    : "bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
-                <span>{towerLabel}</span>
-                {isOpen ? <Check size={12} /> : <Plus size={12} />}
+                {isOpen ? <Check size={14} className="shrink-0" /> : <Plus size={14} className="shrink-0" />}
+                <span className="truncate">{towerLabel}</span>
               </button>
             );
           })}
         </div>
-
-        {/* Nút Thêm Tháp Tính Tốc Nhanh */}
-        {openTowerIds.length < ALL_TOWERS.length && (
-          <button
-            onClick={() => {
-              const unopened = ALL_TOWERS.find((tw) => !openTowerIds.includes(tw.id));
-              if (unopened) {
-                setOpenTowerIds([...openTowerIds, unopened.id]);
-                setCollapsedTowerIds(collapsedTowerIds.filter((id) => id !== unopened.id));
-                showToast(
-                  isVi
-                    ? `Đã thêm ${unopened.name}`
-                    : `Added ${unopened.nameEn}`
-                );
-              }
-            }}
-            className="min-h-[38px] shrink-0 self-start sm:self-auto flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 border border-cyan-500/30 transition-all"
-          >
-            <Plus size={14} />
-            <span>{t("gvg_add_tower", "Thêm tháp tính tốc")}</span>
-          </button>
-        )}
       </div>
 
       {/* DANH SÁCH CÁC THÁP ĐANG MỞ */}

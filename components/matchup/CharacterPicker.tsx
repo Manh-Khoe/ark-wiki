@@ -255,7 +255,7 @@ export default function CharacterPicker({
   return (
     <div className="w-full space-y-4">
       {/* Control Bar: Visual Icon Filter Toolbar - Gọn gàng trên cùng 1 hàng */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3.5 shadow-sm">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
           {/* 1. Search Box */}
           <div className="relative w-full sm:w-48 md:w-56 lg:w-64 shrink-0">
@@ -265,7 +265,7 @@ export default function CharacterPicker({
               placeholder={isVi ? "Tìm kiếm nhân vật..." : "Search hero..."}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none transition focus:border-cyan-500 dark:focus:border-cyan-400"
+              className="h-10 w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pl-9 pr-3 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none transition focus:border-cyan-500 dark:focus:border-cyan-400"
             />
           </div>
 
@@ -383,7 +383,7 @@ export default function CharacterPicker({
             <button
               type="button"
               onClick={handleResetFilters}
-              className="h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-cyan-500/40 hover:scale-105 active:scale-95 transition-all flex items-center gap-1.5 select-none shrink-0"
+              className="h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-cyan-600 dark:hover:text-cyan-400 hover:border-cyan-500/40 active:scale-[0.98] transition-all flex items-center gap-1.5 select-none shrink-0"
               title={isVi ? "Xóa toàn bộ bộ lọc" : "Clear all filters"}
             >
               <RotateCcw className="h-3.5 w-3.5" />

@@ -194,7 +194,7 @@ export default function PublicProfilePage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {/* Navigation & Header */}
         <div className="pb-4 border-b border-slate-200 dark:border-slate-800 space-y-3">
           <div>
@@ -222,7 +222,7 @@ export default function PublicProfilePage() {
 
         {/* Loading State */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex flex-col items-center justify-center py-16 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-500 mb-2" />
             <p className="text-xs text-slate-400">
               {isVi ? "Đang tải hồ sơ chiến lược gia..." : "Loading tactician profile..."}
@@ -230,7 +230,7 @@ export default function PublicProfilePage() {
           </div>
         ) : notFound ? (
           /* Not Found State */
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center max-w-md mx-auto space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center max-w-md mx-auto space-y-4">
             <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto ring-1 ring-amber-500/20">
               <AlertCircle className="h-7 w-7" />
             </div>
@@ -253,9 +253,9 @@ export default function PublicProfilePage() {
             </Link>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-5">
             {/* Profile Overview Card */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
                   {/* Avatar */}
@@ -441,13 +441,13 @@ export default function PublicProfilePage() {
               </div>
 
               {counters.length === 0 ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-slate-400 text-xs">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-slate-400 text-xs">
                   {isVi
                     ? "Chiến lược gia này chưa công khai giải pháp counter nào."
                     : "This tactician hasn't published any counter solutions yet."}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:gap-4">
                   {counters.map((c, idx) => {
                     const mode = c.matchup?.mode || "gvg";
                     const isGvg = mode === "gvg";
@@ -455,7 +455,7 @@ export default function PublicProfilePage() {
                     return (
                       <div
                         key={c.id || idx}
-                        className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition"
+                        className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-700 transition"
                       >
                         {/* Header: Mode, Date, Votes, Tags */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800 text-xs">

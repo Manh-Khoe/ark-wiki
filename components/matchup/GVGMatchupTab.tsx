@@ -589,57 +589,57 @@ export default function GVGMatchupTab({
 
   return (
     <>
-      {/* Bàn Chiến Thuật container */}
-      <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md p-3 sm:p-4 shadow-md transition-all">
-        {/* Top Header: Mode Switcher & Actions Toolbar (Đã dọn sạch text thừa, chống rớt dòng) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800/80">
+      {/* Bàn Chiến Thuật container (Phong cách phẳng sắc nét) */}
+      <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 sm:p-4 transition-all">
+        {/* Top Header: Mode Switcher & 3 Hàng Nút Căn Đều */}
+        <div className="flex flex-col gap-2 pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
           {/* Mode Switcher Toggle: GVG vs Arena */}
-          <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0 self-start sm:self-auto">
+          <div className="grid grid-cols-2 sm:inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full sm:w-auto sm:self-start">
             <button
               type="button"
               onClick={() => onModeChange("gvg")}
-              className={`min-h-[38px] flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+              className={`min-h-[36px] flex items-center justify-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-all ${
                 isGvg
-                  ? "bg-cyan-500 text-white shadow-xs"
+                  ? "bg-cyan-500 text-white"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
               title={isVi ? "Chế độ GVG: Tối đa 3 tướng mỗi bên" : "GVG Mode: Up to 3 heroes per side"}
             >
               <Swords className="h-3.5 w-3.5" />
-              <span>GVG</span>
+              <span>GVG (3v3)</span>
             </button>
 
             <button
               type="button"
               onClick={() => onModeChange("arena")}
-              className={`min-h-[38px] flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+              className={`min-h-[36px] flex items-center justify-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-all ${
                 !isGvg
-                  ? "bg-purple-600 text-white shadow-xs"
+                  ? "bg-purple-600 text-white"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
               title={isVi ? "Chế độ Arena: Tối đa 4 tướng mỗi bên" : "Arena Mode: Up to 4 heroes per side"}
             >
               <Trophy className="h-3.5 w-3.5" />
-              <span>Arena</span>
+              <span>Arena (4v4)</span>
             </button>
           </div>
 
-          {/* Action Buttons Toolbar */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          {/* Hàng nút thao tác 1: Đổi phe, Xóa Thủ, Xóa Công */}
+          <div className="grid grid-cols-3 gap-2 w-full">
             <button
               type="button"
               onClick={onSwapTeams}
-              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition shrink-0"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap"
               title={isVi ? "Đổi phe Phòng thủ và Tấn công" : "Swap Defense and Offense teams"}
             >
-              <ArrowUpDown className="h-3 w-3 text-cyan-500" />
+              <ArrowUpDown className="h-3 w-3 text-cyan-500 shrink-0" />
               <span>{isVi ? "Đổi phe" : "Swap"}</span>
             </button>
 
             <button
               type="button"
               onClick={onClearEnemy}
-              className="min-h-[38px] rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-400 transition shrink-0"
+              className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 transition whitespace-nowrap"
               title={isVi ? "Xóa tướng phòng thủ" : "Clear defense heroes"}
             >
               {isVi ? "Xóa Thủ" : "Clear Def"}
@@ -648,43 +648,48 @@ export default function GVGMatchupTab({
             <button
               type="button"
               onClick={onClearAlly}
-              className="min-h-[38px] rounded-lg border border-cyan-200 bg-cyan-50 px-2.5 py-1 text-[11px] font-medium text-cyan-700 hover:bg-cyan-100 dark:border-cyan-900/40 dark:bg-cyan-950/30 dark:text-cyan-400 transition shrink-0"
+              className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-cyan-200 bg-cyan-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-cyan-700 hover:bg-cyan-100 dark:border-cyan-900/50 dark:bg-cyan-950/30 dark:text-cyan-400 transition whitespace-nowrap"
               title={isVi ? "Xóa tướng tấn công" : "Clear offense heroes"}
             >
               {isVi ? "Xóa Công" : "Clear Atk"}
             </button>
+          </div>
 
+          {/* Hàng nút thao tác 2: Làm trống, Ghi chú, Sao chép */}
+          <div className="grid grid-cols-3 gap-2 w-full">
             <button
               type="button"
               onClick={onClearAll}
-              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition shrink-0"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition whitespace-nowrap"
               title={isVi ? "Làm trống tất cả ô" : "Clear all slots"}
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-3 w-3 shrink-0" />
               <span>{isVi ? "Làm trống" : "Reset"}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowNote(!showNote)}
-              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition shrink-0"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap"
             >
-              <FileText className="h-3 w-3 text-amber-500" />
+              <FileText className="h-3 w-3 text-amber-500 shrink-0" />
               <span>{isVi ? "Ghi chú" : "Note"}</span>
-              {showNote ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              {showNote ? <ChevronUp className="h-3 w-3 shrink-0" /> : <ChevronDown className="h-3 w-3 shrink-0" />}
             </button>
 
             <button
               type="button"
               onClick={handleCopyStrategy}
-              className="min-h-[38px] inline-flex items-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition shrink-0 whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition whitespace-nowrap"
               title={isVi ? "Sao chép nội dung chiến thuật vào clipboard" : "Copy formation text to clipboard"}
             >
-              {copied ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+              {copied ? <Check className="h-3 w-3 text-emerald-500 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
               <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
             </button>
+          </div>
 
-            {/* Nút Tính Tốc GVG ngay từ Bàn Chiến Thuật */}
+          {/* Hàng nút hành động chính: Tính tốc GVG & Lưu Chiến Thuật */}
+          <div className="grid grid-cols-2 gap-2 w-full">
             <button
               type="button"
               disabled={enemyCount === 0 && allyCount === 0}
@@ -701,7 +706,7 @@ export default function GVGMatchupTab({
                 const offParam = encodeURIComponent(offNames.join(","));
                 router.push(`/gvg?def=${defParam}&off=${offParam}`);
               }}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold shadow-xs transition select-none shrink-0 whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-95 text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white disabled:opacity-40 disabled:cursor-not-allowed"
               title={
                 enemyCount === 0 && allyCount === 0
                   ? isVi
@@ -712,19 +717,18 @@ export default function GVGMatchupTab({
                   : "Send this matchup to the GVG Speed Calculator"
               }
             >
-              <Zap className="h-3.5 w-3.5 fill-current" />
+              <Zap className="h-3.5 w-3.5 fill-current shrink-0" />
               <span>{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
             </button>
 
-            {/* Nút Lưu & Chia Sẻ Chiến Thuật lên Supabase */}
             <button
               type="button"
               disabled={isSaving || !canContribute}
               onClick={handleSaveStrategy}
-              className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-[11px] font-bold shadow-xs transition select-none shrink-0 whitespace-nowrap ${
+              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap ${
                 !canContribute
-                  ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 opacity-70 cursor-not-allowed"
-                  : "bg-cyan-500 hover:bg-cyan-600 active:scale-95 text-white"
+                  ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 opacity-75 cursor-not-allowed"
+                  : "bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] text-white"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
               title={
                 !user
@@ -742,25 +746,25 @@ export default function GVGMatchupTab({
               }
             >
               {isSaving ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
               ) : !canContribute ? (
-                <Lock className="h-3.5 w-3.5" />
+                <Lock className="h-3.5 w-3.5 shrink-0" />
               ) : (
-                <CloudUpload className="h-3.5 w-3.5" />
+                <CloudUpload className="h-3.5 w-3.5 shrink-0" />
               )}
-              <span>
+              <span className="truncate">
                 {isSaving
                   ? isVi
                     ? "Đang lưu..."
                     : "Saving..."
                   : !user
                   ? isVi
-                    ? "🔒 Đăng nhập để Lưu"
-                    : "🔒 Sign in to Save"
+                    ? "Đăng nhập để Lưu"
+                    : "Sign in to Save"
                   : !canContribute
                   ? isVi
-                    ? "🔒 Cần quyền Contributor"
-                    : "🔒 Contributor Only"
+                    ? "Cần Contributor"
+                    : "Contributor Only"
                   : t("matchup_save", "Lưu Chiến Thuật")}
               </span>
             </button>
@@ -769,7 +773,7 @@ export default function GVGMatchupTab({
 
         {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer */}
         {user && !canContribute && (
-          <div className="mb-2.5 flex items-center gap-2 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+          <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
             <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
             <span>
               {t(

@@ -88,7 +88,7 @@ export default function SingleCounterTab({
   const advice = getElementalAdvice();
 
   return (
-    <div className="sticky top-16 z-30 w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md p-3 sm:p-4 shadow-md transition-all">
+    <div className="sticky top-14 md:top-16 z-30 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 sm:p-4 transition-all">
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100 dark:border-slate-800/80">
         <div className="flex flex-wrap items-center gap-2 font-bold text-xs sm:text-sm text-slate-900 dark:text-white uppercase tracking-wider">
@@ -111,7 +111,7 @@ export default function SingleCounterTab({
       </div>
 
       {/* Coming Soon Banner */}
-      <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
+      <div className="mb-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-amber-500 shrink-0" />
           <span>
@@ -148,7 +148,7 @@ export default function SingleCounterTab({
         </div>
 
         {/* Center: Tướng Mục Tiêu */}
-        <div className="shrink-0 flex flex-col items-center justify-center p-2 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="shrink-0 flex flex-col items-center justify-center p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <span className="text-[10px] font-bold uppercase text-cyan-600 dark:text-cyan-400 mb-1">
             {isVi ? "Mục Tiêu" : "Target"}
           </span>

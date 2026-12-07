@@ -193,7 +193,7 @@ export default function CounterList({
   const targetCount = mode === "gvg" ? 3 : 4;
 
   return (
-    <div className="w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 p-4 sm:p-5 shadow-sm space-y-4 max-h-[400px] overflow-y-auto overscroll-contain">
+    <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3.5 max-h-[420px] overflow-y-auto overscroll-contain">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2">

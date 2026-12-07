@@ -617,11 +617,11 @@ export default function MatchupPage() {
       onDragCancel={() => setActiveCharacter(null)}
     >
       <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4">
-          {/* Page Header: Title & Clean Navigation Tabs */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-3 sm:space-y-4">
+          {/* Page Header: Title & Clean 3-Tab Grid */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
                 {t("home_title", "Khắc Chế & Đội Hình Meta")}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -629,48 +629,46 @@ export default function MatchupPage() {
               </p>
             </div>
 
-            {/* Mode Switcher Tabs (Responsive horizontal scrollable on mobile) */}
-            <div className="w-full sm:w-auto overflow-x-auto no-scrollbar py-0.5">
-              <div className="inline-flex items-center p-1 rounded-xl bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0 whitespace-nowrap">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("gvg")}
-                  className={`min-h-[38px] flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
-                    activeTab === "gvg"
-                      ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                  }`}
-                >
-                  <Swords className="h-3.5 w-3.5 shrink-0" />
-                  <span>{t("home_tab_gvg", "PvP Matchup")}</span>
-                </button>
+            {/* Mode Switcher Tabs — grid-cols-3 hiển thị trọn vẹn cả 3 chữ trên Mobile 360px */}
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg w-full sm:w-auto bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab("gvg")}
+                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                  activeTab === "gvg"
+                    ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                <Swords className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span>{t("home_tab_gvg", "PvP Matchup")}</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("single")}
-                  className={`min-h-[38px] flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
-                    activeTab === "single"
-                      ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                  }`}
-                >
-                  <Crosshair className="h-3.5 w-3.5 shrink-0" />
-                  <span>{t("home_tab_single", "Đơn Mục Tiêu")}</span>
-                </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("single")}
+                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                  activeTab === "single"
+                    ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                <Crosshair className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span>{t("home_tab_single", "Đơn Mục Tiêu")}</span>
+              </button>
 
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("meta")}
-                  className={`min-h-[38px] flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all shrink-0 ${
-                    activeTab === "meta"
-                      ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
-                  }`}
-                >
-                  <Trophy className="h-3.5 w-3.5 shrink-0" />
-                  <span>{t("home_tab_meta", "Meta Tier List")}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab("meta")}
+                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                  activeTab === "meta"
+                    ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                }`}
+              >
+                <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <span>{t("home_tab_meta", "Meta Tier List")}</span>
+              </button>
             </div>
           </div>
 

@@ -350,7 +350,7 @@ export default function ProfilePage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {/* Page Header with BackButton */}
         <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between">
@@ -384,7 +384,7 @@ export default function ProfilePage() {
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+          <div className="flex flex-col items-center justify-center py-16 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <Loader2 className="h-7 w-7 animate-spin text-cyan-500 mb-2" />
             <p className="text-xs text-slate-400">
               {isVi
@@ -394,7 +394,7 @@ export default function ProfilePage() {
           </div>
         ) : !user ? (
           /* Unauthenticated Prompt */
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center max-w-md mx-auto space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center max-w-md mx-auto space-y-4">
             <div className="w-16 h-16 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center mx-auto ring-1 ring-cyan-500/20">
               <UserIcon className="h-8 w-8" />
             </div>
@@ -418,10 +418,10 @@ export default function ProfilePage() {
             </button>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-5">
             {/* Missing IGN Privacy Reminder Banner */}
             {(!profileData?.ingame_name || profileData.ingame_name.trim() === "") && (
-              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 p-4 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-200">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/5 p-3.5 flex items-start gap-3 text-xs text-amber-800 dark:text-amber-200">
                 <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
                 <div className="flex-1 space-y-1">
                   <p className="font-bold">
@@ -453,7 +453,7 @@ export default function ProfilePage() {
             )}
 
             {/* User Profile Overview Card */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
                   <UserAvatar
@@ -669,7 +669,7 @@ export default function ProfilePage() {
 
             {activeTab === "profile" ? (
             /* In-Game Profile Edit Form */
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap gap-2">
                 <div className="flex items-center gap-2">
                   <Edit3 className="h-4 w-4 text-cyan-500" />
@@ -805,11 +805,11 @@ export default function ProfilePage() {
                 </div>
 
                 {loadingCounters ? (
-                  <div className="flex items-center justify-center py-12 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                  <div className="flex items-center justify-center py-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
                     <Loader2 className="h-6 w-6 animate-spin text-cyan-500" />
                   </div>
                 ) : myCounters.length === 0 ? (
-                  <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-3">
+                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-3">
                     <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
                       <Swords className="h-6 w-6" />
                     </div>
@@ -833,7 +833,7 @@ export default function ProfilePage() {
                       return (
                         <div
                           key={c.id || idx}
-                          className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm space-y-4 hover:border-slate-300 dark:hover:border-slate-700 transition"
+                          className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-700 transition"
                         >
                           {/* Header: Mode, Tags, Date, Votes, Delete Button */}
                           <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800 text-xs">
@@ -1002,10 +1002,10 @@ export default function ProfilePage() {
             )}
 
             {/* Quick Actions */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <Link
                 href="/"
-                className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 hover:border-cyan-500/50 transition-all flex items-center justify-between"
+                className="group rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-cyan-500/50 transition-colors flex items-center justify-between"
               >
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-cyan-500 transition-colors">
@@ -1022,7 +1022,7 @@ export default function ProfilePage() {
 
               <Link
                 href="/leaderboard"
-                className="group rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 hover:border-cyan-500/50 transition-all flex items-center justify-between"
+                className="group rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-cyan-500/50 transition-colors flex items-center justify-between"
               >
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-cyan-500 transition-colors">

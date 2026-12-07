@@ -220,17 +220,17 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/80 dark:border-slate-800/80 dark:bg-slate-950/80 backdrop-blur-md transition-colors">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
+        <div className="mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
-          <div className="flex items-center gap-6 shrink-0">
+          <div className="flex items-center gap-4 shrink-0">
             <Link
               href="/"
-              className="group flex items-center gap-3 transition-transform hover:scale-[1.01]"
+              className="group flex items-center gap-2.5 sm:gap-3 transition-transform hover:scale-[1.01]"
             >
-              <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 p-[1px] shadow-sm shadow-cyan-500/20">
-                <div className="flex h-full w-full items-center justify-center rounded-[11px] bg-white dark:bg-slate-950 transition-colors">
-                  <ShieldAlert className="h-4.5 w-4.5 text-cyan-600 dark:text-cyan-400 transition-colors group-hover:text-cyan-500" />
+              <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 p-[1px]">
+                <div className="flex h-full w-full items-center justify-center rounded-[7px] bg-white dark:bg-slate-950 transition-colors">
+                  <ShieldAlert className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-cyan-600 dark:text-cyan-400 transition-colors group-hover:text-cyan-500" />
                 </div>
               </div>
               <div className="flex flex-col">
@@ -286,13 +286,13 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right Area: [?] Help + Profile Dropdown + Theme Toggle + Mobile Menu */}
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
-            {/* Help Button [?] */}
+          {/* Right Area: [?] Help (Desktop only) + Profile Dropdown + Theme Toggle + Mobile Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Help Button [?] — ẩn trên Mobile vì đã có trong ngăn kéo ≡ */}
             <button
               type="button"
               onClick={() => setHelpModalOpen(true)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-all focus:outline-none"
+              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-all focus:outline-none"
               title={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
               aria-label={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
             >
@@ -335,7 +335,7 @@ export default function Navbar() {
 
                 {/* Dropdown Menu */}
                 {profileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                     {/* User Info Header */}
                     <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">

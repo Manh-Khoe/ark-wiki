@@ -87,7 +87,7 @@ export default function SettingsPage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {/* Page Header with BackButton */}
         <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
@@ -111,7 +111,7 @@ export default function SettingsPage() {
         {/* Settings Sections */}
         <div className="space-y-4 max-w-3xl">
           {/* Appearance Section */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Sun className="h-4 w-4 text-amber-500" />
@@ -202,7 +202,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Language & Regional */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Globe className="h-4 w-4 text-cyan-500" />
@@ -268,7 +268,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Safe Mode (SFW) Section */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -332,7 +332,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Privacy & Storage */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <Shield className="h-4 w-4 text-emerald-500" />
@@ -373,7 +373,7 @@ export default function SettingsPage() {
 
           {/* Danger Zone (Only visible when logged in) */}
           {user && (
-            <div className="rounded-2xl border border-rose-300/80 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/15 p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-rose-300/80 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/15 p-4 sm:p-5 space-y-4">
               <div>
                 <h2 className="text-sm font-bold text-rose-700 dark:text-rose-400 flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-rose-500" />

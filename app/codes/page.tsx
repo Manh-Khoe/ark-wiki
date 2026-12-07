@@ -124,7 +124,7 @@ export default function CodesPage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {/* Page Header with BackButton */}
         <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between">
@@ -164,7 +164,7 @@ export default function CodesPage() {
         </div>
 
         {/* Hướng Dẫn Nhập Code Nhanh */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-3">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <HelpCircle className="h-4 w-4 text-cyan-500" />
@@ -283,14 +283,14 @@ export default function CodesPage() {
 
         {/* Danh Sách Thẻ Code */}
         {isLoading ? (
-          <div className="text-center py-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+          <div className="text-center py-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
             <RefreshCw className="h-6 w-6 animate-spin text-cyan-500 mx-auto" />
             <p className="text-xs text-slate-400">
               {isVi ? "Đang tải danh sách Giftcode..." : "Loading Giftcodes..."}
             </p>
           </div>
         ) : codes.length === 0 ? (
-          <div className="text-center py-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+          <div className="text-center py-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
             <div className="w-12 h-12 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center mx-auto border border-amber-500/20">
               <Gift className="h-6 w-6" />
             </div>
@@ -306,7 +306,7 @@ export default function CodesPage() {
             </p>
           </div>
         ) : filteredCodes.length === 0 ? (
-          <div className="text-center py-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-3">
+          <div className="text-center py-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
             <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
               <Gift className="h-6 w-6" />
             </div>
@@ -330,7 +330,7 @@ export default function CodesPage() {
               return (
                 <div
                   key={item.id}
-                  className={`rounded-2xl border p-4 sm:p-5 shadow-sm transition-all relative overflow-hidden flex flex-col justify-between gap-3 ${
+                  className={`rounded-xl border p-3.5 sm:p-4 transition-colors relative overflow-hidden flex flex-col justify-between gap-3 ${
                     isValid
                       ? "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-cyan-500/40"
                       : "bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800/60 opacity-75"

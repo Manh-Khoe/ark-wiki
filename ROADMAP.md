@@ -116,4 +116,9 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Xóa badge "Thực chiến" dưới ô nhập tướng địch ở `GVGCalculator.tsx` để cân đối hai cột; chuyển lưu tạm sang `sessionStorage` và reset sạch chỉ số/kết quả cũ khi bấm "Điền vào bảng".
   - Ẩn hoàn toàn khung **Gợi ý Build Meta** trong `EquipmentModal.tsx` khi nhân vật chưa có dữ liệu thực tế trên DB.
   - Chuẩn hóa tiêu đề `Ark Re:Code Web Hub` và cấu hình `icons` trong `app/layout.tsx`.
+- [x] **Giao Diện Phẳng Sắc Nét & Tối Ưu Mobile 360px–430px (Phase 4.11):**
+  - Dọn gọn Header Mobile (`Navbar.tsx`) ẩn nút `?` trên điện thoại (`h-14 px-3`), giữ đúng 4 phần tử cân đối.
+  - Phẳng hóa toàn bộ hệ thống trang (`/`, `/gvg`, `/codes`, `/leaderboard`, `/donate`, `/profile`, `/profile/[id]`, `/settings`) với padding tràn viền `px-3`, góc bo gọn `8px–12px`, viền mảnh `1px` và đường kẻ ngang.
+  - Chuẩn hóa 3 Tab Trang Chủ (`grid-cols-3`, `text-[11px] sm:text-sm`) chống cắt chữ `Meta Tier List` và căn đều 3 hàng nút lưới (`3-3-2`) trên `GVGMatchupTab.tsx`.
+  - Hiển thị đủ 4 Tháp (`Tháp trên`, `Tháp giữa`, `Tháp dưới`, `Nhà chính`) dạng `grid-cols-2 sm:grid-cols-4`, gỡ bỏ khung lồng khung và căn đều nút hành động trên `GVGCalculator.tsx`.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

@@ -614,3 +614,23 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 3. **Xóa Sạch Trạng Thái Giả Trong `EquipmentModal.tsx` & Chuẩn Hóa Favicon (`app/layout.tsx`)**:
    - Khung **Gợi ý Build Meta** trong `EquipmentModal.tsx` chỉ hiển thị khi có `meta_build` hoặc `character_bond_stats` thật từ DB; ẩn hoàn toàn khung này nếu nhân vật chưa có dữ liệu.
    - Chuẩn hóa `metadata` (`title: "Ark Re:Code Web Hub"`, cấu hình `icons`) trong `app/layout.tsx` sẵn sàng nhận `app/icon.png` hoặc `public/favicon.ico`.
+
+
+---
+
+## 📐 29. GIAO DIỆN PHẲNG SẮC NÉT & TỐI ƯU MOBILE TRÀN VIỀN (PHASE 4.11)
+1. **Dọn Gọn Header Trên Mobile (`components/Navbar.tsx`)**:
+   - Ẩn nút hướng dẫn `?` trên Mobile (`hidden md:inline-flex`) vì ngăn kéo Mobile (`≡`) đã có sẵn nút "Hướng dẫn sử dụng Hub".
+   - Thanh Header trên Mobile (`h-14 md:h-16 px-3 sm:px-6 lg:px-8`) giữ gọn 4 phần tử cân đối: `Logo` bên trái, cụm `Avatar/Đăng nhập` + `Đổi Sáng/Tối` + `Menu ≡` bên phải.
+
+2. **Phong Cách Phẳng & Tràn Viền Đồng Bộ Toàn Website**:
+   - Loại bỏ các khung bo tròn bong bóng lớn (`rounded-3xl`, `rounded-2xl`) và tình trạng khung lồng khung; chuyển sang khối phẳng `rounded-lg` / `rounded-xl` kèm viền mảnh `1px` (`border-slate-200 dark:border-slate-800`) và đường kẻ phân tách (`border-t` / `divide-y`).
+   - Chuẩn hóa padding gọn (`px-3 sm:px-6 lg:px-8`) trên Trang Chủ `/`, `/gvg`, `/codes`, `/leaderboard`, `/donate`, `/profile`, `/profile/[id]`, và `/settings` để tối ưu không gian màn hình 360px–430px.
+
+3. **Thanh 3 Tab Chính & Căn Đều Hàng Nút Trang Chủ (`app/page.tsx`, `GVGMatchupTab.tsx`)**:
+   - Thanh 3 Tab (`PvP Matchup`, `Đơn Mục Tiêu`, `Meta Tier List`) sử dụng `grid grid-cols-3 gap-1 p-1 rounded-lg w-full` với chữ `text-[11px] sm:text-sm font-semibold whitespace-nowrap` giúp không bị cắt chữ trên màn hình 360px.
+   - Bàn Chiến Thuật căn đều 3 hàng nút: Hàng 1 (`Đổi phe`, `Xóa Thủ`, `Xóa Công` — `grid-cols-3`), Hàng 2 (`Làm trống`, `Ghi chú`, `Sao chép` — `grid-cols-3`), Hàng 3 (`Tính tốc GVG`, `Lưu Chiến Thuật` — `grid-cols-2`).
+
+4. **Thanh Chọn 4 Tháp Rõ Ràng & Phẳng Hóa `/gvg` (`components/GVGCalculator.tsx`)**:
+   - Hiển thị đầy đủ cả 4 nút (`Tháp trên`, `Tháp giữa`, `Tháp dưới`, `Nhà chính`) theo lưới `grid grid-cols-2 sm:grid-cols-4 gap-2 w-full`, loại bỏ nút `+ Thêm tháp tính tốc` chung chung.
+   - Gỡ bỏ các khung bo tròn lồng nhau bên trong mỗi tháp; phân tách `Team trên` / `Team dưới` và `Phe mình` / `Phe địch` bằng đường kẻ ngang mảnh (`border-t` / `divide-y`), đồng thời căn đều các cụm nút hành động của từng tháp theo `grid-cols-2 sm:flex sm:flex-wrap`.

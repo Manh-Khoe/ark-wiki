@@ -189,7 +189,7 @@ export default function DonatePage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
         {/* Toast Alert */}
         {toastMessage && (
           <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl p-4 shadow-2xl backdrop-blur-md border animate-in fade-in slide-in-from-top-4 duration-200 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800">
@@ -230,7 +230,7 @@ export default function DonatePage() {
         </div>
 
         {/* Khối Giới Thiệu & Bản Quyền Minh Bạch */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-3">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3">
           <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400">
             <ShieldAlert className="h-4 w-4" />
             <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider">
@@ -257,11 +257,11 @@ export default function DonatePage() {
         </div>
 
         {/* Main 2-Column Content */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6">
           {/* CỘT TRÁI (7 cols): Mã QR Ví MoMo & Form Xác Nhận */}
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-7 space-y-4 sm:space-y-5">
             {/* Card Mã QR Ví MoMo */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between gap-2 flex-wrap pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-[#A50064]/10 text-[#A50064] dark:text-pink-400">
@@ -340,7 +340,7 @@ export default function DonatePage() {
             </div>
 
             {/* Form Xác Nhận Đóng Góp */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
               <div className="pb-3 border-b border-slate-100 dark:border-slate-800">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Send className="h-4 w-4 text-cyan-500" />
@@ -471,9 +471,9 @@ export default function DonatePage() {
           </div>
 
           {/* CỘT PHẢI (5 cols): Bảng Vinh Danh & Lời Nhắn Tri Ân */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 space-y-4 sm:space-y-5">
             {/* Top 3 Nhà Hảo Tâm (SQL View: top_donators) */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-amber-500/10 text-amber-500">
@@ -557,7 +557,7 @@ export default function DonatePage() {
             </div>
 
             {/* Danh Sách Lời Nhắn Tri Ân Gần Đây */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm space-y-4">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                 <div className="flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-500">
