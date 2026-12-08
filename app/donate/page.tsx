@@ -22,10 +22,7 @@ import {
   Check,
 } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
-import DecoratedAvatar, {
-  CardStardust,
-  SupporterBadgePill,
-} from "@/components/DecoratedAvatar";
+import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   supabase,
@@ -622,27 +619,26 @@ export default function DonatePage() {
                     return (
                       <div
                         key={`${item.user_id || item.donor_name}-${idx}`}
-                        className="ark-border-flow rounded-xl p-[2px] shadow-xs"
+                        className="ark-border-flow rounded-xl p-[2px] shadow-sm"
                       >
-                        <div className="ark-card-shimmer relative z-10 rounded-[10px] bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-3.5 pt-4 flex items-center justify-between gap-3">
-                          <CardStardust
-                            variant={supporterBadge?.tier === "diamond" ? "diamond" : "gold"}
-                          />
-                          <div className="relative z-10 flex items-center gap-3 min-w-0">
-                            <span className="text-lg shrink-0">{badge.medal}</span>
-                            <DecoratedAvatar
-                              src={getUserAvatar(item)}
-                              alt={item.donor_name}
-                              size="lg"
-                              rank={rank}
-                              totalDonated={item.total_amount}
-                            />
+                        <div className="ark-card-shimmer relative z-10 rounded-[10px] bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-4 sm:p-5 pl-5 sm:pl-6 flex items-center justify-between gap-4">
+                          <div className="relative z-10 flex items-center gap-4 sm:gap-5 min-w-0">
+                            <span className="text-xl shrink-0">{badge.medal}</span>
+                            <div className="py-2 px-1 shrink-0">
+                              <DecoratedAvatar
+                                src={getUserAvatar(item)}
+                                alt={item.donor_name}
+                                size="lg"
+                                rank={rank}
+                                totalDonated={item.total_amount}
+                              />
+                            </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {item.user_id ? (
                                   <Link
                                     href={`/profile/${item.user_id}`}
-                                    className={`text-xs font-black hover:opacity-80 transition-opacity truncate ${
+                                    className={`text-xs sm:text-sm font-black hover:opacity-80 transition-opacity truncate ${
                                       supporterBadge?.tier === "diamond"
                                         ? "ark-text-shine-diamond"
                                         : "ark-text-shine"
@@ -652,7 +648,7 @@ export default function DonatePage() {
                                   </Link>
                                 ) : (
                                   <h4
-                                    className={`text-xs font-black truncate ${
+                                    className={`text-xs sm:text-sm font-black truncate ${
                                       supporterBadge?.tier === "diamond"
                                         ? "ark-text-shine-diamond"
                                         : "ark-text-shine"
@@ -665,11 +661,10 @@ export default function DonatePage() {
                                   <SupporterBadgePill
                                     tier={supporterBadge.tier}
                                     label={supporterBadge.label}
-                                    compact
                                   />
                                 )}
                               </div>
-                              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                                 {item.donation_count}{" "}
                                 {isVi ? "lượt đóng góp" : "contribution(s)"}
                               </span>
@@ -677,10 +672,10 @@ export default function DonatePage() {
                           </div>
 
                           <div className="relative z-10 text-right shrink-0">
-                            <div className={`text-xs ${badge.textClass}`}>
+                            <div className={`text-xs sm:text-sm ${badge.textClass}`}>
                               {formatVND(item.total_amount)}
                             </div>
-                            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <div className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
                               +{bonusPoints.toLocaleString("vi-VN")}{isVi ? "đ thưởng" : " pts"}
                             </div>
                           </div>

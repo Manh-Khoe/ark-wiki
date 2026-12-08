@@ -278,7 +278,7 @@
   animation-delay: 2.9s;
 }
 
-/* Card / Badge diagonal shimmer sweep every 4s */
+/* Card / Badge diagonal Foil Shimmer sweep (slow & dignified) */
 .ark-card-shimmer {
   position: relative;
   overflow: hidden;
@@ -292,11 +292,11 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 255, 255, 0.52) 50%,
+    rgba(255, 255, 255, 0.45) 50%,
     transparent 100%
   );
   pointer-events: none;
-  animation: ark-card-shimmer 4s ease-in-out infinite;
+  animation: ark-card-shimmer 5.2s ease-in-out infinite;
   will-change: transform, opacity;
 }
 

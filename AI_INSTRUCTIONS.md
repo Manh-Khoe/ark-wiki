@@ -667,13 +667,13 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ---
 
-## ✨ 24. HỆ THỐNG HIỆU ỨNG AVATAR QUỸ ĐẠO & THẺ VINH DANH ĐỘNG (PHASE 4.14–4.15)
-1. **Keyframes & Animation Utilities (`app/globals.css`)**:
-   - Bổ sung `@keyframes`: `ark-spin-slow`, `ark-spin-reverse`, `ark-orbit`, `ark-orbit-reverse`, `ark-aura-pulse`, `ark-sparkle`, `ark-crown-float`, `ark-border-flow`, `ark-stardust-float`, `ark-card-shimmer`, `ark-text-shine`, cùng các class `.ark-border-flow`, `.ark-border-flow-silver`, `.ark-border-flow-bronze`, `.ark-stardust`, `.ark-crown-float`, `.ark-supporter-badge` (tối ưu GPU, tương phản cao trên cả Light Mode/Dark Mode, tôn trọng `prefers-reduced-motion`).
-2. **Component `components/DecoratedAvatar.tsx` (2 Lớp Rank & Donate Độc Lập)**:
-   - **Lớp Khung Quỹ Đạo (`totalDonated`)**: `>= 500.000đ` (2 vòng SVG tinh vân tím–cyan–vàng xoay ngược chiều + 4 tinh thể pha lê + sao băng), `> 0` (vòng Nhật Luân vàng kim có viền tối tương phản + 2 hạt tinh tú bay xoay quanh quỹ đạo). Khi thành viên nằm trong Top 1–3 (`rank === 1 | 2 | 3`), ẩn huy hiệu vương miện góc dưới phải của Mạnh Thường Quân để tránh trùng vương miện; huy hiệu góc dưới phải chỉ hiển thị khi `!rank || rank > 3`.
-   - **Lớp Vương Miện 3 Đỉnh & Nguyệt Quế Đối Xứng (`rank`)**: Nguyệt quế vẽ bằng đường cong Bézier giọt nước trên `viewBox="0 0 120 120"` (nhân bản đối xứng `translate(120, 0) scale(-1, 1)`, tuyệt đối không dùng `<polygon>`/`<polyline>`) cho Top #1 (Hoàng Kim + ruby), #2 (Bạch Kim–Xanh Băng + sapphire) và #3 (Đồng Hổ Phách); vương miện 3 chóp bo tròn đáy cong ôm khít mép trên (`top: -10px` với `lg`/`xl`, `-6px` với `sm`/`md`).
-   - Chia sẻ chung `SupporterBadgePill` và `CardStardust` cho `/leaderboard`, `/donate`, `/profile` và `/profile/[id]`.
-3. **Đồng Bộ Thẻ Vinh Danh Top & Donate**:
-   - `app/leaderboard/page.tsx`: Thẻ Top #1 sử dụng viền chạy vòng `ark-border-flow`, bụi sao bay `CardStardust` và tia quét sáng `ark-card-shimmer`; Top #2 & #3 dùng viền ánh bạc (`ark-border-flow-silver`) / đồng (`ark-border-flow-bronze`) + tia quét sáng; huy hiệu Mạnh Thường Quân độ tương phản cao.
-   - `app/donate/page.tsx`: Thẻ Bảng Vàng Tri Ân sử dụng `ark-border-flow`, `CardStardust`, `DecoratedAvatar` và tên chuyển sắc vàng hổ phách.
+## ✨ 24. HỆ THỐNG HIỆU ỨNG AVATAR NGUYỆT QUẾ KHỔNG LỒ & BỤC VINH DANH DESKTOP (PHASE 4.14–4.16)
+1. **Keyframes & Foil Shimmer (`app/globals.css`)**:
+   - Cung cấp hiệu ứng `ark-border-flow` / `ark-border-flow-silver` / `ark-border-flow-bronze`, `ark-crown-float`, `ark-card-shimmer` (Foil Shimmer lướt chậm), `ark-text-shine` và `.ark-supporter-badge` (tối ưu GPU, tương phản cao trên cả Light Mode/Dark Mode, tôn trọng `prefers-reduced-motion`).
+2. **Component `components/DecoratedAvatar.tsx` (Nguyệt Quế Khổng Lồ 145% & Viền Kim Loại Đa Tầng)**:
+   - **Loại bỏ chấm tròn quay quỹ đạo**: Chuyển hẳn sang thiết kế uy nghiêm, sắc nét với **viền hào quang ánh kim đa tầng khắc vạch** (`LuxuryDonorBezelSvg`) cho *Mạnh Thường Quân* (`> 0`) và *Đại Mạnh Thường Quân* (`>= 500.000đ`). Khi thuộc Top 1–3, ẩn huy hiệu vương miện góc dưới phải để tránh trùng vương miện.
+   - **Vòng Nguyệt Quế Khổng Lồ 2 Lớp (`145%` khung avatar, ôm trọn 85% chu vi)**: Vẽ đối xứng tuyệt đối bằng đường cong Bézier (`viewBox="0 0 120 120"`, `translate(120, 0) scale(-1, 1)`) gồm lớp lá nền tạo khối và lớp lá chính ánh kim Hoàng Kim / Bạch Kim / Đồng, nối liền vào **Vương Miện 3 Đỉnh** (`TopRankCrownSvg`) thành khung huy hiệu thống nhất.
+   - Chia sẻ `SupporterBadgePill` đồng bộ trên `/leaderboard`, `/donate`, `/profile` và `/profile/[id]`.
+3. **Bục Vinh Danh Dọc Desktop & Bảng Vàng Tri Ân**:
+   - `app/leaderboard/page.tsx`: Hiển thị **Bục Vinh Danh 3 Cột Dọc** trên Desktop (`#2` bên trái `lg`/`80px`, `#1` chính giữa cao nổi bật `xl`/`96px`, `#3` bên phải `lg`/`80px`) cùng thẻ Foil Shimmer và viền gradient tinh tế, loại bỏ hạt bụi bay rườm rà.
+   - `app/donate/page.tsx`: Bảng Vàng Tri Ân dùng viền ánh kim sang trọng mới của Mạnh Thường Quân, avatar lớn và huy hiệu vàng kim nổi bật.

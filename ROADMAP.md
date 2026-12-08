@@ -129,8 +129,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Thêm công thức quy đổi `1.000đ donate = +50 điểm` (`calculateContributorPoints`), huy hiệu `Mạnh Thường Quân` / `Đại Mạnh Thường Quân` (`getSupporterBadge`) và viền avatar ánh vàng `ring-2 ring-amber-400`.
   - Liên kết `user_id` khi gửi donate, nâng cấp Bảng Vàng Tri Ân (`/donate`) hiển thị avatar + huy hiệu + điểm thưởng quy đổi, và thêm dropdown gắn `user_id` cho Admin tại `AdminModerationTab.tsx`.
   - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`supabase_migration.sql` Mục 15).
-- [x] **Giai đoạn 4.14–4.15 (Hiệu Ứng Avatar Quỹ Đạo & Thẻ Vinh Danh Động):**
-  - Bổ sung `ark-orbit`, `ark-orbit-reverse`, `ark-border-flow`, `ark-stardust-float`, `ark-crown-float` và nâng cấp `.ark-text-shine` đậm nét trên Light Mode (`app/globals.css`).
-  - Thiết kế lại `components/DecoratedAvatar.tsx` với vòng nguyệt quế đối xứng Bézier (`viewBox="0 0 120 120"`, `translate(120, 0) scale(-1, 1)`), vương miện 3 đỉnh ôm khít mép trên, và tách bạch hiển thị vương miện Rank Top 1–3 với huy hiệu góc Mạnh Thường Quân.
-  - Áp dụng viền sáng chạy vòng, bụi sao lơ lửng và tia quét sáng cho thẻ Top 1–3 (`/leaderboard`) và Bảng Vàng Tri Ân (`/donate`).
+- [x] **Giai đoạn 4.14–4.16 (Nguyệt Quế Khổng Lồ 145%, Viền Kim Loại Đa Tầng & Bục Vinh Danh Desktop):**
+  - Loại bỏ các chấm tròn quay quỹ đạo; thay khung Mạnh Thường Quân / Đại Mạnh Thường Quân bằng viền hào quang ánh kim đa tầng khắc vạch tinh tế (`LuxuryDonorBezelSvg`) và giữ Foil Shimmer lướt chậm (`app/globals.css`).
+  - Nâng cấp vòng nguyệt quế Top 1–3 lên `145%` ôm trọn `85%` chu vi với 2 lớp lá đắp nổi tạo bóng khối, nối liền mượt mà vào vương miện 3 đỉnh (`components/DecoratedAvatar.tsx`).
+  - Đưa bố cục **Bục Vinh Danh 3 Cột Dọc** (`#2` – `#1` `xl`/`96px` – `#3` `lg`/`80px`) lên Desktop (`/leaderboard`) và đồng bộ Bảng Vàng Tri Ân (`/donate`).
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

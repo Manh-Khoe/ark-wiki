@@ -32,10 +32,7 @@ import {
   matchesVietnameseSearch,
 } from "@/utils/supabase";
 import { useLanguage } from "@/contexts/LanguageContext";
-import DecoratedAvatar, {
-  CardStardust,
-  SupporterBadgePill,
-} from "@/components/DecoratedAvatar";
+import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
 
 export default function LeaderboardPage() {
   const { language, t } = useLanguage();
@@ -483,8 +480,8 @@ export default function LeaderboardPage() {
                       href={`/profile/${top3[1].id}`}
                       className="ark-border-flow-silver flex-1 max-w-[115px] rounded-xl p-[1.5px] transition active:scale-[0.98]"
                     >
-                      <div className="ark-card-shimmer relative z-10 h-full rounded-[10.5px] bg-gradient-to-b from-cyan-50/75 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/20 p-2.5 pt-4 flex flex-col items-center text-center">
-                        <div className="relative mb-1.5">
+                      <div className="ark-card-shimmer relative z-10 h-full rounded-[10.5px] bg-gradient-to-b from-cyan-50/75 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/20 p-2.5 pt-5 flex flex-col items-center text-center">
+                        <div className="relative mb-2.5">
                           <DecoratedAvatar
                             src={getUserAvatar(top3[1])}
                             alt={getPublicDisplayName(top3[1])}
@@ -493,7 +490,7 @@ export default function LeaderboardPage() {
                             totalDonated={top3[1].total_donated || 0}
                             points={top3[1].total_points}
                           />
-                          <span className="absolute -bottom-1 -right-1 z-30 flex h-4 w-4 items-center justify-center rounded-full bg-slate-500 text-[10px] font-black text-white shadow-xs">
+                          <span className="absolute -bottom-1.5 -right-1.5 z-30 flex h-4 w-4 items-center justify-center rounded-full bg-slate-500 text-[10px] font-black text-white shadow-xs">
                             2
                           </span>
                         </div>
@@ -545,15 +542,14 @@ export default function LeaderboardPage() {
                     </Link>
                   )}
 
-                  {/* Rank 1 (Ở giữa - Nhô cao hơn với viền sáng chạy vòng quanh + bụi sao) */}
+                  {/* Rank 1 (Ở giữa - Nhô cao hơn với viền sáng chạy vòng quanh + Foil Shimmer) */}
                   {top3[0] && (
                     <Link
                       href={`/profile/${top3[0].id}`}
-                      className="ark-border-flow flex-1 max-w-[130px] -translate-y-2 rounded-xl p-[2px] shadow-sm transition active:scale-[0.98]"
+                      className="ark-border-flow flex-1 max-w-[132px] -translate-y-2 rounded-xl p-[2px] shadow-sm transition active:scale-[0.98]"
                     >
-                      <div className="ark-card-shimmer relative z-10 h-full rounded-[10px] bg-gradient-to-b from-amber-50 via-white to-orange-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-2.5 pt-4.5 flex flex-col items-center text-center">
-                        <CardStardust variant="gold" />
-                        <div className="relative z-10 mb-1.5 mt-1">
+                      <div className="ark-card-shimmer relative z-10 h-full rounded-[10px] bg-gradient-to-b from-amber-50 via-white to-orange-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-2.5 pt-6 flex flex-col items-center text-center">
+                        <div className="relative z-10 mb-3 mt-1">
                           <DecoratedAvatar
                             src={getUserAvatar(top3[0])}
                             alt={getPublicDisplayName(top3[0])}
@@ -562,7 +558,7 @@ export default function LeaderboardPage() {
                             totalDonated={top3[0].total_donated || 0}
                             points={top3[0].total_points}
                           />
-                          <span className="absolute -bottom-1 -right-1 z-30 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[11px] font-black text-white shadow-xs">
+                          <span className="absolute -bottom-1.5 -right-1.5 z-30 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[11px] font-black text-white shadow-xs">
                             1
                           </span>
                         </div>
@@ -618,8 +614,8 @@ export default function LeaderboardPage() {
                       href={`/profile/${top3[2].id}`}
                       className="ark-border-flow-bronze flex-1 max-w-[115px] rounded-xl p-[1.5px] transition active:scale-[0.98]"
                     >
-                      <div className="ark-card-shimmer relative z-10 h-full rounded-[10.5px] bg-gradient-to-b from-amber-50/60 via-white to-orange-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20 p-2.5 pt-4 flex flex-col items-center text-center">
-                        <div className="relative mb-1.5">
+                      <div className="ark-card-shimmer relative z-10 h-full rounded-[10.5px] bg-gradient-to-b from-amber-50/60 via-white to-orange-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20 p-2.5 pt-5 flex flex-col items-center text-center">
+                        <div className="relative mb-2.5">
                           <DecoratedAvatar
                             src={getUserAvatar(top3[2])}
                             alt={getPublicDisplayName(top3[2])}
@@ -628,7 +624,7 @@ export default function LeaderboardPage() {
                             totalDonated={top3[2].total_donated || 0}
                             points={top3[2].total_points}
                           />
-                          <span className="absolute -bottom-1 -right-1 z-30 flex h-4 w-4 items-center justify-center rounded-full bg-amber-700 text-[10px] font-black text-white shadow-xs">
+                          <span className="absolute -bottom-1.5 -right-1.5 z-30 flex h-4 w-4 items-center justify-center rounded-full bg-amber-700 text-[10px] font-black text-white shadow-xs">
                             3
                           </span>
                         </div>
@@ -681,138 +677,144 @@ export default function LeaderboardPage() {
                   )}
                 </div>
 
-                {/* 2. Desktop Top 3 Cards (md:grid-cols-3) */}
-                <div className="hidden md:grid md:grid-cols-3 gap-4">
-                  {top3.map((item, index) => {
-                    const rank = index + 1;
-                    const isFirst = rank === 1;
-                    const rankBadge =
-                      rank === 1
-                        ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
-                        : rank === 2
-                        ? "bg-slate-400/15 text-slate-600 dark:text-slate-300 border-slate-400/30"
-                        : "bg-amber-700/15 text-amber-700 dark:text-amber-500 border-amber-700/30";
+                {/* 2. Desktop Vertical Podium View (md:grid-cols-3, thứ tự cột #2 - #1 - #3) */}
+                <div className="hidden md:grid md:grid-cols-3 gap-5 items-end pt-6 pb-2 max-w-5xl mx-auto">
+                  {[
+                    top3[1] ? { item: top3[1], rank: 2 as const } : null,
+                    top3[0] ? { item: top3[0], rank: 1 as const } : null,
+                    top3[2] ? { item: top3[2], rank: 3 as const } : null,
+                  ]
+                    .filter((entry): entry is { item: ContributorLeaderboardItem; rank: 1 | 2 | 3 } => Boolean(entry))
+                    .map(({ item, rank }) => {
+                      const isFirst = rank === 1;
+                      const isSecond = rank === 2;
+                      const rankMedal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : "🥉";
+                      const rankBadge = isFirst
+                        ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40"
+                        : isSecond
+                        ? "bg-cyan-500/10 text-slate-700 dark:text-sky-300 border-sky-400/40"
+                        : "bg-amber-700/15 text-amber-800 dark:text-amber-400 border-amber-700/35";
 
-                    const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
-                    const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
-                    const supporterBadge = getSupporterBadge(item.total_donated || 0);
-                    const borderFlowClass =
-                      rank === 1
-                        ? "ark-border-flow p-[2px]"
-                        : rank === 2
-                        ? "ark-border-flow-silver p-[1.5px]"
-                        : "ark-border-flow-bronze p-[1.5px]";
-                    const innerBgClass =
-                      rank === 1
-                        ? "rounded-[10px] bg-gradient-to-b from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/25"
-                        : rank === 2
-                        ? "rounded-[10.5px] bg-gradient-to-b from-cyan-50/70 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/20"
-                        : "rounded-[10.5px] bg-gradient-to-b from-amber-50/55 via-white to-orange-50/35 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20";
+                      const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
+                      const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+                      const supporterBadge = getSupporterBadge(item.total_donated || 0);
+                      const borderFlowClass = isFirst
+                        ? "ark-border-flow p-[2px] shadow-md"
+                        : isSecond
+                        ? "ark-border-flow-silver p-[1.5px] shadow-sm"
+                        : "ark-border-flow-bronze p-[1.5px] shadow-sm";
+                      const innerBgClass = isFirst
+                        ? "rounded-[14px] min-h-[405px] p-6 pt-7 bg-gradient-to-b from-amber-50/90 via-white to-orange-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30"
+                        : isSecond
+                        ? "rounded-[14.5px] min-h-[350px] p-5 pt-6 bg-gradient-to-b from-cyan-50/75 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/20"
+                        : "rounded-[14.5px] min-h-[325px] p-5 pt-6 bg-gradient-to-b from-amber-50/60 via-white to-orange-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20";
 
-                    return (
-                      <div
-                        key={item.id}
-                        className={`${borderFlowClass} rounded-xl shadow-xs`}
-                      >
-                        <div
-                          className={`ark-card-shimmer relative z-10 h-full p-4 flex flex-col justify-between ${innerBgClass}`}
-                        >
-                          {isFirst && <CardStardust variant="gold" />}
-
-                          <div className="relative z-10">
-                            {/* Top Rank Badge + Custom Title */}
-                            <div className="flex items-center justify-between gap-2 mb-3.5 flex-wrap">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${rankBadge}`}
-                              >
-                                <Medal className="h-3.5 w-3.5" />
-                                {isVi ? `Hạng #${rank}` : `Rank #${rank}`}
-                              </span>
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {supporterBadge && (
-                                  <SupporterBadgePill
-                                    tier={supporterBadge.tier}
-                                    label={supporterBadge.label}
-                                  />
-                                )}
+                      return (
+                        <div key={item.id} className={`${borderFlowClass} rounded-2xl`}>
+                          <div
+                            className={`ark-card-shimmer relative z-10 h-full flex flex-col justify-between items-center text-center ${innerBgClass}`}
+                          >
+                            {/* Top Badges Header */}
+                            <div className="relative z-10 w-full flex flex-col items-center gap-2">
+                              <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                                <span
+                                  className={`inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-black border ${rankBadge}`}
+                                >
+                                  <span>{rankMedal}</span>
+                                  <span>{isVi ? `Hạng #${rank}` : `Rank #${rank}`}</span>
+                                </span>
                                 <span
                                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}
                                 >
                                   {rankTitle}
                                 </span>
                               </div>
+                              {supporterBadge && (
+                                <SupporterBadgePill
+                                  tier={supporterBadge.tier}
+                                  label={supporterBadge.label}
+                                />
+                              )}
                             </div>
 
-                            {/* User Profile */}
+                            {/* Center Hero Avatar + Nameplate */}
                             <Link
                               href={`/profile/${item.id}`}
-                              className="flex items-center gap-3.5 pt-1 mb-4 group hover:opacity-85 transition"
+                              className="relative z-10 w-full flex flex-col items-center group hover:opacity-90 transition my-4"
                             >
-                              <DecoratedAvatar
-                                src={getUserAvatar(item)}
-                                alt={getPublicDisplayName(item)}
-                                size="lg"
-                                rank={rank}
-                                totalDonated={item.total_donated || 0}
-                                points={item.total_points}
-                              />
+                              <div className={isFirst ? "my-4" : "my-3"}>
+                                <DecoratedAvatar
+                                  src={getUserAvatar(item)}
+                                  alt={getPublicDisplayName(item)}
+                                  size={isFirst ? "xl" : "lg"}
+                                  rank={rank}
+                                  totalDonated={item.total_donated || 0}
+                                  points={item.total_points}
+                                />
+                              </div>
 
-                              <div className="min-w-0 flex-1">
-                                <h3
-                                  className={`text-sm font-bold truncate transition-colors ${
-                                    supporterBadge?.tier === "diamond"
-                                      ? "ark-text-shine-diamond font-black"
-                                      : isFirst || supporterBadge
-                                      ? "ark-text-shine font-black"
-                                      : "text-slate-900 dark:text-white group-hover:text-cyan-500"
+                              <h3
+                                className={`mt-2 w-full truncate transition-colors ${
+                                  isFirst ? "text-base font-black" : "text-sm font-extrabold"
+                                } ${
+                                  supporterBadge?.tier === "diamond"
+                                    ? "ark-text-shine-diamond font-black"
+                                    : isFirst || supporterBadge
+                                    ? "ark-text-shine font-black"
+                                    : "text-slate-900 dark:text-white group-hover:text-cyan-500"
+                                }`}
+                              >
+                                {getPublicDisplayName(item)}
+                              </h3>
+
+                              {item.guild_name ? (
+                                <span className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                  [{item.guild_name}]
+                                </span>
+                              ) : (
+                                <p className="text-[11px] text-slate-400 mt-1 truncate">
+                                  {isVi ? "Chiến lược gia" : "Tactician"}
+                                </p>
+                              )}
+                            </Link>
+
+                            {/* Podium Pedestal Stats Grid */}
+                            <div className="relative z-10 w-full grid grid-cols-3 gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800 text-center text-xs">
+                              <div className="p-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/60">
+                                <span className="text-slate-400 block text-[10px]">
+                                  {isVi ? "Giải pháp" : "Solutions"}
+                                </span>
+                                <span className="font-bold text-cyan-600 dark:text-cyan-400 text-sm">
+                                  {item.total_counters}
+                                </span>
+                              </div>
+                              <div className="p-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/60">
+                                <span className="text-slate-400 block text-[10px]">
+                                  {isVi ? "Lượt thích" : "Votes"}
+                                </span>
+                                <span className="font-bold text-amber-500 text-sm">
+                                  {item.total_upvotes} 👍
+                                </span>
+                              </div>
+                              <div className="p-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/60">
+                                <span className="text-slate-400 block text-[10px]">
+                                  {isVi ? "Tổng điểm" : "Points"}
+                                </span>
+                                <span
+                                  className={`font-black text-sm ${
+                                    isFirst
+                                      ? "text-amber-600 dark:text-amber-400"
+                                      : "text-slate-900 dark:text-white"
                                   }`}
                                 >
-                                  {getPublicDisplayName(item)}
-                                </h3>
-                                {item.guild_name ? (
-                                  <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                    [{item.guild_name}]
-                                  </span>
-                                ) : (
-                                  <p className="text-[11px] text-slate-400 truncate">
-                                    {isVi ? "Chiến lược gia" : "Tactician"}
-                                  </p>
-                                )}
+                                  {item.total_points}
+                                </span>
                               </div>
-                            </Link>
-                          </div>
-
-                          {/* Stats Grid */}
-                          <div className="relative z-10 grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
-                            <div className="p-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/60">
-                              <span className="text-slate-400 block text-[10px]">
-                                {isVi ? "Giải pháp" : "Solutions"}
-                              </span>
-                              <span className="font-bold text-cyan-600 dark:text-cyan-400 text-sm">
-                                {item.total_counters}
-                              </span>
-                            </div>
-                            <div className="p-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/60">
-                              <span className="text-slate-400 block text-[10px]">
-                                {isVi ? "Lượt thích" : "Votes"}
-                              </span>
-                              <span className="font-bold text-amber-500 text-sm">
-                                {item.total_upvotes} 👍
-                              </span>
-                            </div>
-                            <div className="p-2 rounded-xl bg-slate-50/90 dark:bg-slate-800/60">
-                              <span className="text-slate-400 block text-[10px]">
-                                {isVi ? "Tổng điểm" : "Points"}
-                              </span>
-                              <span className="font-black text-slate-900 dark:text-white text-sm">
-                                {item.total_points}
-                              </span>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
                 </div>
               </>
             )}
