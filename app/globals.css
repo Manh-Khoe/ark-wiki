@@ -13,3 +13,213 @@
 .dark {
   --background: #020617;
 }
+
+
+/* =========================================================================
+   ARK RE:CODE AVATAR DECORATIONS & SHIMMER ANIMATIONS (GPU-OPTIMIZED)
+   ========================================================================= */
+
+@keyframes ark-spin-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ark-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes ark-aura-pulse {
+  0%,
+  100% {
+    transform: scale(0.98);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes ark-sparkle {
+  0%,
+  100% {
+    transform: scale(0.7) translateY(0px) rotate(0deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.18) translateY(-2px) rotate(22deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ark-card-shimmer {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.75;
+  }
+  42% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ark-text-shine {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 220% 50%;
+  }
+}
+
+.ark-spin-slow {
+  animation: ark-spin-slow 7s linear infinite;
+  will-change: transform;
+}
+
+.ark-spin-reverse {
+  animation: ark-spin-reverse 9.5s linear infinite;
+  will-change: transform;
+}
+
+.ark-aura-pulse {
+  animation: ark-aura-pulse 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ark-sparkle {
+  animation: ark-sparkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ark-sparkle-d1 {
+  animation-delay: 0s;
+}
+
+.ark-sparkle-d2 {
+  animation-delay: 0.6s;
+}
+
+.ark-sparkle-d3 {
+  animation-delay: 1.2s;
+}
+
+.ark-sparkle-d4 {
+  animation-delay: 1.8s;
+}
+
+.ark-card-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ark-card-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.48) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+  animation: ark-card-shimmer 4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.dark .ark-card-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.16) 50%,
+    transparent 100%
+  );
+}
+
+.ark-text-shine {
+  background-image: linear-gradient(
+    90deg,
+    #b45309 0%,
+    #f59e0b 25%,
+    #fef08a 50%,
+    #f59e0b 75%,
+    #b45309 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ark-text-shine 3.6s linear infinite;
+}
+
+.dark .ark-text-shine {
+  background-image: linear-gradient(
+    90deg,
+    #fbbf24 0%,
+    #fef08a 30%,
+    #ffffff 50%,
+    #fde047 70%,
+    #f59e0b 100%
+  );
+}
+
+.ark-text-shine-diamond {
+  background-image: linear-gradient(
+    90deg,
+    #0284c7 0%,
+    #6366f1 28%,
+    #ec4899 50%,
+    #06b6d4 74%,
+    #0284c7 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ark-text-shine 3.2s linear infinite;
+}
+
+.dark .ark-text-shine-diamond {
+  background-image: linear-gradient(
+    90deg,
+    #38bdf8 0%,
+    #a5b4fc 30%,
+    #ffffff 50%,
+    #f472b6 72%,
+    #22d3ee 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ark-spin-slow,
+  .ark-spin-reverse,
+  .ark-aura-pulse,
+  .ark-sparkle,
+  .ark-text-shine,
+  .ark-text-shine-diamond {
+    animation: none !important;
+  }
+
+  .ark-card-shimmer::after {
+    animation: none !important;
+    display: none;
+  }
+}

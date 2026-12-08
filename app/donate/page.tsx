@@ -22,7 +22,7 @@ import {
   Check,
 } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
-import UserAvatar from "@/components/ui/UserAvatar";
+import DecoratedAvatar from "@/components/DecoratedAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   supabase,
@@ -54,6 +54,18 @@ export default function DonatePage() {
   // Danh sách Top 3 và Lời nhắn gần đây
   const [topDonators, setTopDonators] = useState<TopDonatorRecord[]>([]);
   const [recentDonations, setRecentDonations] = useState<DonationRecord[]>([]);
+  const [donorProfiles, setDonorProfiles] = useState<
+    Record<
+      string,
+      {
+        id: string;
+        ingame_name?: string | null;
+        display_name?: string | null;
+        avatar_url?: string | null;
+        custom_avatar_url?: string | null;
+      }
+    >
+  >({});
   const [isLoadingData, setIsLoadingData] = useState(true);
 
   // Form State
@@ -122,6 +134,12 @@ export default function DonatePage() {
           fallbackProf?.forEach((p: any) => profileMap.set(p.id, p));
         }
       }
+
+      const profilesObj: Record<string, any> = {};
+      profileMap.forEach((val, key) => {
+        profilesObj[key] = val;
+      });
+      setDonorProfiles(profilesObj);
 
       if (verifiedRows.length > 0) {
         const aggMap = new Map<string, TopDonatorRecord>();
@@ -601,37 +619,44 @@ export default function DonatePage() {
                     return (
                       <div
                         key={`${item.user_id || item.donor_name}-${idx}`}
-                        className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${badge.cardClass}`}
+                        className={`ark-card-shimmer rounded-xl border p-3.5 pt-4 flex items-center justify-between gap-3 ${badge.cardClass}`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0">
                           <span className="text-lg shrink-0">{badge.medal}</span>
-                          <UserAvatar
+                          <DecoratedAvatar
                             src={getUserAvatar(item)}
-                            name={item.donor_name}
-                            sizeClass="w-9 h-9"
-                            className={
-                              supporterBadge?.tier === "diamond"
-                                ? "ring-2 ring-cyan-400"
-                                : "ring-2 ring-amber-400"
-                            }
+                            alt={item.donor_name}
+                            size="lg"
+                            rank={rank}
+                            totalDonated={item.total_amount}
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {item.user_id ? (
                                 <Link
                                   href={`/profile/${item.user_id}`}
-                                  className="text-xs font-bold text-slate-900 dark:text-white hover:text-cyan-500 transition-colors truncate"
+                                  className={`text-xs font-black hover:opacity-80 transition-opacity truncate ${
+                                    supporterBadge?.tier === "diamond"
+                                      ? "ark-text-shine-diamond"
+                                      : "ark-text-shine"
+                                  }`}
                                 >
                                   {item.donor_name}
                                 </Link>
                               ) : (
-                                <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                <h4
+                                  className={`text-xs font-black truncate ${
+                                    supporterBadge?.tier === "diamond"
+                                      ? "ark-text-shine-diamond"
+                                      : "ark-text-shine"
+                                  }`}
+                                >
                                   {item.donor_name}
                                 </h4>
                               )}
                               {supporterBadge && (
                                 <span
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                  className={`ark-card-shimmer px-1.5 py-0.5 rounded text-[9px] font-bold border ${
                                     supporterBadge.tier === "diamond"
                                       ? "bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 text-cyan-600 dark:text-cyan-300 border-cyan-500/40"
                                       : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/35"
@@ -688,32 +713,54 @@ export default function DonatePage() {
                 </div>
               ) : (
                 <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
-                  {recentDonations.map((d) => (
-                    <div
-                      key={d.id}
-                      className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-slate-900 dark:text-white truncate">
-                          {d.donor_name}
-                        </span>
-                        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-[11px] shrink-0">
-                          +{formatVND(d.amount)}
-                        </span>
+                  {recentDonations.map((d) => {
+                    const linkedProfile = d.user_id ? donorProfiles[d.user_id] : undefined;
+                    return (
+                      <div
+                        key={d.id}
+                        className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            {d.user_id && (
+                              <DecoratedAvatar
+                                src={getUserAvatar(linkedProfile)}
+                                alt={d.donor_name}
+                                size="sm"
+                                totalDonated={d.amount}
+                              />
+                            )}
+                            {d.user_id ? (
+                              <Link
+                                href={`/profile/${d.user_id}`}
+                                className="font-bold text-slate-900 dark:text-white hover:text-cyan-500 transition-colors truncate"
+                              >
+                                {d.donor_name}
+                              </Link>
+                            ) : (
+                              <span className="font-bold text-slate-900 dark:text-white truncate">
+                                {d.donor_name}
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 text-[11px] shrink-0">
+                            +{formatVND(d.amount)}
+                          </span>
+                        </div>
+                        {d.message && (
+                          <p className="text-[11.5px] italic text-slate-600 dark:text-slate-300 leading-relaxed">
+                            &quot;{d.message}&quot;
+                          </p>
+                        )}
+                        <div className="flex items-center gap-1 text-[9.5px] text-slate-400 pt-0.5">
+                          <Clock className="h-3 w-3" />
+                          <span>
+                            {new Date(d.created_at).toLocaleDateString(isVi ? "vi-VN" : "en-US")}
+                          </span>
+                        </div>
                       </div>
-                      {d.message && (
-                        <p className="text-[11.5px] italic text-slate-600 dark:text-slate-300 leading-relaxed">
-                          &quot;{d.message}&quot;
-                        </p>
-                      )}
-                      <div className="flex items-center gap-1 text-[9.5px] text-slate-400 pt-0.5">
-                        <Clock className="h-3 w-3" />
-                        <span>
-                          {new Date(d.created_at).toLocaleDateString(isVi ? "vi-VN" : "en-US")}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>

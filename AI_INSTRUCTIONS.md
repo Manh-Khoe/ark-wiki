@@ -663,3 +663,15 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - `/leaderboard`, `/profile`, `/profile/[id]` truy vấn và cộng điểm donate đã xác minh (`is_verified = true`), hiển thị huy hiệu vinh danh và viền avatar ánh vàng (`ring-2 ring-amber-400`) cho thành viên có `total_donated > 0`.
    - `GuideModal.tsx` Tab `3. Điểm & Rank` bổ sung dòng quy đổi `+50 điểm` / `1.000đ` ủng hộ.
    - `supabase_migration.sql` (Mục 15): Định nghĩa lại view `contributor_leaderboard` join `public.donations` (`is_verified = true AND user_id IS NOT NULL`) và bổ sung RLS Admin cập nhật `donations`.
+
+
+---
+
+## ✨ 24. HỆ THỐNG HIỆU ỨNG AVATAR & THẺ VINH DANH ĐỘNG (PHASE 4.14)
+1. **Keyframes & Animation Utilities (`app/globals.css`)**:
+   - Bổ sung `@keyframes`: `ark-spin-slow`, `ark-spin-reverse`, `ark-aura-pulse`, `ark-sparkle`, `ark-card-shimmer`, `ark-text-shine`, cùng các class `.ark-spin-slow`, `.ark-spin-reverse`, `.ark-aura-pulse`, `.ark-sparkle`, `.ark-card-shimmer`, `.ark-text-shine`, `.ark-text-shine-diamond` (hỗ trợ cả Light/Dark Mode, tối ưu GPU `transform`/`opacity` và tôn trọng `prefers-reduced-motion`).
+2. **Component `components/DecoratedAvatar.tsx`**:
+   - Nhận `src`, `alt`, `size` (`sm | md | lg | xl`), `rank`, `totalDonated`, `points`; giữ lớp ngoài không `overflow-hidden` để họa tiết SVG (vương miện, hạt sao, vòng năng lượng) vươn ra tự nhiên, chỉ ảnh `<img>` bên trong dùng `rounded-full overflow-hidden`.
+   - Tự động phân cấp khung hào quang: **Đại Mạnh Thường Quân** (`>= 500.000đ`), **Mạnh Thường Quân** (`> 0`), **Top #1–#3**, và **Cảnh giới cao** (`points >= 3.000`).
+3. **Đồng Bộ Trang Vinh Danh**:
+   - `app/leaderboard/page.tsx`, `app/donate/page.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx` sử dụng `DecoratedAvatar`, hiệu ứng quét sáng thẻ/huy hiệu `ark-card-shimmer` và chữ ánh kim `ark-text-shine` / `ark-text-shine-diamond`.

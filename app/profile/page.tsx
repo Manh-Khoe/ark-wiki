@@ -29,6 +29,7 @@ import CharacterCard from "@/components/matchup/CharacterCard";
 import { ConfirmModal } from "@/components/admin/AdminModals";
 import BackButton from "@/components/ui/BackButton";
 import PlayerIdBadge from "@/components/ui/PlayerIdBadge";
+import DecoratedAvatar from "@/components/DecoratedAvatar";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
@@ -640,29 +641,33 @@ export default function ProfilePage() {
             {/* User Profile Overview Card */}
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5">
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto">
-                  <UserAvatar
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full sm:w-auto pt-1">
+                  <DecoratedAvatar
                     src={userAvatar}
-                    name={userName}
-                    sizeClass="w-16 h-16"
-                    textClass="text-xl font-black"
-                    className={
-                      supporterBadge
-                        ? "ring-2 ring-amber-400 shadow-sm"
-                        : "ring-2 ring-cyan-500/40 shadow-sm"
-                    }
+                    alt={userName}
+                    size="xl"
+                    totalDonated={totalDonated}
+                    points={totalPoints}
                   />
 
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      <h2
+                        className={`text-base sm:text-lg font-black ${
+                          supporterBadge?.tier === "diamond"
+                            ? "ark-text-shine-diamond"
+                            : supporterBadge
+                            ? "ark-text-shine"
+                            : "text-slate-900 dark:text-white"
+                        }`}
+                      >
                         {userName}
                       </h2>
                       <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}>
                         {rankTitle}
                       </span>
                       {supporterBadge && (
-                        <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
+                        <span className="ark-card-shimmer px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
                           {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
                           {supporterBadge.label}
                         </span>

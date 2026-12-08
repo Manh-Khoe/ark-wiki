@@ -129,4 +129,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Thêm công thức quy đổi `1.000đ donate = +50 điểm` (`calculateContributorPoints`), huy hiệu `Mạnh Thường Quân` / `Đại Mạnh Thường Quân` (`getSupporterBadge`) và viền avatar ánh vàng `ring-2 ring-amber-400`.
   - Liên kết `user_id` khi gửi donate, nâng cấp Bảng Vàng Tri Ân (`/donate`) hiển thị avatar + huy hiệu + điểm thưởng quy đổi, và thêm dropdown gắn `user_id` cho Admin tại `AdminModerationTab.tsx`.
   - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`supabase_migration.sql` Mục 15).
+- [x] **Giai đoạn 4.14 (Hiệu Ứng Avatar & Thẻ Vinh Danh Động):**
+  - Bổ sung CSS keyframes/utilities tối ưu GPU (`app/globals.css`) hỗ trợ Light/Dark Mode và `prefers-reduced-motion`.
+  - Tạo `components/DecoratedAvatar.tsx` phân cấp tự động cho Đại Mạnh Thường Quân, Mạnh Thường Quân, Top #1–#3 và Cảnh giới cao (`>= 3.000đ`).
+  - Áp dụng `DecoratedAvatar`, thẻ quét sáng `ark-card-shimmer` và chữ chuyển sắc `ark-text-shine` trên `/leaderboard`, `/donate`, `/profile` và `/profile/[id]`.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.
