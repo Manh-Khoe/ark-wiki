@@ -340,7 +340,7 @@ export default function AdminModerationTab({
         .from("profiles")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(500);
 
       if (!error && data) {
         setUsersList(data);
@@ -377,8 +377,25 @@ export default function AdminModerationTab({
     if (modSubTab === "counters") fetchModerationCounters();
     if (modSubTab === "empty_matchups") fetchEmptyMatchups();
     if (modSubTab === "users") fetchUsers();
-    if (modSubTab === "donations") fetchDonations();
+    if (modSubTab === "donations") {
+      fetchDonations();
+      if (usersList.length === 0) fetchUsers();
+    }
   }, [modSubTab]);
+
+  const userProfileMap = useMemo(() => {
+    const map = new Map<string, any>();
+    usersList.forEach((u) => {
+      if (u?.id) map.set(u.id, u);
+    });
+    return map;
+  }, [usersList]);
+
+  const sortedUsersForDropdown = useMemo(() => {
+    return [...usersList].sort((a, b) =>
+      getPublicDisplayName(a).localeCompare(getPublicDisplayName(b), "vi")
+    );
+  }, [usersList]);
 
   // Bộ lọc và sắp xếp counters
   const filteredAndSortedCounters = useMemo(() => {
@@ -719,6 +736,38 @@ export default function AdminModerationTab({
         await handleDeleteEmptyMatchup(item.id);
       },
     });
+  };
+
+  const handleUpdateDonationUser = async (
+    donationId: string,
+    newUserId: string
+  ) => {
+    if (!isSupabaseConfigured) return;
+    setProcessingDonationId(donationId);
+    const normalizedUserId = newUserId.trim() || null;
+    try {
+      const { error } = await supabase
+        .from("donations")
+        .update({ user_id: normalizedUserId })
+        .eq("id", donationId);
+
+      if (error) throw error;
+
+      setDonationsList((prev) =>
+        prev.map((d) =>
+          d.id === donationId ? { ...d, user_id: normalizedUserId } : d
+        )
+      );
+      showToast(
+        normalizedUserId
+          ? "Đã liên kết khoản ủng hộ với thành viên!"
+          : "Đã gỡ liên kết thành viên cho khoản ủng hộ."
+      );
+    } catch (err: any) {
+      showToast(err.message || "Lỗi cập nhật liên kết thành viên", "error");
+    } finally {
+      setProcessingDonationId(null);
+    }
   };
 
   // Duyệt hoặc xóa đơn đóng góp (Donations)
@@ -1616,7 +1665,7 @@ export default function AdminModerationTab({
                             key={donation.id}
                             className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5 flex flex-col justify-between gap-3"
                           >
-                            <div className="space-y-1.5">
+                            <div className="space-y-2">
                               <div className="flex items-start justify-between gap-2">
                                 <div>
                                   <div className="text-sm font-bold text-slate-900 dark:text-white">
@@ -1631,6 +1680,39 @@ export default function AdminModerationTab({
                                 <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 font-mono font-extrabold text-xs border border-amber-500/30">
                                   {Number(donation.amount || 0).toLocaleString("vi-VN")}đ
                                 </span>
+                              </div>
+                              <div className="flex flex-col gap-1.5 pt-1">
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  {donation.user_id ? (
+                                    <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">
+                                      Đã gắn:{" "}
+                                      {userProfileMap.get(donation.user_id)
+                                        ? getPublicDisplayName(userProfileMap.get(donation.user_id))
+                                        : `#${donation.user_id.slice(0, 6).toUpperCase()}`}
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300/60 dark:border-slate-700 text-[10px] font-semibold">
+                                      Chưa gắn tài khoản
+                                    </span>
+                                  )}
+                                </div>
+                                <select
+                                  disabled={isBusy}
+                                  value={donation.user_id || ""}
+                                  onChange={(e) =>
+                                    handleUpdateDonationUser(donation.id, e.target.value)
+                                  }
+                                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-slate-200 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
+                                >
+                                  <option value="">-- Chưa liên kết thành viên --</option>
+                                  {sortedUsersForDropdown.map((u) => (
+                                    <option key={u.id} value={u.id}>
+                                      {getPublicDisplayName(u)}
+                                      {u.display_name ? ` (${u.display_name})` : ""}
+                                      {u.guild_name ? ` [${u.guild_name}]` : ""}
+                                    </option>
+                                  ))}
+                                </select>
                               </div>
                               {donation.message && (
                                 <p className="text-xs text-slate-600 dark:text-slate-300 italic bg-white/60 dark:bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-200/70 dark:border-slate-800/70">
@@ -1685,12 +1767,14 @@ export default function AdminModerationTab({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {donationsList
                       .filter((d) => d.is_verified)
-                      .map((donation) => (
+                      .map((donation) => {
+                        const isBusy = processingDonationId === donation.id;
+                        return (
                         <div
                           key={donation.id}
                           className="p-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 flex flex-col justify-between gap-3"
                         >
-                          <div className="space-y-1.5">
+                          <div className="space-y-2">
                             <div className="flex items-start justify-between gap-2">
                               <div>
                                 <div className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
@@ -1709,6 +1793,39 @@ export default function AdminModerationTab({
                                 {Number(donation.amount || 0).toLocaleString("vi-VN")}đ
                               </span>
                             </div>
+                            <div className="flex flex-col gap-1.5 pt-1">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {donation.user_id ? (
+                                  <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30 text-[10px] font-bold">
+                                    Đã gắn:{" "}
+                                    {userProfileMap.get(donation.user_id)
+                                      ? getPublicDisplayName(userProfileMap.get(donation.user_id))
+                                      : `#${donation.user_id.slice(0, 6).toUpperCase()}`}
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-300/60 dark:border-slate-700 text-[10px] font-semibold">
+                                    Chưa gắn tài khoản
+                                  </span>
+                                )}
+                              </div>
+                              <select
+                                disabled={isBusy}
+                                value={donation.user_id || ""}
+                                onChange={(e) =>
+                                  handleUpdateDonationUser(donation.id, e.target.value)
+                                }
+                                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-slate-200 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
+                              >
+                                <option value="">-- Chưa liên kết thành viên --</option>
+                                {sortedUsersForDropdown.map((u) => (
+                                  <option key={u.id} value={u.id}>
+                                    {getPublicDisplayName(u)}
+                                    {u.display_name ? ` (${u.display_name})` : ""}
+                                    {u.guild_name ? ` [${u.guild_name}]` : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
                             {donation.message && (
                               <p className="text-xs text-slate-600 dark:text-slate-300 italic bg-white/60 dark:bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-200/70 dark:border-slate-800/70">
                                 &ldquo;{donation.message}&rdquo;
@@ -1719,15 +1836,17 @@ export default function AdminModerationTab({
                           <div className="flex items-center justify-end pt-2 border-t border-emerald-500/15">
                             <button
                               type="button"
+                              disabled={isBusy}
                               onClick={() => handleDeleteDonationPrompt(donation)}
-                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 flex items-center gap-1 transition-colors"
+                              className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 flex items-center gap-1 transition-colors disabled:opacity-50"
                             >
                               <Trash2 className="h-3 w-3" />
                               <span>Xóa đơn</span>
                             </button>
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 )}
               </div>

@@ -22,6 +22,7 @@ import {
   Check,
 } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
+import UserAvatar from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   supabase,
@@ -29,6 +30,8 @@ import {
   DonationRecord,
   TopDonatorRecord,
   getPublicDisplayName,
+  getUserAvatar,
+  getSupporterBadge,
   sanitizeTextInput,
 } from "@/utils/supabase";
 
@@ -77,27 +80,91 @@ export default function DonatePage() {
     try {
       setIsLoadingData(true);
 
-      // 1. Query Top 3 Donator từ SQL View `top_donators`
-      const { data: topData, error: topErr } = await supabase
-        .from("top_donators")
-        .select("*")
-        .order("total_amount", { ascending: false })
-        .limit(3);
-
-      if (!topErr && topData) {
-        setTopDonators(topData);
-      }
-
-      // 2. Query danh sách ủng hộ đã xác minh gần đây từ `donations`
-      const { data: recentData, error: recentErr } = await supabase
+      // 1. Query tất cả các khoản ủng hộ đã xác minh từ `donations` (kèm user_id)
+      const { data: verifiedData, error: recentErr } = await supabase
         .from("donations")
         .select("*")
         .eq("is_verified", true)
         .order("created_at", { ascending: false })
-        .limit(15);
+        .limit(200);
 
-      if (!recentErr && recentData) {
-        setRecentDonations(recentData);
+      const verifiedRows = (!recentErr && verifiedData ? verifiedData : []) as DonationRecord[];
+      setRecentDonations(verifiedRows.slice(0, 15));
+
+      // 2. Lấy avatar & thông tin hồ sơ cho các khoản ủng hộ đã gắn user_id
+      const donorUserIds = Array.from(
+        new Set(verifiedRows.map((d) => d.user_id).filter((id): id is string => Boolean(id)))
+      );
+      const profileMap = new Map<
+        string,
+        {
+          id: string;
+          ingame_name?: string | null;
+          display_name?: string | null;
+          avatar_url?: string | null;
+          custom_avatar_url?: string | null;
+        }
+      >();
+
+      if (donorUserIds.length > 0) {
+        const { data: profData, error: profErr } = await supabase
+          .from("profiles")
+          .select("id, ingame_name, display_name, avatar_url, custom_avatar_url")
+          .in("id", donorUserIds);
+
+        if (!profErr && profData) {
+          profData.forEach((p: any) => profileMap.set(p.id, p));
+        } else {
+          const { data: fallbackProf } = await supabase
+            .from("profiles")
+            .select("id, ingame_name, display_name, avatar_url")
+            .in("id", donorUserIds);
+          fallbackProf?.forEach((p: any) => profileMap.set(p.id, p));
+        }
+      }
+
+      if (verifiedRows.length > 0) {
+        const aggMap = new Map<string, TopDonatorRecord>();
+        for (const d of verifiedRows) {
+          const linkedProfile = d.user_id ? profileMap.get(d.user_id) : undefined;
+          const groupKey = d.user_id
+            ? `user:${d.user_id}`
+            : `name:${(d.donor_name || "").trim().toLowerCase()}`;
+          const existing = aggMap.get(groupKey);
+          const resolvedName = linkedProfile
+            ? linkedProfile.ingame_name?.trim() || d.donor_name || getPublicDisplayName(linkedProfile)
+            : d.donor_name;
+
+          if (existing) {
+            existing.total_amount += Number(d.amount || 0);
+            existing.donation_count += 1;
+          } else {
+            aggMap.set(groupKey, {
+              user_id: d.user_id || null,
+              donor_name: resolvedName,
+              avatar_url: linkedProfile?.avatar_url || null,
+              custom_avatar_url: linkedProfile?.custom_avatar_url ?? null,
+              total_amount: Number(d.amount || 0),
+              donation_count: 1,
+            });
+          }
+        }
+
+        const aggregatedTop = Array.from(aggMap.values())
+          .sort((a, b) => b.total_amount - a.total_amount)
+          .slice(0, 3);
+        setTopDonators(aggregatedTop);
+      } else {
+        // Fallback sang SQL View `top_donators` nếu chưa có bản ghi từ donations
+        const { data: topData, error: topErr } = await supabase
+          .from("top_donators")
+          .select("*")
+          .order("total_amount", { ascending: false })
+          .limit(3);
+
+        if (!topErr && topData) {
+          setTopDonators(topData);
+        }
       }
     } catch (err) {
       console.error("Lỗi khi tải dữ liệu ủng hộ:", err);
@@ -114,17 +181,20 @@ export default function DonatePage() {
         const currentUser = session?.user ?? null;
         setUser(currentUser);
         if (currentUser) {
-          // Lấy ingame_name để tự điền form
+          // Lấy ingame_name || display_name để tự điền form
           supabase
             .from("profiles")
-            .select("ingame_name")
+            .select("ingame_name, display_name")
             .eq("id", currentUser.id)
             .maybeSingle()
             .then(({ data }) => {
-              const defaultName = getPublicDisplayName({
-                id: currentUser.id,
-                ingame_name: data?.ingame_name,
-              });
+              const defaultName =
+                data?.ingame_name?.trim() ||
+                data?.display_name?.trim() ||
+                getPublicDisplayName({
+                  id: currentUser.id,
+                  ingame_name: data?.ingame_name,
+                });
               setDonorName(defaultName);
             });
         }
@@ -504,6 +574,8 @@ export default function DonatePage() {
                 <div className="space-y-2.5">
                   {topDonators.map((item, idx) => {
                     const rank = idx + 1;
+                    const supporterBadge = getSupporterBadge(item.total_amount);
+                    const bonusPoints = Math.floor(Math.max(0, Number(item.total_amount || 0)) / 1000) * 50;
                     const badge =
                       rank === 1
                         ? {
@@ -528,15 +600,48 @@ export default function DonatePage() {
 
                     return (
                       <div
-                        key={`${item.donor_name}-${idx}`}
+                        key={`${item.user_id || item.donor_name}-${idx}`}
                         className={`rounded-xl border p-3 flex items-center justify-between gap-3 ${badge.cardClass}`}
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="text-lg shrink-0">{badge.medal}</span>
+                          <UserAvatar
+                            src={getUserAvatar(item)}
+                            name={item.donor_name}
+                            sizeClass="w-9 h-9"
+                            className={
+                              supporterBadge?.tier === "diamond"
+                                ? "ring-2 ring-cyan-400"
+                                : "ring-2 ring-amber-400"
+                            }
+                          />
                           <div className="min-w-0">
-                            <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                              {item.donor_name}
-                            </h4>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {item.user_id ? (
+                                <Link
+                                  href={`/profile/${item.user_id}`}
+                                  className="text-xs font-bold text-slate-900 dark:text-white hover:text-cyan-500 transition-colors truncate"
+                                >
+                                  {item.donor_name}
+                                </Link>
+                              ) : (
+                                <h4 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                  {item.donor_name}
+                                </h4>
+                              )}
+                              {supporterBadge && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-bold border ${
+                                    supporterBadge.tier === "diamond"
+                                      ? "bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 text-cyan-600 dark:text-cyan-300 border-cyan-500/40"
+                                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/35"
+                                  }`}
+                                >
+                                  {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                                  {supporterBadge.label}
+                                </span>
+                              )}
+                            </div>
                             <span className="text-[10px] text-slate-400">
                               {item.donation_count}{" "}
                               {isVi ? "lượt đóng góp" : "contribution(s)"}
@@ -547,6 +652,9 @@ export default function DonatePage() {
                         <div className="text-right shrink-0">
                           <div className={`text-xs ${badge.textClass}`}>
                             {formatVND(item.total_amount)}
+                          </div>
+                          <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                            +{bonusPoints.toLocaleString("vi-VN")}{isVi ? "đ thưởng" : " pts"}
                           </div>
                         </div>
                       </div>

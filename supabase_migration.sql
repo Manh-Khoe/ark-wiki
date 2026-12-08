@@ -681,7 +681,79 @@ GROUP BY
   p.bio,
   p.custom_title,
   p.penalty_points
-HAVING COUNT(c.id) > 0
 ORDER BY total_points DESC, total_upvotes DESC, total_counters DESC;
 
 GRANT SELECT ON public.contributor_leaderboard TO anon, authenticated;
+
+
+-- =========================================================================
+-- 15. PHASE 4.13: THƯỞNG ĐIỂM & VINH DANH MẠNH THƯỜNG QUÂN (+50Đ / 1.000Đ)
+-- =========================================================================
+
+DROP VIEW IF EXISTS public.contributor_leaderboard;
+
+CREATE VIEW public.contributor_leaderboard AS
+WITH counter_stats AS (
+  SELECT
+    author_id,
+    COUNT(id)::integer AS total_counters,
+    COALESCE(SUM(votes), 0)::integer AS total_upvotes
+  FROM public.counters
+  WHERE author_id IS NOT NULL
+  GROUP BY author_id
+),
+donation_stats AS (
+  SELECT
+    user_id,
+    COALESCE(SUM(amount), 0)::bigint AS total_donated
+  FROM public.donations
+  WHERE is_verified = true AND user_id IS NOT NULL
+  GROUP BY user_id
+)
+SELECT
+  p.id,
+  p.display_name,
+  p.avatar_url,
+  p.custom_avatar_url,
+  p.player_id,
+  p.ingame_name,
+  p.guild_name,
+  p.bio,
+  p.custom_title,
+  COALESCE(p.penalty_points, 0)::integer AS penalty_points,
+  COALESCE(ds.total_donated, 0)::bigint AS total_donated,
+  COALESCE(cs.total_counters, 0)::integer AS total_counters,
+  COALESCE(cs.total_upvotes, 0)::integer AS total_upvotes,
+  GREATEST(
+    0,
+    (COALESCE(cs.total_counters, 0)::integer * 20)
+    + (COALESCE(cs.total_upvotes, 0)::integer * 100)
+    + (FLOOR(COALESCE(ds.total_donated, 0)::numeric / 1000)::integer * 50)
+    - COALESCE(p.penalty_points, 0)::integer
+  )::integer AS total_points
+FROM public.profiles p
+LEFT JOIN counter_stats cs ON cs.author_id = p.id
+LEFT JOIN donation_stats ds ON ds.user_id = p.id
+WHERE COALESCE(cs.total_counters, 0) > 0 OR COALESCE(ds.total_donated, 0) > 0
+ORDER BY total_points DESC, total_upvotes DESC, total_counters DESC;
+
+GRANT SELECT ON public.contributor_leaderboard TO anon, authenticated;
+
+-- Chính sách cho phép Admin cập nhật user_id & is_verified trên bảng public.donations
+ALTER TABLE public.donations ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admin cap nhat donations" ON public.donations;
+CREATE POLICY "Admin cap nhat donations"
+  ON public.donations FOR UPDATE
+  TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.profiles
+      WHERE id = auth.uid() AND role = 'admin'
+    )
+  );

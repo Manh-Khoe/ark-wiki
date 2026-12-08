@@ -285,6 +285,12 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
                       ? "Cho mỗi lượt bình chọn 'Hữu ích' nhận được từ thành viên khác (hệ thống chặn tự vote)."
                       : "For each 'Helpful' vote received from peers (self-voting is blocked)."}
                   </p>
+                  <p>
+                    • <strong className="text-amber-600 dark:text-amber-400">{isVi ? "+50 điểm:" : "+50 pts:"}</strong>{" "}
+                    {isVi
+                      ? "Cho mỗi 1.000đ ủng hộ duy trì server (kèm huy hiệu Mạnh Thường Quân vinh danh trọn đời)."
+                      : "For every 1,000 VND donated to maintain the server (with a lifetime Supporter badge)."}
+                  </p>
                   <p className="text-rose-600 dark:text-rose-400">
                     • {isVi ? "Trừ điểm & cảnh cáo:" : "Penalties:"}{" "}
                     {isVi

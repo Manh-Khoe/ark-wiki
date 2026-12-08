@@ -202,7 +202,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 ## 🏆 12. HỆ THỐNG DANH HIỆU 20 CẢNH GIỚI TU TIÊN, BẢNG XẾP HẠNG & HỒ SƠ CÁ NHÂN (PHASE 3)
 1. **Hệ Thống 20 Cảnh Giới Tu Tiên (Cultivation Realms)**:
    - File định nghĩa & helper dùng chung: `utils/supabase.ts` (`RANK_TIERS`, `getUserRankTitle()`, `getUserRankBadgeClass()`, `getUserRankInfo()`).
-   - Công thức quy đổi điểm: **1 giải pháp = +20đ • 1 lượt thích = +100đ** (`calculateContributorPoints()` trong `utils/supabase.ts`, giữ nguyên 20 mốc `RANK_TIERS`).
+   - Công thức quy đổi điểm: **1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ** (`calculateContributorPoints()` trong `utils/supabase.ts`, giữ nguyên 20 mốc `RANK_TIERS`).
    - **20 Mốc Cảnh Giới Tu Tiên**:
      + Dưới 500đ: **Phàm Nhân**
      + Từ 500đ: **Kim Đan**
@@ -648,3 +648,18 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - Tại `app/profile/page.tsx`: Nén ảnh tải lên qua HTML5 `<canvas>` xuống `256×256px` WebP (`< 100KB`, có fallback JPEG), upload lên Supabase Storage bucket `avatars` tại `${user.id}/avatar.webp` với `?t=${Date.now()}`, hỗ trợ nhập URL ảnh trực tiếp hoặc nút `"Dùng lại ảnh Google"`, và phát sự kiện `"ark-profile-updated"` để `Navbar` cập nhật tức thì.
 3. **Nhân 10x Điểm Thưởng (`+20đ` / giải pháp, `+100đ` / vote)**:
    - Đồng bộ công thức `calculateContributorPoints(solutions, votes, penalty)` (`solutions * 20 + votes * 100 - penalty`) trên `/leaderboard`, `/profile`, `/profile/[id]`, `AdminModerationTab`, `GuideModal` và View `contributor_leaderboard` trong `supabase_migration.sql`. Giữ nguyên toàn bộ 20 mốc `RANK_TIERS`.
+
+---
+
+## 💛 23. THƯỞNG ĐIỂM & VINH DANH MẠNH THƯỜNG QUÂN (PHASE 4.13)
+1. **Logic Tính Điểm & Huy Hiệu Supporter (`utils/supabase.ts`)**:
+   - Cập nhật `calculateContributorPoints(solutions, votes, penalty = 0, totalDonated = 0)` với mức quy đổi `Math.floor(totalDonated / 1000) * 50` (`+50đ` cho mỗi `1.000đ` donate đã xác minh).
+   - Helper `getSupporterBadge(totalDonated)`: `>= 500.000đ` trả về `{ label: 'Đại Mạnh Thường Quân', tier: 'diamond' }`, `> 0` trả về `{ label: 'Mạnh Thường Quân', tier: 'gold' }`, `0` trả về `null`.
+2. **Liên Kết Tài Khoản & Bảng Vàng Tri Ân (`/donate` & `AdminModerationTab.tsx`)**:
+   - Người dùng đăng nhập khi gửi xác nhận ủng hộ tại `app/donate/page.tsx` tự động đính kèm `user_id` và điền sẵn `ingame_name || display_name`.
+   - **Bảng Vàng Tri Ân**: Hiển thị avatar qua `getUserAvatar`, huy hiệu `Mạnh Thường Quân` / `Đại Mạnh Thường Quân`, và điểm thưởng quy đổi tương ứng.
+   - `AdminModerationTab.tsx` (Sub-tab `4. Duyệt Đóng Góp`): Hiển thị trạng thái liên kết tài khoản và dropdown chọn `user_id` từ danh sách `profiles` để Admin gắn/sửa cho bất kỳ khoản ủng hộ nào.
+3. **Đồng Bộ Điểm & Vinh Danh Trên Leaderboard, Hồ Sơ, Hướng Dẫn & SQL**:
+   - `/leaderboard`, `/profile`, `/profile/[id]` truy vấn và cộng điểm donate đã xác minh (`is_verified = true`), hiển thị huy hiệu vinh danh và viền avatar ánh vàng (`ring-2 ring-amber-400`) cho thành viên có `total_donated > 0`.
+   - `GuideModal.tsx` Tab `3. Điểm & Rank` bổ sung dòng quy đổi `+50 điểm` / `1.000đ` ủng hộ.
+   - `supabase_migration.sql` (Mục 15): Định nghĩa lại view `contributor_leaderboard` join `public.donations` (`is_verified = true AND user_id IS NOT NULL`) và bổ sung RLS Admin cập nhật `donations`.

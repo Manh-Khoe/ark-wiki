@@ -125,4 +125,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Sửa lỗi UUID khi tạo Tag mới trong Admin (`master_tags` tự sinh UUID, chuẩn hóa slug bằng `normalizeVietnamese`), áp dụng tìm kiếm tiếng Việt không dấu `matchesVietnameseSearch` toàn hệ thống và cấu hình font `latin` + `vietnamese`.
   - Hỗ trợ đổi Avatar tùy chỉnh (`getUserAvatar`) bằng cách nén ảnh `256x256px` WebP client-side upload lên Storage bucket `avatars`, dán URL trực tiếp hoặc khôi phục ảnh Google mặc định.
   - Cập nhật công thức thưởng 10x (`+20đ` / giải pháp, `+100đ` / vote) đồng bộ qua `calculateContributorPoints()`, UI hướng dẫn và View SQL `contributor_leaderboard`.
+- [x] **Giai đoạn 4.13 (Thưởng Điểm & Vinh Danh Mạnh Thường Quân):**
+  - Thêm công thức quy đổi `1.000đ donate = +50 điểm` (`calculateContributorPoints`), huy hiệu `Mạnh Thường Quân` / `Đại Mạnh Thường Quân` (`getSupporterBadge`) và viền avatar ánh vàng `ring-2 ring-amber-400`.
+  - Liên kết `user_id` khi gửi donate, nâng cấp Bảng Vàng Tri Ân (`/donate`) hiển thị avatar + huy hiệu + điểm thưởng quy đổi, và thêm dropdown gắn `user_id` cho Admin tại `AdminModerationTab.tsx`.
+  - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`supabase_migration.sql` Mục 15).
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

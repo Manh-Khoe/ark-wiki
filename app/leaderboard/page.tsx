@@ -28,6 +28,7 @@ import {
   getPublicDisplayName,
   getUserAvatar,
   calculateContributorPoints,
+  getSupporterBadge,
   matchesVietnameseSearch,
 } from "@/utils/supabase";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -60,16 +61,50 @@ export default function LeaderboardPage() {
       }
 
       const rawRows = (data || []) as ContributorLeaderboardItem[];
-      const ids = Array.from(new Set(rawRows.map((r) => r.id).filter(Boolean)));
+
+      // Truy vấn thêm tổng tiền donate đã xác minh của từng thành viên
+      const donatedMap = new Map<string, number>();
+      const { data: donationsData } = await supabase
+        .from("donations")
+        .select("user_id, amount")
+        .eq("is_verified", true)
+        .not("user_id", "is", null);
+
+      donationsData?.forEach((d: any) => {
+        if (d?.user_id) {
+          donatedMap.set(
+            d.user_id,
+            (donatedMap.get(d.user_id) || 0) + Number(d.amount || 0)
+          );
+        }
+      });
+
+      const existingIds = new Set(rawRows.map((r) => r.id).filter(Boolean));
+      const extraDonorIds = Array.from(donatedMap.keys()).filter(
+        (id) => !existingIds.has(id) && (donatedMap.get(id) || 0) > 0
+      );
+      const ids = Array.from(new Set([...existingIds, ...extraDonorIds]));
       const profileMap = new Map<
         string,
-        { custom_avatar_url?: string | null; avatar_url?: string; penalty_points?: number | null }
+        {
+          custom_avatar_url?: string | null;
+          avatar_url?: string;
+          penalty_points?: number | null;
+          display_name?: string;
+          ingame_name?: string | null;
+          guild_name?: string | null;
+          player_id?: string | null;
+          bio?: string | null;
+          custom_title?: string | null;
+        }
       >();
 
       if (ids.length > 0) {
         const { data: profData, error: profErr } = await supabase
           .from("profiles")
-          .select("id, custom_avatar_url, avatar_url, penalty_points")
+          .select(
+            "id, custom_avatar_url, avatar_url, penalty_points, display_name, ingame_name, guild_name, player_id, bio, custom_title"
+          )
           .in("id", ids);
 
         if (!profErr && profData) {
@@ -77,25 +112,55 @@ export default function LeaderboardPage() {
         } else {
           const { data: fallbackProf } = await supabase
             .from("profiles")
-            .select("id, avatar_url, penalty_points")
+            .select(
+              "id, avatar_url, penalty_points, display_name, ingame_name, guild_name, player_id, bio, custom_title"
+            )
             .in("id", ids);
           fallbackProf?.forEach((p: any) => profileMap.set(p.id, p));
         }
       }
 
-      const normalized = rawRows
+      const combinedRows: ContributorLeaderboardItem[] = [...rawRows];
+      extraDonorIds.forEach((donorId) => {
+        const prof = profileMap.get(donorId);
+        if (prof) {
+          combinedRows.push({
+            id: donorId,
+            display_name: prof.display_name || "",
+            avatar_url: prof.avatar_url,
+            custom_avatar_url: prof.custom_avatar_url ?? null,
+            player_id: prof.player_id ?? null,
+            ingame_name: prof.ingame_name ?? null,
+            guild_name: prof.guild_name ?? null,
+            bio: prof.bio ?? null,
+            custom_title: prof.custom_title ?? null,
+            penalty_points: prof.penalty_points ?? 0,
+            total_donated: donatedMap.get(donorId) || 0,
+            total_counters: 0,
+            total_upvotes: 0,
+            total_points: 0,
+          });
+        }
+      });
+
+      const normalized = combinedRows
         .map((row) => {
           const prof = profileMap.get(row.id);
           const penalty = prof?.penalty_points ?? row.penalty_points ?? 0;
+          const totalDonated = donatedMap.has(row.id)
+            ? donatedMap.get(row.id)!
+            : Number(row.total_donated || 0);
           return {
             ...row,
             avatar_url: prof?.avatar_url || row.avatar_url,
             custom_avatar_url: prof?.custom_avatar_url ?? row.custom_avatar_url ?? null,
             penalty_points: penalty,
+            total_donated: totalDonated,
             total_points: calculateContributorPoints(
               row.total_counters,
               row.total_upvotes,
-              penalty
+              penalty,
+              totalDonated
             ),
           };
         })
@@ -168,8 +233,8 @@ export default function LeaderboardPage() {
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {isVi
-                ? "Vinh danh các thành viên đóng góp nhiều giải pháp giải mã tháp thủ xuất sắc nhất (1 giải pháp = +20đ • 1 lượt thích = +100đ)"
-                : "Honoring top tacticians contributing the best counter solutions (1 solution = +20 pts • 1 vote = +100 pts)"}
+                ? "Vinh danh các thành viên đóng góp nhiều giải pháp giải mã tháp thủ xuất sắc nhất (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ)"
+                : "Honoring top tacticians contributing the best counter solutions (1 solution = +20 pts • 1 vote = +100 pts • 1,000 VND donated = +50 pts)"}
             </p>
           </div>
 
@@ -332,6 +397,7 @@ export default function LeaderboardPage() {
                 {filteredSearchResults.map(({ item, rank }) => {
                   const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
                   const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+                  const supporterBadge = getSupporterBadge(item.total_donated || 0);
                   return (
                     <Link
                       key={item.id}
@@ -346,16 +412,26 @@ export default function LeaderboardPage() {
                           src={getUserAvatar(item)}
                           name={getPublicDisplayName(item)}
                           sizeClass="w-9 h-9"
-                          className="ring-1 ring-cyan-500/30"
+                          className={
+                            supporterBadge
+                              ? "ring-2 ring-amber-400"
+                              : "ring-1 ring-cyan-500/30"
+                          }
                         />
                         <div className="min-w-0">
                           <div className="font-bold text-xs text-slate-900 dark:text-white truncate">
                             {getPublicDisplayName(item)}
                           </div>
-                          <div className="flex items-center gap-1.5 mt-0.5 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                             <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold border ${rankBadgeClass}`}>
                               {rankTitle}
                             </span>
+                            {supporterBadge && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
+                                {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                                {supporterBadge.label}
+                              </span>
+                            )}
                             {item.guild_name && (
                               <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                                 [{item.guild_name}]
@@ -402,7 +478,11 @@ export default function LeaderboardPage() {
                           src={getUserAvatar(top3[1])}
                           name={getPublicDisplayName(top3[1])}
                           sizeClass="w-11 h-11"
-                          className="ring-2 ring-slate-400"
+                          className={
+                            (top3[1].total_donated || 0) > 0
+                              ? "ring-2 ring-amber-400"
+                              : "ring-2 ring-slate-400"
+                          }
                         />
                         <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-slate-400 text-[10px] font-black text-white shadow-xs">
                           2
@@ -417,7 +497,7 @@ export default function LeaderboardPage() {
                             [{top3[1].guild_name}]
                           </div>
                         )}
-                        <div className="mt-1">
+                        <div className="mt-1 flex flex-col items-center gap-0.5">
                           <span
                             className={`inline-block px-1 py-0.2 rounded text-[8px] font-bold border truncate max-w-full ${getUserRankBadgeClass(
                               top3[1].total_points,
@@ -429,6 +509,11 @@ export default function LeaderboardPage() {
                               top3[1].custom_title
                             )}
                           </span>
+                          {getSupporterBadge(top3[1].total_donated || 0) && (
+                            <span className="inline-block px-1 py-0.2 rounded text-[7.5px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40 truncate max-w-full">
+                              🏅 {getSupporterBadge(top3[1].total_donated || 0)?.label}
+                            </span>
+                          )}
                         </div>
                         <div className="mt-1 text-xs font-black text-slate-700 dark:text-slate-300">
                           {top3[1].total_points}{" "}
@@ -468,7 +553,7 @@ export default function LeaderboardPage() {
                             [{top3[0].guild_name}]
                           </div>
                         )}
-                        <div className="mt-1">
+                        <div className="mt-1 flex flex-col items-center gap-0.5">
                           <span
                             className={`inline-block px-1.5 py-0.2 rounded text-[8.5px] font-bold border truncate max-w-full ${getUserRankBadgeClass(
                               top3[0].total_points,
@@ -480,6 +565,11 @@ export default function LeaderboardPage() {
                               top3[0].custom_title
                             )}
                           </span>
+                          {getSupporterBadge(top3[0].total_donated || 0) && (
+                            <span className="inline-block px-1.5 py-0.2 rounded text-[8px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40 truncate max-w-full">
+                              🏅 {getSupporterBadge(top3[0].total_donated || 0)?.label}
+                            </span>
+                          )}
                         </div>
                         <div className="mt-1 text-sm font-black text-amber-500">
                           {top3[0].total_points}{" "}
@@ -502,7 +592,11 @@ export default function LeaderboardPage() {
                           src={getUserAvatar(top3[2])}
                           name={getPublicDisplayName(top3[2])}
                           sizeClass="w-11 h-11"
-                          className="ring-2 ring-amber-700/60"
+                          className={
+                            (top3[2].total_donated || 0) > 0
+                              ? "ring-2 ring-amber-400"
+                              : "ring-2 ring-amber-700/60"
+                          }
                         />
                         <span className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-700 text-[10px] font-black text-white shadow-xs">
                           3
@@ -517,7 +611,7 @@ export default function LeaderboardPage() {
                             [{top3[2].guild_name}]
                           </div>
                         )}
-                        <div className="mt-1">
+                        <div className="mt-1 flex flex-col items-center gap-0.5">
                           <span
                             className={`inline-block px-1 py-0.2 rounded text-[8px] font-bold border truncate max-w-full ${getUserRankBadgeClass(
                               top3[2].total_points,
@@ -529,6 +623,11 @@ export default function LeaderboardPage() {
                               top3[2].custom_title
                             )}
                           </span>
+                          {getSupporterBadge(top3[2].total_donated || 0) && (
+                            <span className="inline-block px-1 py-0.2 rounded text-[7.5px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40 truncate max-w-full">
+                              🏅 {getSupporterBadge(top3[2].total_donated || 0)?.label}
+                            </span>
+                          )}
                         </div>
                         <div className="mt-1 text-xs font-black text-amber-700 dark:text-amber-500">
                           {top3[2].total_points}{" "}
@@ -555,6 +654,7 @@ export default function LeaderboardPage() {
 
                     const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
                     const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+                    const supporterBadge = getSupporterBadge(item.total_donated || 0);
 
                     return (
                       <div
@@ -571,18 +671,26 @@ export default function LeaderboardPage() {
 
                         <div>
                           {/* Top Rank Badge + Custom Title */}
-                          <div className="flex items-center justify-between gap-2 mb-3">
+                          <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
                             <span
                               className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${rankBadge}`}
                             >
                               <Medal className="h-3.5 w-3.5" />
                               {isVi ? `Hạng #${rank}` : `Rank #${rank}`}
                             </span>
-                            <span
-                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}
-                            >
-                              {rankTitle}
-                            </span>
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {supporterBadge && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
+                                  {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                                  {supporterBadge.label}
+                                </span>
+                              )}
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}
+                              >
+                                {rankTitle}
+                              </span>
+                            </div>
                           </div>
 
                           {/* User Profile */}
@@ -595,7 +703,11 @@ export default function LeaderboardPage() {
                               name={getPublicDisplayName(item)}
                               sizeClass="w-12 h-12"
                               textClass="text-base font-black"
-                              className="ring-2 ring-cyan-500/30 group-hover:ring-cyan-500/60 shadow-2xs transition"
+                              className={
+                                supporterBadge
+                                  ? "ring-2 ring-amber-400 shadow-2xs transition"
+                                  : "ring-2 ring-cyan-500/30 group-hover:ring-cyan-500/60 shadow-2xs transition"
+                              }
                             />
 
                             <div className="min-w-0 flex-1">
@@ -690,6 +802,7 @@ export default function LeaderboardPage() {
                           const rank = idx + 4;
                           const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
                           const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+                          const supporterBadge = getSupporterBadge(item.total_donated || 0);
 
                           return (
                             <tr
@@ -713,12 +826,22 @@ export default function LeaderboardPage() {
                                     src={getUserAvatar(item)}
                                     name={getPublicDisplayName(item)}
                                     sizeClass="w-8 h-8"
-                                    className="ring-1 ring-cyan-500/30 group-hover:ring-cyan-500/60 transition"
+                                    className={
+                                      supporterBadge
+                                        ? "ring-2 ring-amber-400 transition"
+                                        : "ring-1 ring-cyan-500/30 group-hover:ring-cyan-500/60 transition"
+                                    }
                                   />
-                                  <div className="min-w-0">
+                                  <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
                                     <div className="font-bold text-slate-900 dark:text-white truncate group-hover:text-cyan-500 transition-colors">
                                       {getPublicDisplayName(item)}
                                     </div>
+                                    {supporterBadge && (
+                                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40 shrink-0">
+                                        {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                                        {supporterBadge.label}
+                                      </span>
+                                    )}
                                   </div>
                                 </Link>
                               </td>
@@ -772,6 +895,7 @@ export default function LeaderboardPage() {
                       const rank = idx + 4;
                       const rankTitle = getUserRankTitle(item.total_points, item.custom_title);
                       const rankBadgeClass = getUserRankBadgeClass(item.total_points, item.custom_title);
+                      const supporterBadge = getSupporterBadge(item.total_donated || 0);
 
                       return (
                         <Link
@@ -789,7 +913,11 @@ export default function LeaderboardPage() {
                               src={getUserAvatar(item)}
                               name={getPublicDisplayName(item)}
                               sizeClass="w-9 h-9"
-                              className="ring-1 ring-cyan-500/30"
+                              className={
+                                supporterBadge
+                                  ? "ring-2 ring-amber-400"
+                                  : "ring-1 ring-cyan-500/30"
+                              }
                             />
 
                             <div className="min-w-0">
@@ -802,6 +930,12 @@ export default function LeaderboardPage() {
                                 >
                                   {rankTitle}
                                 </span>
+                                {supporterBadge && (
+                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40 shrink-0">
+                                    {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                                    {supporterBadge.label}
+                                  </span>
+                                )}
                                 {item.guild_name && (
                                   <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 shrink-0">
                                     [{item.guild_name}]

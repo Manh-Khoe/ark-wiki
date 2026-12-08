@@ -29,6 +29,7 @@ export interface AuthorProfile {
   bio?: string | null;
   custom_title?: string | null;
   penalty_points?: number | null;
+  total_donated?: number;
   preferences?: {
     theme?: "light" | "dark" | "system";
     [key: string]: any;
@@ -69,19 +70,44 @@ export function getUserAvatar(
 }
 
 /**
- * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ, trừ điểm phạt nếu có)
+ * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ, trừ điểm phạt nếu có)
  */
 export function calculateContributorPoints(
   totalCounters: number = 0,
   totalUpvotes: number = 0,
-  penaltyPoints: number = 0
+  penaltyPoints: number = 0,
+  totalDonated: number = 0
 ): number {
-  const raw = Number(totalCounters || 0) * 20 + Number(totalUpvotes || 0) * 100 - Number(penaltyPoints || 0);
+  const donatedBonus = Math.floor(Math.max(0, Number(totalDonated || 0)) / 1000) * 50;
+  const raw =
+    Number(totalCounters || 0) * 20 +
+    Number(totalUpvotes || 0) * 100 +
+    donatedBonus -
+    Number(penaltyPoints || 0);
   return Math.max(0, raw);
 }
 
+export interface SupporterBadge {
+  label: string;
+  tier: "diamond" | "gold";
+}
+
+/**
+ * Huy hiệu vinh danh Mạnh Thường Quân dựa trên tổng số tiền đã donate (đã xác minh)
+ */
+export function getSupporterBadge(totalDonated: number = 0): SupporterBadge | null {
+  const amount = Number(totalDonated || 0);
+  if (amount >= 500_000) {
+    return { label: "Đại Mạnh Thường Quân", tier: "diamond" };
+  }
+  if (amount > 0) {
+    return { label: "Mạnh Thường Quân", tier: "gold" };
+  }
+  return null;
+}
+
 // HỆ THỐNG 20 CẢNH GIỚI TU TIÊN (CULTIVATION REALMS)
-// Dựa trên total_points (1 giải pháp = +20đ • 1 lượt thích = +100đ)
+// Dựa trên total_points (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ)
 export interface RankTier {
   title: string;
   minPoints: number;
@@ -339,6 +365,7 @@ export interface ContributorLeaderboardItem {
   bio?: string | null;
   custom_title?: string | null;
   penalty_points?: number | null;
+  total_donated?: number;
   total_counters: number;
   total_upvotes: number;
   total_points: number;
@@ -380,7 +407,10 @@ export interface DonationRecord {
  * Bản ghi SQL View `public.top_donators`
  */
 export interface TopDonatorRecord {
+  user_id?: string | null;
   donor_name: string;
+  avatar_url?: string | null;
+  custom_avatar_url?: string | null;
   total_amount: number;
   donation_count: number;
 }

@@ -17,6 +17,7 @@ import {
   getPublicDisplayName,
   getUserAvatar,
   calculateContributorPoints,
+  getSupporterBadge,
 } from "@/utils/supabase";
 import { findCharacterByName, SlotCharacter } from "@/data/mockCharacters";
 import CharacterCard from "@/components/matchup/CharacterCard";
@@ -68,6 +69,7 @@ export default function PublicProfilePage() {
   const [profile, setProfile] = useState<AuthorProfile | null>(null);
   const [stats, setStats] = useState<ContributorLeaderboardItem | null>(null);
   const [counters, setCounters] = useState<CounterWithMatchup[]>([]);
+  const [totalDonated, setTotalDonated] = useState<number>(0);
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
@@ -118,6 +120,19 @@ export default function PublicProfilePage() {
             custom_title: lbData.custom_title,
           });
         }
+
+        // 2b. Truy vấn tổng tiền donate đã xác minh của thành viên này
+        const { data: userDonations } = await supabase
+          .from("donations")
+          .select("amount")
+          .eq("user_id", userId)
+          .eq("is_verified", true);
+
+        const donatedSum = (userDonations || []).reduce(
+          (acc: number, row: any) => acc + Number(row.amount || 0),
+          0
+        );
+        setTotalDonated(donatedSum || Number(lbData?.total_donated || 0));
 
         // 3. Lấy danh sách giải pháp counter đã đóng góp bởi user này
         const { data: rawCounters } = await supabase
@@ -192,8 +207,10 @@ export default function PublicProfilePage() {
   const totalPoints = calculateContributorPoints(
     totalCounters,
     totalUpvotes,
-    profile?.penalty_points ?? stats?.penalty_points ?? 0
+    profile?.penalty_points ?? stats?.penalty_points ?? 0,
+    totalDonated
   );
+  const supporterBadge = getSupporterBadge(totalDonated);
   const rankInfo = getUserRankInfo(totalPoints, customTitle);
   const rankTitle = rankInfo.title;
   const rankBadgeClass = rankInfo.badgeClass;
@@ -270,7 +287,11 @@ export default function PublicProfilePage() {
                     name={publicDisplayName}
                     sizeClass="w-16 h-16"
                     textClass="text-xl font-black"
-                    className="ring-2 ring-cyan-500/40 shadow-sm"
+                    className={
+                      supporterBadge
+                        ? "ring-2 ring-amber-400 shadow-sm"
+                        : "ring-2 ring-cyan-500/40 shadow-sm"
+                    }
                   />
 
                   {/* Information */}
@@ -284,6 +305,12 @@ export default function PublicProfilePage() {
                       >
                         {rankTitle}
                       </span>
+                      {supporterBadge && (
+                        <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
+                          {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                          {supporterBadge.label}
+                        </span>
+                      )}
                       {guildName && (
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                           Guild: {guildName}
@@ -423,8 +450,8 @@ export default function PublicProfilePage() {
                   </span>
                   <span className="italic text-slate-500 dark:text-slate-400">
                     {isVi
-                      ? "Quy đổi điểm: 1 giải pháp = +20đ • 1 lượt thích = +100đ"
-                      : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts"}
+                      ? "Quy đổi điểm: 1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ"
+                      : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts • 1,000 VND donated = +50 pts"}
                   </span>
                 </div>
               </div>

@@ -14,6 +14,7 @@ import {
   getPublicDisplayName,
   getUserAvatar,
   calculateContributorPoints,
+  getSupporterBadge,
   sanitizeTextInput,
   sanitizeSafeUrl,
   reconstructTeamFromMembers,
@@ -82,6 +83,7 @@ export default function ProfilePage() {
   // Dữ liệu từ profiles và contributor_leaderboard
   const [profileData, setProfileData] = useState<AuthorProfile | null>(null);
   const [leaderboardStats, setLeaderboardStats] = useState<ContributorLeaderboardItem | null>(null);
+  const [totalDonated, setTotalDonated] = useState<number>(0);
 
   // Form State
   const [ingameName, setIngameName] = useState("");
@@ -142,6 +144,19 @@ export default function ProfilePage() {
       if (stats) {
         setLeaderboardStats(stats);
       }
+
+      // 2b. Truy vấn tổng số tiền donate đã xác minh của tài khoản này
+      const { data: userDonations } = await supabase
+        .from("donations")
+        .select("amount")
+        .eq("user_id", currentUser.id)
+        .eq("is_verified", true);
+
+      const donatedSum = (userDonations || []).reduce(
+        (acc: number, row: any) => acc + Number(row.amount || 0),
+        0
+      );
+      setTotalDonated(donatedSum);
 
       // 3. Tải danh sách bài giải mã của chính user này
       setLoadingCounters(true);
@@ -510,8 +525,10 @@ export default function ProfilePage() {
   const totalPoints = calculateContributorPoints(
     totalCounters,
     totalUpvotes,
-    profileData?.penalty_points ?? 0
+    profileData?.penalty_points ?? 0,
+    totalDonated
   );
+  const supporterBadge = getSupporterBadge(totalDonated);
   const rankInfo = getUserRankInfo(totalPoints, profileData?.custom_title);
   const rankTitle = rankInfo.title;
   const rankBadgeClass = rankInfo.badgeClass;
@@ -629,7 +646,11 @@ export default function ProfilePage() {
                     name={userName}
                     sizeClass="w-16 h-16"
                     textClass="text-xl font-black"
-                    className="ring-2 ring-cyan-500/40 shadow-sm"
+                    className={
+                      supporterBadge
+                        ? "ring-2 ring-amber-400 shadow-sm"
+                        : "ring-2 ring-cyan-500/40 shadow-sm"
+                    }
                   />
 
                   <div className="space-y-1">
@@ -640,6 +661,12 @@ export default function ProfilePage() {
                       <span className={`px-2.5 py-0.5 rounded-md text-[10px] font-bold border ${rankBadgeClass}`}>
                         {rankTitle}
                       </span>
+                      {supporterBadge && (
+                        <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
+                          {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
+                          {supporterBadge.label}
+                        </span>
+                      )}
                       {profileData?.guild_name && (
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                           Guild: {profileData.guild_name}
@@ -795,8 +822,8 @@ export default function ProfilePage() {
                   </span>
                   <span className="italic text-slate-500 dark:text-slate-400">
                     {isVi
-                      ? "Quy đổi điểm: 1 giải pháp = +20đ • 1 lượt thích = +100đ"
-                      : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts"}
+                      ? "Quy đổi điểm: 1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ"
+                      : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts • 1,000 VND donated = +50 pts"}
                   </span>
                 </div>
               </div>
