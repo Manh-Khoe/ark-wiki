@@ -563,7 +563,7 @@ export default function LeaderboardPage() {
                             points={top3[0].total_points}
                           />
                           <span className="absolute -bottom-1 -right-1 z-30 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-[11px] font-black text-white shadow-xs">
-                            👑
+                            1
                           </span>
                         </div>
                         <div className="w-full relative z-10">

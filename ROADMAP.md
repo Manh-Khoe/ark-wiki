@@ -131,6 +131,6 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`supabase_migration.sql` Mục 15).
 - [x] **Giai đoạn 4.14–4.15 (Hiệu Ứng Avatar Quỹ Đạo & Thẻ Vinh Danh Động):**
   - Bổ sung `ark-orbit`, `ark-orbit-reverse`, `ark-border-flow`, `ark-stardust-float`, `ark-crown-float` và nâng cấp `.ark-text-shine` đậm nét trên Light Mode (`app/globals.css`).
-  - Thiết kế lại `components/DecoratedAvatar.tsx` với 2 lớp độc lập (Quỹ đạo Donate: Tinh vân 2 vòng / Nhật Luân + 2 tinh tú xoay; Vương miện & Nguyệt quế Top #1–#3), kèm `SupporterBadgePill` và `CardStardust`.
+  - Thiết kế lại `components/DecoratedAvatar.tsx` với vòng nguyệt quế đối xứng Bézier (`viewBox="0 0 120 120"`, `translate(120, 0) scale(-1, 1)`), vương miện 3 đỉnh ôm khít mép trên, và tách bạch hiển thị vương miện Rank Top 1–3 với huy hiệu góc Mạnh Thường Quân.
   - Áp dụng viền sáng chạy vòng, bụi sao lơ lửng và tia quét sáng cho thẻ Top 1–3 (`/leaderboard`) và Bảng Vàng Tri Ân (`/donate`).
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

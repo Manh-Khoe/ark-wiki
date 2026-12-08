@@ -16,71 +16,80 @@ const SIZE_CONFIG = {
   sm: {
     box: "w-8 h-8",
     text: "text-xs font-bold",
-    frameScale: 0.72,
     ringPad: "-inset-[2.5px]",
     auraPad: "-inset-[5px]",
-    orbitPad: "-inset-[5px]",
-    crownClass: "w-5 h-3.5 -top-2.5",
-    laurelClass: "w-10 h-4 -bottom-1.5",
+    crownClass: "w-5 h-3.5 -top-[6px]",
+    cornerCrownWrap: "w-4 h-4 -bottom-1 -right-1",
     orbSize: "w-1.5 h-1.5",
     crystalSize: "w-2 h-2",
   },
   md: {
     box: "w-10 h-10",
     text: "text-sm font-bold",
-    frameScale: 0.85,
     ringPad: "-inset-[3px]",
     auraPad: "-inset-[6px]",
-    orbitPad: "-inset-[6px]",
-    crownClass: "w-6 h-4 -top-3",
-    laurelClass: "w-12 h-5 -bottom-2",
+    crownClass: "w-6 h-4 -top-[6px]",
+    cornerCrownWrap: "w-4.5 h-4.5 -bottom-1 -right-1",
     orbSize: "w-2 h-2",
     crystalSize: "w-2.5 h-2.5",
   },
   lg: {
     box: "w-14 h-14",
     text: "text-base font-black",
-    frameScale: 1,
     ringPad: "-inset-[4px]",
     auraPad: "-inset-[8px]",
-    orbitPad: "-inset-[8px]",
-    crownClass: "w-8 h-5 -top-3.5",
-    laurelClass: "w-16 h-6 -bottom-2",
+    crownClass: "w-9 h-6 -top-[10px]",
+    cornerCrownWrap: "w-5.5 h-5.5 -bottom-1 -right-1",
     orbSize: "w-2.5 h-2.5",
     crystalSize: "w-3 h-3",
   },
   xl: {
     box: "w-16 h-16 sm:w-20 sm:h-20",
     text: "text-xl sm:text-2xl font-black",
-    frameScale: 1.15,
     ringPad: "-inset-[5px]",
     auraPad: "-inset-[10px]",
-    orbitPad: "-inset-[10px]",
-    crownClass: "w-9 h-6 -top-4",
-    laurelClass: "w-20 h-7 -bottom-2.5",
+    crownClass: "w-11 h-7 -top-[10px]",
+    cornerCrownWrap: "w-6 h-6 -bottom-1 -right-1",
     orbSize: "w-2.5 h-2.5",
     crystalSize: "w-3.5 h-3.5",
   },
 } as const;
 
-function CrystalSvg({ className }: { className?: string }) {
+const LEAF_PATH = "M0,0 C4,-5 4,-12 0,-16 C-4,-12 -4,-5 0,0 Z";
+
+// Tọa độ chính xác trên cung tròn nửa dưới bên trái (góc 15° -> 75°, tâm 60,60, R=49)
+const LEFT_LAUREL_LEAVES = [
+  // Ngoài cánh
+  { x: 44.86, y: 106.6, rot: -34, scale: 0.92 }, // 18°
+  { x: 34.76, y: 102.0, rot: -47, scale: 1.0 },  // 31°
+  { x: 25.96, y: 95.25, rot: -60, scale: 1.02 }, // 44°
+  { x: 18.9, y: 86.69, rot: -73, scale: 0.96 },  // 57°
+  { x: 13.96, y: 76.76, rot: -86, scale: 0.88 }, // 70°
+  // Trong ôm sát viền avatar
+  { x: 39.26, y: 104.4, rot: -16, scale: 0.76 }, // 25° inner
+  { x: 29.88, y: 98.58, rot: -28, scale: 0.8 },  // 38° inner
+  { x: 22.02, y: 90.85, rot: -40, scale: 0.78 }, // 51° inner
+  { x: 16.05, y: 81.61, rot: -52, scale: 0.72 }, // 64° inner
+];
+
+function CrystalStarSvg({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" className={className}>
-      <polygon
-        points="12,1 18,12 12,23 6,12"
+      <path
+        d="M12 1.5 C13.2 8.2 15.8 10.8 22.5 12 C15.8 13.2 13.2 15.8 12 22.5 C10.8 15.8 8.2 13.2 1.5 12 C8.2 10.8 10.8 8.2 12 1.5 Z"
         fill="currentColor"
         stroke="rgba(255,255,255,0.85)"
-        strokeWidth="1.5"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
       />
-      <polygon points="12,5 15,12 12,19 9,12" fill="rgba(255,255,255,0.6)" />
     </svg>
   );
 }
 
 /**
- * Lớp Vương miện Phượng Hoàng / Bạch Kim / Đồng (theo rank 1, 2, 3)
+ * Vương miện 3 đỉnh uốn cong ôm khít mép trên avatar (dùng đường cong Bézier mượt)
  */
-function RankCrownSvg({
+function TopRankCrownSvg({
   rank,
   uid,
   className,
@@ -89,153 +98,205 @@ function RankCrownSvg({
   uid: string;
   className?: string;
 }) {
-  const gradId = `ark-rank-crown-${rank}-${uid}`;
-
-  if (rank === 1) {
-    return (
-      <svg
-        viewBox="0 0 40 26"
-        fill="none"
-        aria-hidden="true"
-        className={`pointer-events-none ark-crown-float drop-shadow-[0_2px_7px_rgba(239,68,68,0.6)] ${className || ""}`}
-      >
-        <defs>
-          <linearGradient id={gradId} x1="0" y1="0" x2="40" y2="26" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#fde047" />
-            <stop offset="45%" stopColor="#f97316" />
-            <stop offset="100%" stopColor="#dc2626" />
-          </linearGradient>
-        </defs>
-        {/* Cánh Phượng Hoàng 2 bên */}
-        <path
-          d="M5 19C2 14 1 8 4 4C7 9 10 12 13 14M35 19C38 14 39 8 36 4C33 9 30 12 27 14"
-          stroke={`url(#${gradId})`}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        {/* Thân vương miện */}
-        <path
-          d="M7 21L5 9L13.5 14L20 3L26.5 14L35 9L33 21H7Z"
-          fill={`url(#${gradId})`}
-          stroke="#fffbeb"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-        <rect x="8" y="21.5" width="24" height="2.8" rx="1.4" fill="#b45309" stroke="#fde047" strokeWidth="0.7" />
-        {/* Ngọc đỏ phát sáng chính giữa */}
-        <polygon points="20,9 22.8,14 20,18.5 17.2,14" fill="#fef08a" stroke="#ef4444" strokeWidth="1" />
-      </svg>
-    );
-  }
-
-  if (rank === 2) {
-    return (
-      <svg
-        viewBox="0 0 36 24"
-        fill="none"
-        aria-hidden="true"
-        className={`pointer-events-none ark-crown-float drop-shadow-[0_2px_6px_rgba(56,189,248,0.55)] ${className || ""}`}
-      >
-        <defs>
-          <linearGradient id={gradId} x1="0" y1="0" x2="36" y2="24" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#f8fafc" />
-            <stop offset="50%" stopColor="#7dd3fc" />
-            <stop offset="100%" stopColor="#64748b" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M5 19L3 8L11.5 13L18 3L24.5 13L33 8L31 19H5Z"
-          fill={`url(#${gradId})`}
-          stroke="#e0f2fe"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-        <rect x="6" y="19.5" width="24" height="2.5" rx="1.2" fill="#475569" stroke="#bae6fd" strokeWidth="0.7" />
-        <polygon points="18,9.5 20.4,13.5 18,17 15.6,13.5" fill="#e0f2fe" stroke="#0284c7" strokeWidth="0.9" />
-      </svg>
-    );
-  }
+  const gradId = `ark-crown-3peak-${rank}-${uid}`;
+  const stops =
+    rank === 1
+      ? ["#fde047", "#f59e0b", "#b45309"]
+      : rank === 2
+      ? ["#f8fafc", "#7dd3fc", "#0284c7"]
+      : ["#fed7aa", "#d97706", "#78350f"];
+  const gemColor =
+    rank === 1 ? "#ef4444" : rank === 2 ? "#0ea5e9" : "#fbbf24";
+  const strokeRim =
+    rank === 1 ? "#fffbeb" : rank === 2 ? "#e0f2fe" : "#fef3c7";
 
   return (
     <svg
-      viewBox="0 0 36 24"
+      viewBox="0 0 48 30"
       fill="none"
       aria-hidden="true"
-      className={`pointer-events-none ark-crown-float drop-shadow-[0_2px_6px_rgba(217,119,6,0.5)] ${className || ""}`}
+      className={`pointer-events-none ark-crown-float ${className || ""}`}
+      style={{ filter: "drop-shadow(0 2px 3px rgba(0,0,0,0.45))" }}
     >
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="36" y2="24" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#fde68a" />
-          <stop offset="50%" stopColor="#d97706" />
-          <stop offset="100%" stopColor="#78350f" />
+        <linearGradient id={gradId} x1="0" y1="0" x2="48" y2="30" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={stops[0]} />
+          <stop offset="50%" stopColor={stops[1]} />
+          <stop offset="100%" stopColor={stops[2]} />
         </linearGradient>
       </defs>
+
+      {/* Thân vương miện 3 chóp bo tròn + đáy uốn cong ôm mép trên hình tròn */}
       <path
-        d="M5 19L3 8L11.5 13L18 4L24.5 13L33 8L31 19H5Z"
+        d="M8 24.5 C6.5 19 6 14 7.5 11.5 C9 9.5 11.5 12 14.5 15.5 C16.5 17.8 18.2 15.5 20.5 9.5 C21.8 6 26.2 6 27.5 9.5 C29.8 15.5 31.5 17.8 33.5 15.5 C36.5 12 39 9.5 40.5 11.5 C42 14 41.5 19 40 24.5 Q24 19.2 8 24.5 Z"
         fill={`url(#${gradId})`}
-        stroke="#fef3c7"
-        strokeWidth="1.1"
+        stroke={strokeRim}
+        strokeWidth="1.2"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <rect x="6" y="19.5" width="24" height="2.5" rx="1.2" fill="#78350f" stroke="#fcd34d" strokeWidth="0.7" />
-      <circle cx="18" cy="13.5" r="2.2" fill="#fef3c7" stroke="#92400e" strokeWidth="0.8" />
+
+      {/* Viền đế cong nổi khối */}
+      <path
+        d="M7.8 24.5 Q24 19.2 40.2 24.5 Q40.6 26.5 39.2 27.2 Q24 22.2 8.8 27.2 Q7.4 26.5 7.8 24.5 Z"
+        fill={`url(#${gradId})`}
+        stroke={strokeRim}
+        strokeWidth="0.9"
+      />
+
+      {/* 3 hạt ngọc sáng trên 3 chóp bo tròn */}
+      <circle cx="8.5" cy="10.2" r="2.1" fill={gemColor} stroke="#ffffff" strokeWidth="0.8" />
+      <circle cx="24" cy="5.8" r="2.8" fill={gemColor} stroke="#ffffff" strokeWidth="1" />
+      <circle cx="39.5" cy="10.2" r="2.1" fill={gemColor} stroke="#ffffff" strokeWidth="0.8" />
+
+      {/* Điểm sáng phản chiếu trên ngọc giữa */}
+      <circle cx="23.2" cy="5" r="0.8" fill="#ffffff" opacity="0.9" />
     </svg>
   );
 }
 
 /**
- * Vòng nguyệt quế ôm nửa dưới viền avatar (Top 1 Hoàng Kim, Top 3 Đồng ấm)
+ * Vòng Nguyệt Quế Đối Xứng Tuyệt Đối (viewBox="0 0 120 120", hoàn toàn dùng đường cong Bézier)
  */
-function RankLaurelSvg({
+function SymmetricalLaurelSvg({
   rank,
   uid,
-  className,
 }: {
-  rank: 1 | 3;
+  rank: 1 | 2 | 3;
   uid: string;
-  className?: string;
 }) {
-  const gradId = `ark-laurel-${rank}-${uid}`;
-  const isGold = rank === 1;
+  const gradId = `ark-laurel-sym-${rank}-${uid}`;
+  const jewelGradId = `ark-laurel-gem-${rank}-${uid}`;
+  const stops =
+    rank === 1
+      ? ["#fde047", "#f59e0b", "#b45309"]
+      : rank === 2
+      ? ["#f8fafc", "#7dd3fc", "#0284c7"]
+      : ["#fed7aa", "#d97706", "#78350f"];
+
+  const jewelStops =
+    rank === 1
+      ? ["#fda4af", "#ef4444", "#991b1b"]
+      : rank === 2
+      ? ["#bae6fd", "#0ea5e9", "#0369a1"]
+      : ["#fde68a", "#d97706", "#78350f"];
 
   return (
     <svg
-      viewBox="0 0 80 34"
+      viewBox="0 0 120 120"
       fill="none"
       aria-hidden="true"
-      className={`pointer-events-none drop-shadow-[0_2px_4px_rgba(120,53,15,0.45)] ${className || ""}`}
+      className="pointer-events-none absolute z-30"
+      style={{
+        width: "132%",
+        height: "132%",
+        filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.45))",
+      }}
     >
       <defs>
-        <linearGradient id={gradId} x1="0" y1="0" x2="80" y2="34" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor={isGold ? "#fef08a" : "#fde68a"} />
-          <stop offset="50%" stopColor={isGold ? "#f59e0b" : "#d97706"} />
-          <stop offset="100%" stopColor={isGold ? "#b45309" : "#78350f"} />
+        <linearGradient id={gradId} x1="15" y1="70" x2="105" y2="112" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={stops[0]} />
+          <stop offset="50%" stopColor={stops[1]} />
+          <stop offset="100%" stopColor={stops[2]} />
         </linearGradient>
+        <radialGradient id={jewelGradId} cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stopColor={jewelStops[0]} />
+          <stop offset="55%" stopColor={jewelStops[1]} />
+          <stop offset="100%" stopColor={jewelStops[2]} />
+        </radialGradient>
       </defs>
-      {/* Nhánh trái */}
-      <path
-        d="M8 6C9 18 19 27 37 29"
-        stroke={`url(#${gradId})`}
-        strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <ellipse cx="10" cy="11" rx="3.8" ry="1.9" transform="rotate(-35 10 11)" fill={`url(#${gradId})`} />
-      <ellipse cx="15" cy="18" rx="4" ry="2" transform="rotate(-20 15 18)" fill={`url(#${gradId})`} />
-      <ellipse cx="22" cy="24" rx="4.2" ry="2" transform="rotate(-8 22 24)" fill={`url(#${gradId})`} />
-      <ellipse cx="31" cy="28" rx="4" ry="1.9" transform="rotate(6 31 28)" fill={`url(#${gradId})`} />
 
-      {/* Nhánh phải */}
-      <path
-        d="M72 6C71 18 61 27 43 29"
-        stroke={`url(#${gradId})`}
-        strokeWidth="2.2"
-        strokeLinecap="round"
+      {/* Nhánh trái (15° đến 75° ôm khít nửa dưới viền tròn) */}
+      <g>
+        <path
+          d="M 59 109.5 A 49.5 49.5 0 0 1 12.2 72.8"
+          stroke={`url(#${gradId})`}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        {LEFT_LAUREL_LEAVES.map((leaf, i) => (
+          <path
+            key={i}
+            d={LEAF_PATH}
+            fill={`url(#${gradId})`}
+            stroke="rgba(255,255,255,0.45)"
+            strokeWidth="0.45"
+            transform={`translate(${leaf.x}, ${leaf.y}) rotate(${leaf.rot}) scale(${leaf.scale})`}
+          />
+        ))}
+      </g>
+
+      {/* Nhân bản đối xứng 100% sang nhánh phải */}
+      <g transform="translate(120, 0) scale(-1, 1)">
+        <path
+          d="M 59 109.5 A 49.5 49.5 0 0 1 12.2 72.8"
+          stroke={`url(#${gradId})`}
+          strokeWidth="2.1"
+          strokeLinecap="round"
+        />
+        {LEFT_LAUREL_LEAVES.map((leaf, i) => (
+          <path
+            key={i}
+            d={LEAF_PATH}
+            fill={`url(#${gradId})`}
+            stroke="rgba(255,255,255,0.45)"
+            strokeWidth="0.45"
+            transform={`translate(${leaf.x}, ${leaf.y}) rotate(${leaf.rot}) scale(${leaf.scale})`}
+          />
+        ))}
+      </g>
+
+      {/* Ngọc đính điểm giao hai nhánh đáy (Ruby cho #1, Sapphire cho #2, Hổ phách đồng cho #3) */}
+      <circle
+        cx="60"
+        cy="109.5"
+        r={rank === 1 ? 4.2 : 3.6}
+        fill={`url(#${jewelGradId})`}
+        stroke="#ffffff"
+        strokeWidth="0.9"
       />
-      <ellipse cx="70" cy="11" rx="3.8" ry="1.9" transform="rotate(35 70 11)" fill={`url(#${gradId})`} />
-      <ellipse cx="65" cy="18" rx="4" ry="2" transform="rotate(20 65 18)" fill={`url(#${gradId})`} />
-      <ellipse cx="58" cy="24" rx="4.2" ry="2" transform="rotate(8 58 24)" fill={`url(#${gradId})`} />
-      <ellipse cx="49" cy="28" rx="4" ry="1.9" transform="rotate(-6 49 28)" fill={`url(#${gradId})`} />
+      <circle cx="58.7" cy="108.2" r="1" fill="#ffffff" opacity="0.85" />
     </svg>
+  );
+}
+
+/**
+ * Huy hiệu vương miện nhỏ ở góc dưới phải chỉ hiện khi ngoài Top 3 (!rank || rank > 3) và có donate
+ */
+function SupporterCornerCrownBadge({
+  isDiamond,
+  uid,
+  className,
+}: {
+  isDiamond: boolean;
+  uid: string;
+  className?: string;
+}) {
+  const gradId = `ark-sup-crown-${uid}`;
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute z-30 rounded-full flex items-center justify-center shadow-sm border ${
+        isDiamond
+          ? "bg-slate-900 border-cyan-400"
+          : "bg-amber-950 border-amber-300"
+      } ${className || ""}`}
+    >
+      <svg viewBox="0 0 24 18" fill="none" className="w-[74%] h-[74%]">
+        <defs>
+          <linearGradient id={gradId} x1="0" y1="0" x2="24" y2="18" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor={isDiamond ? "#38bdf8" : "#fef08a"} />
+            <stop offset="50%" stopColor={isDiamond ? "#c084fc" : "#fbbf24"} />
+            <stop offset="100%" stopColor={isDiamond ? "#22d3ee" : "#d97706"} />
+          </linearGradient>
+        </defs>
+        <path
+          d="M3 14 C2.5 11 2.5 8 3.5 6.8 C4.5 5.6 6.2 7.2 8 9.2 C9.2 10.5 10.2 8.2 11.4 4.8 C11.8 3.8 12.2 3.8 12.6 4.8 C13.8 8.2 14.8 10.5 16 9.2 C17.8 7.2 19.5 5.6 20.5 6.8 C21.5 8 21.5 11 21 14 Q12 11.5 3 14 Z"
+          fill={`url(#${gradId})`}
+        />
+        <circle cx="12" cy="4" r="1.4" fill="#ffffff" />
+      </svg>
+    </div>
   );
 }
 
@@ -311,6 +372,10 @@ export default function DecoratedAvatar({
   const validRank = rank === 1 || rank === 2 || rank === 3 ? rank : undefined;
   const isHighRealm = !hasDonateFrame && !validRank && Number(points || 0) >= 3000;
 
+  // Khi kết hợp cùng Rank Top 1–3, nới rộng nhẹ vòng quỹ đạo để bao bọc gọn bên ngoài vòng nguyệt quế
+  const outerRingSize = validRank ? "calc(100% + 16px)" : "calc(100% + 10px)";
+  const outerOrbitSize = validRank ? "calc(100% + 20px)" : "calc(100% + 14px)";
+
   return (
     <div
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${cfg.box} ${className}`}
@@ -342,8 +407,8 @@ export default function DecoratedAvatar({
           <svg
             viewBox="0 0 100 100"
             aria-hidden="true"
-            className={`pointer-events-none absolute ${cfg.ringPad} w-full h-full ark-orbit z-10`}
-            style={{ width: "calc(100% + 10px)", height: "calc(100% + 10px)" }}
+            className="pointer-events-none absolute ark-orbit z-10"
+            style={{ width: outerRingSize, height: outerRingSize }}
           >
             <defs>
               <linearGradient id={`neb1-${uid}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
@@ -352,8 +417,7 @@ export default function DecoratedAvatar({
                 <stop offset="100%" stopColor="#fbbf24" />
               </linearGradient>
             </defs>
-            {/* Viền tối tạo nét trên nền sáng Light Mode */}
-            <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(15,23,42,0.22)" strokeWidth="4" />
+            <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(15,23,42,0.25)" strokeWidth="4" />
             <circle
               cx="50"
               cy="50"
@@ -364,7 +428,6 @@ export default function DecoratedAvatar({
               strokeDasharray="48 12 18 10"
               strokeLinecap="round"
             />
-            {/* Sao băng quét ngang trên quỹ đạo */}
             <path
               d="M50 4 A46 46 0 0 1 76 12"
               fill="none"
@@ -379,8 +442,8 @@ export default function DecoratedAvatar({
           <svg
             viewBox="0 0 100 100"
             aria-hidden="true"
-            className={`pointer-events-none absolute ${cfg.orbitPad} w-full h-full ark-orbit-reverse z-10`}
-            style={{ width: "calc(100% + 14px)", height: "calc(100% + 14px)" }}
+            className="pointer-events-none absolute ark-orbit-reverse z-10"
+            style={{ width: outerOrbitSize, height: outerOrbitSize }}
           >
             <defs>
               <linearGradient id={`neb2-${uid}`} x1="100" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
@@ -403,21 +466,21 @@ export default function DecoratedAvatar({
           </svg>
 
           {/* 4 tinh thể pha lê 4 góc */}
-          <CrystalSvg className={`pointer-events-none absolute -top-1 -left-1 z-20 text-cyan-400 ark-sparkle ark-sparkle-d1 ${cfg.crystalSize}`} />
-          <CrystalSvg className={`pointer-events-none absolute -top-1 -right-1 z-20 text-purple-400 ark-sparkle ark-sparkle-d2 ${cfg.crystalSize}`} />
-          <CrystalSvg className={`pointer-events-none absolute -bottom-1 -left-1 z-20 text-amber-400 ark-sparkle ark-sparkle-d3 ${cfg.crystalSize}`} />
-          <CrystalSvg className={`pointer-events-none absolute -bottom-1 -right-1 z-20 text-cyan-300 ark-sparkle ark-sparkle-d4 ${cfg.crystalSize}`} />
+          <CrystalStarSvg className={`pointer-events-none absolute -top-1 -left-1 z-20 text-cyan-400 ark-sparkle ark-sparkle-d1 ${cfg.crystalSize}`} />
+          <CrystalStarSvg className={`pointer-events-none absolute -top-1 -right-1 z-20 text-purple-400 ark-sparkle ark-sparkle-d2 ${cfg.crystalSize}`} />
+          <CrystalStarSvg className={`pointer-events-none absolute -bottom-1 -left-1 z-20 text-amber-400 ark-sparkle ark-sparkle-d3 ${cfg.crystalSize}`} />
+          <CrystalStarSvg className={`pointer-events-none absolute -bottom-1 -right-1 z-20 text-cyan-300 ark-sparkle ark-sparkle-d4 ${cfg.crystalSize}`} />
         </>
       )}
 
       {isGoldDonor && (
         <>
-          {/* Vòng khắc họa văn Nhật Luân vàng kim (có viền tối nhẹ để sắc nét trên nền trắng) */}
+          {/* Vòng Nhật Luân vàng kim sắc nét (bao quanh ngoài vòng nguyệt quế nếu có Rank) */}
           <svg
             viewBox="0 0 100 100"
             aria-hidden="true"
             className="pointer-events-none absolute z-10 ark-spin-slow"
-            style={{ width: "calc(100% + 9px)", height: "calc(100% + 9px)" }}
+            style={{ width: outerRingSize, height: outerRingSize }}
           >
             <defs>
               <linearGradient id={`sun-${uid}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
@@ -441,11 +504,11 @@ export default function DecoratedAvatar({
             />
           </svg>
 
-          {/* 2 hạt tinh tú phát sáng bay xoay tròn theo quỹ đạo quanh viền */}
+          {/* 2 hạt tinh tú phát sáng bay xoay tròn theo quỹ đạo */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute z-20 ark-orbit"
-            style={{ width: "calc(100% + 12px)", height: "calc(100% + 12px)" }}
+            style={{ width: outerOrbitSize, height: outerOrbitSize }}
           >
             <span
               className={`absolute -top-0.5 left-1/2 -translate-x-1/2 rounded-full bg-amber-300 border border-amber-700/60 shadow-[0_0_8px_#f59e0b] ${cfg.orbSize}`}
@@ -458,7 +521,7 @@ export default function DecoratedAvatar({
       )}
 
       {/* =====================================================================
-          VÒNG RANK (KHI CHƯA CÓ KHUNG QUỸ ĐẠO DONATE HOẶC BỔ TRỢ)
+          VÒNG RANK PHỤ TRỢ (KHI CHƯA CÓ KHUNG QUỸ ĐẠO DONATE)
          ===================================================================== */}
       {!hasDonateFrame && validRank === 1 && (
         <span
@@ -471,10 +534,10 @@ export default function DecoratedAvatar({
         />
       )}
 
-      {validRank === 2 && (
+      {!hasDonateFrame && validRank === 2 && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute ${hasDonateFrame ? "-inset-[1.5px] opacity-85" : cfg.ringPad} rounded-full ark-spin-slow z-10`}
+          className={`pointer-events-none absolute ${cfg.ringPad} rounded-full ark-spin-slow z-10`}
           style={{
             background:
               "conic-gradient(from 0deg, #f8fafc, #38bdf8, #94a3b8, #e0f2fe, #475569, #f8fafc)",
@@ -538,21 +601,25 @@ export default function DecoratedAvatar({
       </div>
 
       {/* =====================================================================
-          LỚP 2: VƯƠNG MIỆN & NGUYỆT QUẾ (THEO rank: 1, 2, 3)
+          LỚP 2: VƯƠNG MIỆN 3 ĐỈNH & NGUYỆT QUẾ ĐỐI XỨNG (rank 1, 2, 3)
          ===================================================================== */}
       {validRank && (
-        <RankCrownSvg
-          rank={validRank}
-          uid={uid}
-          className={`absolute left-1/2 -translate-x-1/2 z-30 ${cfg.crownClass}`}
-        />
+        <>
+          <TopRankCrownSvg
+            rank={validRank}
+            uid={uid}
+            className={`absolute left-1/2 -translate-x-1/2 z-30 ${cfg.crownClass}`}
+          />
+          <SymmetricalLaurelSvg rank={validRank} uid={uid} />
+        </>
       )}
 
-      {(validRank === 1 || validRank === 3) && (
-        <RankLaurelSvg
-          rank={validRank}
+      {/* Chỉ hiển thị huy hiệu vương miện nhỏ ở góc dưới phải của Mạnh Thường Quân khi KHÔNG thuộc Top 1–3 */}
+      {!validRank && hasDonateFrame && (
+        <SupporterCornerCrownBadge
+          isDiamond={isDiamondDonor}
           uid={uid}
-          className={`absolute left-1/2 -translate-x-1/2 z-30 ${cfg.laurelClass}`}
+          className={cfg.cornerCrownWrap}
         />
       )}
     </div>
