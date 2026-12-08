@@ -22,7 +22,10 @@ import {
   Check,
 } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
-import DecoratedAvatar from "@/components/DecoratedAvatar";
+import DecoratedAvatar, {
+  CardStardust,
+  SupporterBadgePill,
+} from "@/components/DecoratedAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   supabase,
@@ -619,67 +622,67 @@ export default function DonatePage() {
                     return (
                       <div
                         key={`${item.user_id || item.donor_name}-${idx}`}
-                        className={`ark-card-shimmer rounded-xl border p-3.5 pt-4 flex items-center justify-between gap-3 ${badge.cardClass}`}
+                        className="ark-border-flow rounded-xl p-[2px] shadow-xs"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="text-lg shrink-0">{badge.medal}</span>
-                          <DecoratedAvatar
-                            src={getUserAvatar(item)}
-                            alt={item.donor_name}
-                            size="lg"
-                            rank={rank}
-                            totalDonated={item.total_amount}
+                        <div className="ark-card-shimmer relative z-10 rounded-[10px] bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-3.5 pt-4 flex items-center justify-between gap-3">
+                          <CardStardust
+                            variant={supporterBadge?.tier === "diamond" ? "diamond" : "gold"}
                           />
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {item.user_id ? (
-                                <Link
-                                  href={`/profile/${item.user_id}`}
-                                  className={`text-xs font-black hover:opacity-80 transition-opacity truncate ${
-                                    supporterBadge?.tier === "diamond"
-                                      ? "ark-text-shine-diamond"
-                                      : "ark-text-shine"
-                                  }`}
-                                >
-                                  {item.donor_name}
-                                </Link>
-                              ) : (
-                                <h4
-                                  className={`text-xs font-black truncate ${
-                                    supporterBadge?.tier === "diamond"
-                                      ? "ark-text-shine-diamond"
-                                      : "ark-text-shine"
-                                  }`}
-                                >
-                                  {item.donor_name}
-                                </h4>
-                              )}
-                              {supporterBadge && (
-                                <span
-                                  className={`ark-card-shimmer px-1.5 py-0.5 rounded text-[9px] font-bold border ${
-                                    supporterBadge.tier === "diamond"
-                                      ? "bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 text-cyan-600 dark:text-cyan-300 border-cyan-500/40"
-                                      : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/35"
-                                  }`}
-                                >
-                                  {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
-                                  {supporterBadge.label}
-                                </span>
-                              )}
+                          <div className="relative z-10 flex items-center gap-3 min-w-0">
+                            <span className="text-lg shrink-0">{badge.medal}</span>
+                            <DecoratedAvatar
+                              src={getUserAvatar(item)}
+                              alt={item.donor_name}
+                              size="lg"
+                              rank={rank}
+                              totalDonated={item.total_amount}
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5 flex-wrap">
+                                {item.user_id ? (
+                                  <Link
+                                    href={`/profile/${item.user_id}`}
+                                    className={`text-xs font-black hover:opacity-80 transition-opacity truncate ${
+                                      supporterBadge?.tier === "diamond"
+                                        ? "ark-text-shine-diamond"
+                                        : "ark-text-shine"
+                                    }`}
+                                  >
+                                    {item.donor_name}
+                                  </Link>
+                                ) : (
+                                  <h4
+                                    className={`text-xs font-black truncate ${
+                                      supporterBadge?.tier === "diamond"
+                                        ? "ark-text-shine-diamond"
+                                        : "ark-text-shine"
+                                    }`}
+                                  >
+                                    {item.donor_name}
+                                  </h4>
+                                )}
+                                {supporterBadge && (
+                                  <SupporterBadgePill
+                                    tier={supporterBadge.tier}
+                                    label={supporterBadge.label}
+                                    compact
+                                  />
+                                )}
+                              </div>
+                              <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                                {item.donation_count}{" "}
+                                {isVi ? "lượt đóng góp" : "contribution(s)"}
+                              </span>
                             </div>
-                            <span className="text-[10px] text-slate-400">
-                              {item.donation_count}{" "}
-                              {isVi ? "lượt đóng góp" : "contribution(s)"}
-                            </span>
                           </div>
-                        </div>
 
-                        <div className="text-right shrink-0">
-                          <div className={`text-xs ${badge.textClass}`}>
-                            {formatVND(item.total_amount)}
-                          </div>
-                          <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                            +{bonusPoints.toLocaleString("vi-VN")}{isVi ? "đ thưởng" : " pts"}
+                          <div className="relative z-10 text-right shrink-0">
+                            <div className={`text-xs ${badge.textClass}`}>
+                              {formatVND(item.total_amount)}
+                            </div>
+                            <div className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                              +{bonusPoints.toLocaleString("vi-VN")}{isVi ? "đ thưởng" : " pts"}
+                            </div>
                           </div>
                         </div>
                       </div>

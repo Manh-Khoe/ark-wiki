@@ -29,7 +29,7 @@ import CharacterCard from "@/components/matchup/CharacterCard";
 import { ConfirmModal } from "@/components/admin/AdminModals";
 import BackButton from "@/components/ui/BackButton";
 import PlayerIdBadge from "@/components/ui/PlayerIdBadge";
-import DecoratedAvatar from "@/components/DecoratedAvatar";
+import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
@@ -667,10 +667,10 @@ export default function ProfilePage() {
                         {rankTitle}
                       </span>
                       {supporterBadge && (
-                        <span className="ark-card-shimmer px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/40">
-                          {supporterBadge.tier === "diamond" ? "💎 " : "🏅 "}
-                          {supporterBadge.label}
-                        </span>
+                        <SupporterBadgePill
+                          tier={supporterBadge.tier}
+                          label={supporterBadge.label}
+                        />
                       )}
                       {profileData?.guild_name && (
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">

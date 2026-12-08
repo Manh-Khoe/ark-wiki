@@ -667,11 +667,13 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ---
 
-## ✨ 24. HỆ THỐNG HIỆU ỨNG AVATAR & THẺ VINH DANH ĐỘNG (PHASE 4.14)
+## ✨ 24. HỆ THỐNG HIỆU ỨNG AVATAR QUỸ ĐẠO & THẺ VINH DANH ĐỘNG (PHASE 4.14–4.15)
 1. **Keyframes & Animation Utilities (`app/globals.css`)**:
-   - Bổ sung `@keyframes`: `ark-spin-slow`, `ark-spin-reverse`, `ark-aura-pulse`, `ark-sparkle`, `ark-card-shimmer`, `ark-text-shine`, cùng các class `.ark-spin-slow`, `.ark-spin-reverse`, `.ark-aura-pulse`, `.ark-sparkle`, `.ark-card-shimmer`, `.ark-text-shine`, `.ark-text-shine-diamond` (hỗ trợ cả Light/Dark Mode, tối ưu GPU `transform`/`opacity` và tôn trọng `prefers-reduced-motion`).
-2. **Component `components/DecoratedAvatar.tsx`**:
-   - Nhận `src`, `alt`, `size` (`sm | md | lg | xl`), `rank`, `totalDonated`, `points`; giữ lớp ngoài không `overflow-hidden` để họa tiết SVG (vương miện, hạt sao, vòng năng lượng) vươn ra tự nhiên, chỉ ảnh `<img>` bên trong dùng `rounded-full overflow-hidden`.
-   - Tự động phân cấp khung hào quang: **Đại Mạnh Thường Quân** (`>= 500.000đ`), **Mạnh Thường Quân** (`> 0`), **Top #1–#3**, và **Cảnh giới cao** (`points >= 3.000`).
-3. **Đồng Bộ Trang Vinh Danh**:
-   - `app/leaderboard/page.tsx`, `app/donate/page.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx` sử dụng `DecoratedAvatar`, hiệu ứng quét sáng thẻ/huy hiệu `ark-card-shimmer` và chữ ánh kim `ark-text-shine` / `ark-text-shine-diamond`.
+   - Bổ sung `@keyframes`: `ark-spin-slow`, `ark-spin-reverse`, `ark-orbit`, `ark-orbit-reverse`, `ark-aura-pulse`, `ark-sparkle`, `ark-crown-float`, `ark-border-flow`, `ark-stardust-float`, `ark-card-shimmer`, `ark-text-shine`, cùng các class `.ark-border-flow`, `.ark-border-flow-silver`, `.ark-border-flow-bronze`, `.ark-stardust`, `.ark-crown-float`, `.ark-supporter-badge` (tối ưu GPU, tương phản cao trên cả Light Mode/Dark Mode, tôn trọng `prefers-reduced-motion`).
+2. **Component `components/DecoratedAvatar.tsx` (2 Lớp Rank & Donate Độc Lập)**:
+   - **Lớp Khung Quỹ Đạo (`totalDonated`)**: `>= 500.000đ` (2 vòng SVG tinh vân tím–cyan–vàng xoay ngược chiều + 4 tinh thể pha lê + sao băng), `> 0` (vòng Nhật Luân vàng kim có viền tối tương phản + 2 hạt tinh tú bay xoay quanh quỹ đạo).
+   - **Lớp Vương Miện & Nguyệt Quế (`rank`)**: Top #1 (vương miện Phượng Hoàng Đỏ–Vàng + nguyệt quế hoàng kim), Top #2 (vương miện Bạch Kim–Xanh Băng + vòng ánh bạc), Top #3 (vương miện Đồng + nguyệt quế đồng), hoặc Cảnh giới cao (`points >= 3.000`).
+   - Chia sẻ chung `SupporterBadgePill` và `CardStardust` cho `/leaderboard`, `/donate`, `/profile` và `/profile/[id]`.
+3. **Đồng Bộ Thẻ Vinh Danh Top & Donate**:
+   - `app/leaderboard/page.tsx`: Thẻ Top #1 sử dụng viền chạy vòng `ark-border-flow`, bụi sao bay `CardStardust` và tia quét sáng `ark-card-shimmer`; Top #2 & #3 dùng viền ánh bạc (`ark-border-flow-silver`) / đồng (`ark-border-flow-bronze`) + tia quét sáng; huy hiệu Mạnh Thường Quân độ tương phản cao.
+   - `app/donate/page.tsx`: Thẻ Bảng Vàng Tri Ân sử dụng `ark-border-flow`, `CardStardust`, `DecoratedAvatar` và tên chuyển sắc vàng hổ phách.
