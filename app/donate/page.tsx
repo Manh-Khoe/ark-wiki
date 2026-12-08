@@ -629,7 +629,6 @@ export default function DonatePage() {
                                 src={getUserAvatar(item)}
                                 alt={item.donor_name}
                                 size="lg"
-                                rank={rank}
                                 totalDonated={item.total_amount}
                               />
                             </div>
