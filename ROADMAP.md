@@ -129,8 +129,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Thêm công thức quy đổi `1.000đ donate = +50 điểm` (`calculateContributorPoints`), huy hiệu `Mạnh Thường Quân` / `Đại Mạnh Thường Quân` (`getSupporterBadge`) và viền avatar ánh vàng `ring-2 ring-amber-400`.
   - Liên kết `user_id` khi gửi donate, nâng cấp Bảng Vàng Tri Ân (`/donate`) hiển thị avatar + huy hiệu + điểm thưởng quy đổi, và thêm dropdown gắn `user_id` cho Admin tại `AdminModerationTab.tsx`.
   - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`supabase_migration.sql` Mục 15).
-- [x] **Giai đoạn 4.14–4.17 (Khung Hình Thoi 45° Sắc Nét, Top 3 Ngang Desktop & Thanh Nổi Mobile):**
-  - Thiết kế lại `components/DecoratedAvatar.tsx` với vương miện 3 đỉnh (`ark-crown-float`), khung hình thoi xoay 45° hình học sắc nét (`GeometricDiamondCrest`) cho Top 1–3 và viền tròn kim loại kép vàng kim cho Mạnh Thường Quân.
-  - Tách bố cục Top 3 Responsive trên `/leaderboard`: Bục 3 cột dọc trên Mobile (`< md`) và 3 thẻ nằm ngang (`md:grid-cols-3`) trên Desktop kèm số thứ hạng chìm `01`/`02`/`03` và Foil Shimmer.
-  - Giới hạn thanh nổi thứ hạng ở đáy màn hình chỉ hiển thị trên Mobile (`md:hidden`) kết hợp padding `pb-24 md:pb-12`; đồng bộ `DecoratedAvatar` trên `/donate`, `/profile` và `/profile/[id]`.
+- [x] **Giai đoạn 4.14–4.18 (Khung Hình Thoi Xoay Ngược Chiều, Đồng Tâm Viền Donor & Responsive Mobile Donate):**
+  - Bổ sung `ark-diamond-cw`, `ark-diamond-ccw`, `ark-diamond-breathe` (`app/globals.css`) và căn đồng tâm tuyệt đối viền kim loại kép vàng kim cho Mạnh Thường Quân (`components/DecoratedAvatar.tsx`).
+  - Tách bố cục Top 3 Responsive trên `/leaderboard`: Bục 3 cột dọc trên Mobile (`< md`), 3 thẻ ngang trên Desktop (`md:grid-cols-3`) kèm số thứ hạng chìm `01`/`02`/`03` và thanh nổi đáy chỉ hiện trên Mobile (`md:hidden`).
+  - Chuyển thẻ Bảng Vàng Tri Ân (`/donate`) sang `flex-col sm:flex-row` chống đè chữ trên Mobile và căn giữa `DecoratedAvatar` ở mục Lời Nhắn Động Viên.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

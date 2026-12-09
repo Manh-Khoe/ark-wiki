@@ -669,12 +669,12 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ## ✨ 24. HỆ THỐNG KHUNG HÌNH THOI 45° SẮC NÉT & BỐ CỤC BẢNG XẾP HẠNG RESPONSIVE (PHASE 4.14–4.17)
 1. **Keyframes & Foil Shimmer (`app/globals.css`)**:
-   - Cung cấp hiệu ứng `ark-border-flow` / `ark-border-flow-silver` / `ark-border-flow-bronze`, `ark-crown-float`, `ark-card-shimmer` (Foil Shimmer lướt chéo), `ark-text-shine` và `.ark-supporter-badge` (tối ưu GPU, tương phản cao trên cả Light Mode/Dark Mode, tôn trọng `prefers-reduced-motion`).
-2. **Component `components/DecoratedAvatar.tsx` (Vương Miện 3 Đỉnh + Khung Hình Thoi 45°)**:
-   - **Khung Hình Thoi Hình Học (`GeometricDiamondCrest`)**: Loại bỏ hoàn toàn vòng nguyệt quế nhiều lá và hạt tròn quỹ đạo để chống răng cưa; dùng khung vuông xoay 45° sắc nét cho `rank === 1` (2 khung Vàng Kim – Hổ Phách lồng lệch góc kèm 4 điểm sáng kim cương `animate-pulse`), `rank === 2` (2 khung Bạch Kim – Xanh Băng lồng lệch góc) và `rank === 3` (1 khung Đồng Ánh Kim), kết hợp cùng **Vương Miện 3 Đỉnh** (`TopRankCrownSvg` nhấp nhô `ark-crown-float`).
-   - **Mạnh Thường Quân (`totalDonated > 0`)**: Ngoài Top 3 hiển thị viền tròn kim loại kép vàng kim siêu mảnh kèm vệt sáng lướt ngang nhẹ nhàng (không gắn vương miện); nếu nằm trong Top 1–3 thì cộng hưởng ánh hào quang vàng ấm phía sau khung hình thoi.
-   - Chia sẻ `SupporterBadgePill` đồng bộ trên `/leaderboard`, `/donate`, `/profile` và `/profile/[id]`.
-3. **Bố Cục Top 3 Responsive & Thanh Nổi Đáy (`app/leaderboard/page.tsx`)**:
-   - **Mobile (`< md`)**: Giữ bục vinh danh 3 cột dọc (`#2` – `#1` – `#3`).
+   - Cung cấp hiệu ứng `ark-diamond-cw` (20s), `ark-diamond-ccw` (26s), `ark-diamond-breathe` (3.6s), `ark-border-flow` / `ark-border-flow-silver` / `ark-border-flow-bronze`, `ark-crown-float`, `ark-card-shimmer` (đặt trong `@layer components` để không đè `position: absolute` của Tailwind v4), `ark-text-shine` và `.ark-supporter-badge` (tối ưu GPU, tương phản cao trên cả Light/Dark Mode, tôn trọng `prefers-reduced-motion`).
+2. **Component `components/DecoratedAvatar.tsx` (Vương Miện 3 Đỉnh + Khung Hình Thoi Xoay Ngược Chiều)**:
+   - **Khung Hình Thoi Hình Học (`GeometricDiamondCrest`)**: Loại bỏ hoàn toàn vòng nguyệt quế nhiều lá và hạt tròn quỹ đạo để chống răng cưa; dùng khung vuông xoay 45° lồng nhau xoay ngược chiều (`ark-diamond-cw` / `ark-diamond-ccw`) kết hợp nhịp thở phóng to thu nhỏ (`ark-diamond-breathe`) cho `rank === 1` (Vàng Kim – Hổ Phách + 4 điểm sáng `animate-pulse`), `rank === 2` (Bạch Kim – Xanh Băng) và `rank === 3` (Đồng Ánh Kim), kết hợp cùng **Vương Miện 3 Đỉnh** (`TopRankCrownSvg` nhấp nhô `ark-crown-float`).
+   - **Mạnh Thường Quân (`totalDonated > 0`)**: Ngoài Top 3 hiển thị viền tròn kim loại kép vàng kim siêu mảnh căn đồng tâm tuyệt đối (`-inset-1`) kèm vệt sáng lướt ngang nhẹ nhàng (không gắn vương miện); nếu nằm trong Top 1–3 thì cộng hưởng ánh hào quang vàng ấm phía sau khung hình thoi.
+   - Chia sẻ `SupporterBadgePill` (kèm `whitespace-nowrap`) đồng bộ trên `/leaderboard`, `/donate`, `/profile` và `/profile/[id]`.
+3. **Bố Cục Top 3 Responsive, Thanh Nổi Đáy & Trang Donate**:
+   - **Mobile (`< md`)**: Giữ bục vinh danh 3 cột dọc (`#2` – `#1` – `#3`); trên `/donate`, thẻ Bảng Vàng Tri Ân chuyển sang `flex-col sm:flex-row` kèm `whitespace-nowrap` để cụm tiền tệ (`self-end`) không đè lên huy hiệu Mạnh Thường Quân.
    - **Desktop (`md:`+)**: Hiển thị 3 thẻ nằm ngang (`md:grid-cols-3`) thoáng đãng kèm số thứ hạng chìm (`01`, `02`, `03`) ở góc phải, viền gradient và Foil Shimmer cho cả 3 thẻ Top 1, 2, 3.
    - **Thanh nổi đáy**: Ẩn trên Desktop (`md:hidden`) để không che tiêu đề Bảng Tổng Sắp và tránh trùng lặp banner đầu trang; tăng `pb-24 md:pb-12` trên container để không che dòng cuối trên Mobile.

@@ -16,8 +16,7 @@ const SIZE_CONFIG = {
   sm: {
     box: "w-8 h-8",
     text: "text-xs font-bold",
-    ringPad: "-inset-[2.5px]",
-    auraPad: "-inset-[6px]",
+    ringPad: "-inset-1",
     diamondPad: "inset-[0px]",
     crownClass: "w-5 h-3.5 -top-[7px]",
     gemDot: "w-1 h-1",
@@ -25,8 +24,7 @@ const SIZE_CONFIG = {
   md: {
     box: "w-10 h-10",
     text: "text-sm font-bold",
-    ringPad: "-inset-[3px]",
-    auraPad: "-inset-[7px]",
+    ringPad: "-inset-1",
     diamondPad: "-inset-[1px]",
     crownClass: "w-6 h-4 -top-[9px]",
     gemDot: "w-1.5 h-1.5",
@@ -34,8 +32,7 @@ const SIZE_CONFIG = {
   lg: {
     box: "w-14 h-14 sm:w-16 sm:h-16",
     text: "text-base sm:text-lg font-black",
-    ringPad: "-inset-[3.5px]",
-    auraPad: "-inset-[10px]",
+    ringPad: "-inset-1",
     diamondPad: "-inset-[2px]",
     crownClass: "w-10 h-6.5 -top-[13px]",
     gemDot: "w-1.5 h-1.5",
@@ -43,8 +40,7 @@ const SIZE_CONFIG = {
   xl: {
     box: "w-16 h-16 sm:w-20 sm:h-20",
     text: "text-xl sm:text-2xl font-black",
-    ringPad: "-inset-[4px]",
-    auraPad: "-inset-[12px]",
+    ringPad: "-inset-1",
     diamondPad: "-inset-[3px]",
     crownClass: "w-12 h-7.5 -top-[16px]",
     gemDot: "w-2 h-2",
@@ -116,7 +112,7 @@ function TopRankCrownSvg({
 }
 
 /**
- * Khung Hình Thoi Hình Học 45° sắc nét tuyệt đối cho Top 1, 2, 3
+ * Khung Hình Thoi Hình Học 45° xoay ngược chiều + nhịp thở đồng tâm cho Top 1, 2, 3
  */
 function GeometricDiamondCrest({
   rank,
@@ -130,28 +126,28 @@ function GeometricDiamondCrest({
   if (rank === 1) {
     return (
       <div aria-hidden="true" className={`pointer-events-none absolute ${diamondPad} z-10`}>
-        {/* Khung vuông xoay lệch góc thứ 2 tạo chiều sâu Vàng Hổ Phách */}
-        <span
-          className="absolute inset-0 rotate-[32deg] rounded-[3px] border-[1.5px] border-amber-600/80 dark:border-amber-500/75"
-        />
-        {/* Khung vuông chính xoay 45° Vàng Kim - Hổ Phách */}
-        <span
-          className="absolute inset-0 rotate-45 rounded-[3px] border-[1.5px] border-amber-500 dark:border-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.38)]"
-        >
-          {/* 4 điểm sáng kim cương tại 4 đỉnh nhấp nháy dịu nhẹ */}
-          <span
-            className={`absolute -top-1 -left-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
-          />
-          <span
-            className={`absolute -top-1 -right-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
-          />
-          <span
-            className={`absolute -bottom-1 -right-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
-          />
-          <span
-            className={`absolute -bottom-1 -left-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
-          />
-        </span>
+        {/* Khung trong: xoay ngược chiều kim đồng hồ (26s) + nhịp thở */}
+        <div className="pointer-events-none absolute inset-0 origin-center ark-diamond-ccw">
+          <span className="absolute inset-0 origin-center rounded-[3px] border-[1.5px] border-amber-600/80 dark:border-amber-500/75 ark-diamond-breathe" />
+        </div>
+
+        {/* Khung ngoài: xoay thuận chiều kim đồng hồ (20s) + nhịp thở + 4 điểm sáng kim cương */}
+        <div className="pointer-events-none absolute inset-0 origin-center ark-diamond-cw">
+          <span className="absolute inset-0 origin-center rounded-[3px] border-[1.5px] border-amber-500 dark:border-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.38)] ark-diamond-breathe">
+            <span
+              className={`absolute -top-1 -left-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
+            />
+            <span
+              className={`absolute -top-1 -right-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
+            />
+            <span
+              className={`absolute -bottom-1 -right-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
+            />
+            <span
+              className={`absolute -bottom-1 -left-1 rounded-[1px] bg-amber-100 border border-amber-600/70 dark:border-amber-200 shadow-[0_0_6px_#fbbf24] animate-pulse ${gemDot}`}
+            />
+          </span>
+        </div>
       </div>
     );
   }
@@ -159,24 +155,25 @@ function GeometricDiamondCrest({
   if (rank === 2) {
     return (
       <div aria-hidden="true" className={`pointer-events-none absolute ${diamondPad} z-10`}>
-        {/* Khung vuông xoay lệch góc Bạch Kim */}
-        <span
-          className="absolute inset-0 rotate-[32deg] rounded-[3px] border-[1.5px] border-slate-400/80 dark:border-slate-300/70"
-        />
-        {/* Khung vuông chính xoay 45° Xanh Băng (#38bdf8) */}
-        <span
-          className="absolute inset-0 rotate-45 rounded-[3px] border-[1.5px] border-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.35)]"
-        />
+        {/* Khung trong: Bạch Kim xoay ngược chiều + nhịp thở */}
+        <div className="pointer-events-none absolute inset-0 origin-center ark-diamond-ccw">
+          <span className="absolute inset-0 origin-center rounded-[3px] border-[1.5px] border-slate-400/80 dark:border-slate-300/70 ark-diamond-breathe" />
+        </div>
+
+        {/* Khung ngoài: Xanh Băng (#38bdf8) xoay thuận chiều + nhịp thở */}
+        <div className="pointer-events-none absolute inset-0 origin-center ark-diamond-cw">
+          <span className="absolute inset-0 origin-center rounded-[3px] border-[1.5px] border-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.35)] ark-diamond-breathe" />
+        </div>
       </div>
     );
   }
 
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute ${diamondPad} z-10`}>
-      {/* Một khung vuông xoay 45° Đồng Ánh Kim (#d97706) */}
-      <span
-        className="absolute inset-0 rotate-45 rounded-[3px] border-[1.5px] border-amber-600 dark:border-amber-500 shadow-[0_0_5px_rgba(217,119,6,0.3)]"
-      />
+      {/* Khung Đồng Ánh Kim xoay thuận chiều + nhịp thở */}
+      <div className="pointer-events-none absolute inset-0 origin-center ark-diamond-cw">
+        <span className="absolute inset-0 origin-center rounded-[3px] border-[1.5px] border-amber-600 dark:border-amber-500 shadow-[0_0_5px_rgba(217,119,6,0.3)] ark-diamond-breathe" />
+      </div>
     </div>
   );
 }
@@ -195,7 +192,7 @@ export function SupporterBadgePill({
 }) {
   return (
     <span
-      className={`ark-card-shimmer inline-flex items-center gap-0.5 rounded font-bold border shrink-0 ${
+      className={`ark-card-shimmer inline-flex items-center gap-0.5 rounded font-bold border shrink-0 whitespace-nowrap ${
         compact ? "px-1.5 py-0.2 text-[8.5px]" : "px-2 py-0.5 text-[10px]"
       } ${tier === "diamond" ? "ark-supporter-badge-diamond" : "ark-supporter-badge"}`}
     >
@@ -237,12 +234,12 @@ export default function DecoratedAvatar({
       className={`relative inline-flex items-center justify-center shrink-0 select-none ${cfg.box} ${className}`}
     >
       {/* =====================================================================
-          HÀO QUANG TỎA MỀM PHÍA SAU (CỘNG HƯỞNG VÀNG ẤM NẾU TOP 1–3 CÓ DONATE)
+          HÀO QUANG TỎA MỀM ĐỒNG TÂM PHÍA SAU AVATAR
          ===================================================================== */}
       {(hasDonate || validRank || isHighRealm) && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-[10px] rounded-full blur-[9px]"
+          className="pointer-events-none absolute -inset-2.5 rounded-full blur-[8px]"
           style={{
             background:
               validRank && hasDonate
@@ -261,11 +258,11 @@ export default function DecoratedAvatar({
       )}
 
       {/* =====================================================================
-          KHUNG HÌNH THOI 45° ĐỐI XỨNG (CHO TOP 1, 2, 3)
+          KHUNG HÌNH THOI 45° ĐỐI XỨNG XOAY NGƯỢC CHIỀU & NHỊP THỞ (TOP 1–3)
          ===================================================================== */}
       {validRank && (
         <div
-          className="contents"
+          className="pointer-events-none absolute inset-0 z-10"
           style={
             hasDonate
               ? { filter: "drop-shadow(0 0 8px rgba(245, 158, 11, 0.55))" }
@@ -281,22 +278,24 @@ export default function DecoratedAvatar({
       )}
 
       {/* =====================================================================
-          VIỀN TRÒN KIM LOẠI KÉP SIÊU MẢNH + VỆT SÁNG LƯỚT NGANG (NGOÀI TOP 3 CÓ DONATE)
+          VIỀN TRÒN KIM LOẠI KÉP ĐỒNG TÂM TUYỆT ĐỐI (NGOÀI TOP 3 CÓ DONATE)
          ===================================================================== */}
       {!validRank && hasDonate && (
         <div
           aria-hidden="true"
-          className={`ark-card-shimmer pointer-events-none absolute ${cfg.ringPad} rounded-full z-10 p-[2px] ${
+          className={`pointer-events-none absolute ${cfg.ringPad} rounded-full z-10 ${
             isDiamondDonor
-              ? "border border-cyan-500/80 dark:border-cyan-400/85 ring-1 ring-amber-400/70"
-              : "border border-amber-600/85 dark:border-amber-400/85"
+              ? "border-[1.5px] border-cyan-500/85 dark:border-cyan-400/90 ring-1 ring-amber-400/75"
+              : "border-[1.5px] border-amber-600/90 dark:border-amber-400/90"
           }`}
           style={{
             boxShadow: isDiamondDonor
-              ? "inset 0 0 0 1px rgba(251, 191, 36, 0.65)"
-              : "inset 0 0 0 1px rgba(251, 191, 36, 0.72)",
+              ? "inset 0 0 0 1px rgba(251, 191, 36, 0.7)"
+              : "inset 0 0 0 1px rgba(251, 191, 36, 0.75)",
           }}
-        />
+        >
+          <span className="block w-full h-full rounded-full overflow-hidden ark-card-shimmer" />
+        </div>
       )}
 
       {/* Viền thanh thoát cho Cảnh giới cao (>= 3000) khi không thuộc Top 3 hay Donate */}
@@ -307,7 +306,7 @@ export default function DecoratedAvatar({
         />
       )}
 
-      {/* Lớp tách nét mỏng giữa khung trang trí và ảnh tròn */}
+      {/* Lớp tách nét mỏng đồng tâm giữa khung trang trí và ảnh tròn */}
       {(validRank || hasDonate || isHighRealm) && (
         <span
           aria-hidden="true"

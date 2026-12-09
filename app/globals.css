@@ -36,7 +36,7 @@
   }
 }
 
-@keyframes ark-orbit {
+@keyframes ark-diamond-cw {
   from {
     transform: rotate(0deg);
   }
@@ -45,12 +45,22 @@
   }
 }
 
-@keyframes ark-orbit-reverse {
+@keyframes ark-diamond-ccw {
   from {
-    transform: rotate(360deg);
+    transform: rotate(0deg);
   }
   to {
-    transform: rotate(0deg);
+    transform: rotate(-360deg);
+  }
+}
+
+@keyframes ark-diamond-breathe {
+  0%,
+  100% {
+    transform: rotate(45deg) scale(1);
+  }
+  50% {
+    transform: rotate(45deg) scale(1.07);
   }
 }
 
@@ -99,23 +109,6 @@
   }
 }
 
-@keyframes ark-stardust-float {
-  0% {
-    transform: translateY(8px) scale(0.6);
-    opacity: 0;
-  }
-  22% {
-    opacity: 0.92;
-  }
-  75% {
-    opacity: 0.68;
-  }
-  100% {
-    transform: translateY(-28px) scale(1.08);
-    opacity: 0;
-  }
-}
-
 @keyframes ark-card-shimmer {
   0% {
     transform: translateX(-140%) skewX(-20deg);
@@ -143,265 +136,238 @@
   }
 }
 
-.ark-spin-slow {
-  animation: ark-spin-slow 7s linear infinite;
-  will-change: transform;
-}
+@layer components {
+  .ark-spin-slow {
+    animation: ark-spin-slow 7s linear infinite;
+    will-change: transform;
+  }
 
-.ark-spin-reverse {
-  animation: ark-spin-reverse 9.5s linear infinite;
-  will-change: transform;
-}
+  .ark-spin-reverse {
+    animation: ark-spin-reverse 9.5s linear infinite;
+    will-change: transform;
+  }
 
-.ark-orbit {
-  animation: ark-orbit 5.2s linear infinite;
-  will-change: transform;
-}
+  .ark-diamond-cw {
+    animation: ark-diamond-cw 20s linear infinite;
+    will-change: transform;
+  }
 
-.ark-orbit-reverse {
-  animation: ark-orbit-reverse 7.6s linear infinite;
-  will-change: transform;
-}
+  .ark-diamond-ccw {
+    animation: ark-diamond-ccw 26s linear infinite;
+    will-change: transform;
+  }
 
-.ark-aura-pulse {
-  animation: ark-aura-pulse 2.8s ease-in-out infinite;
-  will-change: transform, opacity;
-}
+  .ark-diamond-breathe {
+    animation: ark-diamond-breathe 3.6s ease-in-out infinite;
+    will-change: transform;
+  }
 
-.ark-sparkle {
-  animation: ark-sparkle 2.4s ease-in-out infinite;
-  will-change: transform, opacity;
-}
+  .ark-aura-pulse {
+    animation: ark-aura-pulse 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
 
-.ark-sparkle-d1 {
-  animation-delay: 0s;
-}
+  .ark-sparkle {
+    animation: ark-sparkle 2.4s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
 
-.ark-sparkle-d2 {
-  animation-delay: 0.6s;
-}
+  .ark-crown-float {
+    animation: ark-crown-float 2.6s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
 
-.ark-sparkle-d3 {
-  animation-delay: 1.2s;
-}
+  /* Animated Conic Card Borders */
+  .ark-border-flow,
+  .ark-border-flow-silver,
+  .ark-border-flow-bronze {
+    position: relative;
+    overflow: hidden;
+  }
 
-.ark-sparkle-d4 {
-  animation-delay: 1.8s;
-}
+  .ark-border-flow::before,
+  .ark-border-flow-silver::before,
+  .ark-border-flow-bronze::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 220%;
+    aspect-ratio: 1;
+    pointer-events: none;
+    animation: ark-border-flow 4.2s linear infinite;
+    will-change: transform;
+    z-index: 0;
+  }
 
-.ark-crown-float {
-  animation: ark-crown-float 2.6s ease-in-out infinite;
-  will-change: transform, opacity;
-}
+  .ark-border-flow::before {
+    background: conic-gradient(
+      from 0deg,
+      #d97706 0deg,
+      #f59e0b 65deg,
+      #fef08a 120deg,
+      #ea580c 195deg,
+      #ef4444 260deg,
+      #fbbf24 315deg,
+      #d97706 360deg
+    );
+  }
 
-/* Animated Conic Card Borders */
-.ark-border-flow,
-.ark-border-flow-silver,
-.ark-border-flow-bronze {
-  position: relative;
-  overflow: hidden;
-}
+  .ark-border-flow-silver::before {
+    background: conic-gradient(
+      from 0deg,
+      #64748b 0deg,
+      #06b6d4 75deg,
+      #f8fafc 145deg,
+      #38bdf8 220deg,
+      #94a3b8 295deg,
+      #64748b 360deg
+    );
+    animation-duration: 5.5s;
+  }
 
-.ark-border-flow::before,
-.ark-border-flow-silver::before,
-.ark-border-flow-bronze::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 220%;
-  aspect-ratio: 1;
-  pointer-events: none;
-  animation: ark-border-flow 4.2s linear infinite;
-  will-change: transform;
-  z-index: 0;
-}
+  .ark-border-flow-bronze::before {
+    background: conic-gradient(
+      from 0deg,
+      #78350f 0deg,
+      #d97706 85deg,
+      #fde68a 150deg,
+      #b45309 235deg,
+      #92400e 310deg,
+      #78350f 360deg
+    );
+    animation-duration: 6s;
+  }
 
-.ark-border-flow::before {
-  background: conic-gradient(
-    from 0deg,
-    #d97706 0deg,
-    #f59e0b 65deg,
-    #fef08a 120deg,
-    #ea580c 195deg,
-    #ef4444 260deg,
-    #fbbf24 315deg,
-    #d97706 360deg
-  );
-}
+  /* Card / Badge diagonal Foil Shimmer sweep */
+  .ark-card-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
 
-.ark-border-flow-silver::before {
-  background: conic-gradient(
-    from 0deg,
-    #64748b 0deg,
-    #06b6d4 75deg,
-    #f8fafc 145deg,
-    #38bdf8 220deg,
-    #94a3b8 295deg,
-    #64748b 360deg
-  );
-  animation-duration: 5.5s;
-}
+  .ark-card-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 100%
+    );
+    pointer-events: none;
+    animation: ark-card-shimmer 5.2s ease-in-out infinite;
+    will-change: transform, opacity;
+  }
 
-.ark-border-flow-bronze::before {
-  background: conic-gradient(
-    from 0deg,
-    #78350f 0deg,
-    #d97706 85deg,
-    #fde68a 150deg,
-    #b45309 235deg,
-    #92400e 310deg,
-    #78350f 360deg
-  );
-  animation-duration: 6s;
-}
+  .dark .ark-card-shimmer::after {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.18) 50%,
+      transparent 100%
+    );
+  }
 
-/* Stardust floating particles inside cards */
-.ark-stardust {
-  animation: ark-stardust-float 3.6s ease-in-out infinite;
-  will-change: transform, opacity;
-}
+  /* High-contrast Metallic Name Text Shine (Light Mode + Dark Mode) */
+  .ark-text-shine {
+    background-image: linear-gradient(
+      90deg,
+      #b45309 0%,
+      #d97706 24%,
+      #f59e0b 46%,
+      #ea580c 68%,
+      #d97706 86%,
+      #b45309 100%
+    );
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: ark-text-shine 3.4s linear infinite;
+  }
 
-.ark-stardust-d1 {
-  animation-delay: 0s;
-}
-.ark-stardust-d2 {
-  animation-delay: 0.75s;
-}
-.ark-stardust-d3 {
-  animation-delay: 1.5s;
-}
-.ark-stardust-d4 {
-  animation-delay: 2.25s;
-}
-.ark-stardust-d5 {
-  animation-delay: 2.9s;
-}
+  .dark .ark-text-shine {
+    background-image: linear-gradient(
+      90deg,
+      #fbbf24 0%,
+      #fef08a 28%,
+      #ffffff 50%,
+      #fb923c 72%,
+      #f59e0b 100%
+    );
+  }
 
-/* Card / Badge diagonal Foil Shimmer sweep (slow & dignified) */
-.ark-card-shimmer {
-  position: relative;
-  overflow: hidden;
-}
+  .ark-text-shine-diamond {
+    background-image: linear-gradient(
+      90deg,
+      #0369a1 0%,
+      #4f46e5 30%,
+      #be185d 52%,
+      #0891b2 76%,
+      #0369a1 100%
+    );
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: ark-text-shine 3s linear infinite;
+  }
 
-.ark-card-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.45) 50%,
-    transparent 100%
-  );
-  pointer-events: none;
-  animation: ark-card-shimmer 5.2s ease-in-out infinite;
-  will-change: transform, opacity;
-}
+  .dark .ark-text-shine-diamond {
+    background-image: linear-gradient(
+      90deg,
+      #38bdf8 0%,
+      #a5b4fc 28%,
+      #ffffff 50%,
+      #f472b6 74%,
+      #22d3ee 100%
+    );
+  }
 
-.dark .ark-card-shimmer::after {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.18) 50%,
-    transparent 100%
-  );
-}
+  /* High-contrast Supporter Badges */
+  .ark-supporter-badge {
+    background: linear-gradient(135deg, rgba(217, 119, 6, 0.22), rgba(234, 88, 12, 0.16));
+    color: #9a3412;
+    border-color: rgba(217, 119, 6, 0.65);
+  }
 
-/* High-contrast Metallic Name Text Shine (Light Mode + Dark Mode) */
-.ark-text-shine {
-  background-image: linear-gradient(
-    90deg,
-    #b45309 0%,
-    #d97706 24%,
-    #f59e0b 46%,
-    #ea580c 68%,
-    #d97706 86%,
-    #b45309 100%
-  );
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: ark-text-shine 3.4s linear infinite;
-}
+  .dark .ark-supporter-badge {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(234, 88, 12, 0.18));
+    color: #fcd34d;
+    border-color: rgba(251, 191, 36, 0.5);
+  }
 
-.dark .ark-text-shine {
-  background-image: linear-gradient(
-    90deg,
-    #fbbf24 0%,
-    #fef08a 28%,
-    #ffffff 50%,
-    #fb923c 72%,
-    #f59e0b 100%
-  );
-}
+  .ark-supporter-badge-diamond {
+    background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(99, 102, 241, 0.2));
+    color: #0e7490;
+    border-color: rgba(8, 145, 178, 0.6);
+  }
 
-.ark-text-shine-diamond {
-  background-image: linear-gradient(
-    90deg,
-    #0369a1 0%,
-    #4f46e5 30%,
-    #be185d 52%,
-    #0891b2 76%,
-    #0369a1 100%
-  );
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: ark-text-shine 3s linear infinite;
-}
-
-.dark .ark-text-shine-diamond {
-  background-image: linear-gradient(
-    90deg,
-    #38bdf8 0%,
-    #a5b4fc 28%,
-    #ffffff 50%,
-    #f472b6 74%,
-    #22d3ee 100%
-  );
-}
-
-/* High-contrast Supporter Badges */
-.ark-supporter-badge {
-  background: linear-gradient(135deg, rgba(217, 119, 6, 0.22), rgba(234, 88, 12, 0.16));
-  color: #9a3412;
-  border-color: rgba(217, 119, 6, 0.65);
-}
-
-.dark .ark-supporter-badge {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(234, 88, 12, 0.18));
-  color: #fcd34d;
-  border-color: rgba(251, 191, 36, 0.5);
-}
-
-.ark-supporter-badge-diamond {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.22), rgba(99, 102, 241, 0.2));
-  color: #0e7490;
-  border-color: rgba(8, 145, 178, 0.6);
-}
-
-.dark .ark-supporter-badge-diamond {
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.22));
-  color: #67e8f9;
-  border-color: rgba(34, 211, 238, 0.55);
+  .dark .ark-supporter-badge-diamond {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(168, 85, 247, 0.22));
+    color: #67e8f9;
+    border-color: rgba(34, 211, 238, 0.55);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ark-spin-slow,
   .ark-spin-reverse,
-  .ark-orbit,
-  .ark-orbit-reverse,
+  .ark-diamond-cw,
+  .ark-diamond-ccw,
   .ark-aura-pulse,
   .ark-sparkle,
   .ark-crown-float,
-  .ark-stardust,
   .ark-text-shine,
   .ark-text-shine-diamond {
     animation: none !important;
+  }
+
+  .ark-diamond-breathe {
+    animation: none !important;
+    transform: rotate(45deg) scale(1);
   }
 
   .ark-border-flow::before,

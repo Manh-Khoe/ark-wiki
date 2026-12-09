@@ -621,10 +621,10 @@ export default function DonatePage() {
                         key={`${item.user_id || item.donor_name}-${idx}`}
                         className="ark-border-flow rounded-xl p-[2px] shadow-sm"
                       >
-                        <div className="ark-card-shimmer relative z-10 rounded-[10px] bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-4 sm:p-5 pl-5 sm:pl-6 flex items-center justify-between gap-4">
-                          <div className="relative z-10 flex items-center gap-4 sm:gap-5 min-w-0">
+                        <div className="ark-card-shimmer relative z-10 rounded-[10px] bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                          <div className="relative z-10 flex items-center gap-3.5 sm:gap-4 min-w-0">
                             <span className="text-xl shrink-0">{badge.medal}</span>
-                            <div className="py-2 px-1 shrink-0">
+                            <div className="p-1.5 shrink-0">
                               <DecoratedAvatar
                                 src={getUserAvatar(item)}
                                 alt={item.donor_name}
@@ -632,7 +632,7 @@ export default function DonatePage() {
                                 totalDonated={item.total_amount}
                               />
                             </div>
-                            <div className="min-w-0">
+                            <div className="min-w-0 space-y-1">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 {item.user_id ? (
                                   <Link
@@ -663,18 +663,18 @@ export default function DonatePage() {
                                   />
                                 )}
                               </div>
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap block">
                                 {item.donation_count}{" "}
                                 {isVi ? "lượt đóng góp" : "contribution(s)"}
                               </span>
                             </div>
                           </div>
 
-                          <div className="relative z-10 text-right shrink-0">
-                            <div className={`text-xs sm:text-sm ${badge.textClass}`}>
+                          <div className="relative z-10 self-end sm:self-auto text-right shrink-0">
+                            <div className={`text-xs sm:text-sm whitespace-nowrap ${badge.textClass}`}>
                               {formatVND(item.total_amount)}
                             </div>
-                            <div className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400">
+                            <div className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                               +{bonusPoints.toLocaleString("vi-VN")}{isVi ? "đ thưởng" : " pts"}
                             </div>
                           </div>
@@ -718,14 +718,16 @@ export default function DonatePage() {
                         className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3 space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-xs">
-                          <div className="flex items-center gap-2 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             {d.user_id && (
-                              <DecoratedAvatar
-                                src={getUserAvatar(linkedProfile)}
-                                alt={d.donor_name}
-                                size="sm"
-                                totalDonated={d.amount}
-                              />
+                              <div className="p-1 shrink-0 flex items-center justify-center">
+                                <DecoratedAvatar
+                                  src={getUserAvatar(linkedProfile)}
+                                  alt={d.donor_name}
+                                  size="sm"
+                                  totalDonated={d.amount}
+                                />
+                              </div>
                             )}
                             {d.user_id ? (
                               <Link
