@@ -403,22 +403,6 @@ export default function GVGMatchupTab({
 
       if (existingByHash?.id) {
         matchupId = existingByHash.id;
-      } else {
-        // Kiểm tra tiếp theo defense_team phòng trường hợp record cũ chưa có matchup_hash
-        const { data: existingByDefense } = await supabase
-          .from("matchups")
-          .select("id")
-          .eq("defense_team", JSON.stringify(defenseNames))
-          .maybeSingle();
-
-        if (existingByDefense?.id) {
-          matchupId = existingByDefense.id;
-          // Đồng bộ lại hash nếu record cũ chưa có
-          await supabase
-            .from("matchups")
-            .update({ matchup_hash: matchupHash, mode: mode })
-            .eq("id", existingByDefense.id);
-        }
       }
 
       // 1b. Nếu đội hình thủ đã có, kiểm tra xem giải pháp công này đã tồn tại trong DB chưa
