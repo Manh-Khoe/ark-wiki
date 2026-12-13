@@ -5,7 +5,7 @@
 Ark Re:Code Wiki - 2-Tier Character Scraper
 Cào danh sách nhân vật từ Wiki (https://arkrecodewiki.miraheze.org/wiki/Members)
 và trích xuất chi tiết Vai trò (Class/Role) từ từng trang chi tiết.
-Xuất kết quả ra characters.json.
+Xuất kết quả ra data/characters.json.
 """
 
 import sys
@@ -26,7 +26,11 @@ if sys.platform == "win32":
 
 BASE_URL = "https://arkrecodewiki.miraheze.org"
 MEMBERS_URL = f"{BASE_URL}/wiki/Members"
-OUTPUT_FILE = "characters.json"
+OUTPUT_FILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "data",
+    "characters.json",
+)
 
 ELEMENT_TABS = ["Flame", "Water", "Nature", "Light", "Dark"]
 

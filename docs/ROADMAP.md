@@ -11,7 +11,7 @@ _Mục tiêu: Chuyển đổi từ dữ liệu tĩnh sang Database quan hệ, th
 - [x] **Tái cấu trúc UI/UX Bàn Chiến Thuật:** Split-Pane Layout trên Desktop, Mobile Bottom-Sheet Drawer trượt mượt mà, Modal Trang bị (Bond & Gear), Rich Hover Tooltip.
 - [x] **Master Data Migration:** Đưa toàn bộ dữ liệu gốc lên Supabase (`master_characters`, `master_bonds`, `master_gears`).
 - [x] **Authentication & RBAC:** Tích hợp Google Login qua Supabase Auth; phân quyền 3 cấp (`viewer`, `contributor`, `admin`) qua bảng `profiles` và Database Trigger.
-- [x] **Row Level Security (RLS):** Thiết lập toàn bộ chính sách bảo vệ dữ liệu ở tầng Backend (`supabase_rls_policies.sql`).
+- [x] **Row Level Security (RLS):** Thiết lập toàn bộ chính sách bảo vệ dữ liệu ở tầng Backend (`database/supabase_rls_policies.sql`).
 
 ---
 
@@ -90,11 +90,11 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Kiểm duyệt & Vinh danh: Hiển thị trực quan thế trận Đội Thủ VS Đội Công giải mã, bộ lọc tìm kiếm và sắp xếp đa tiêu chí, khóa chống tự hạ quyền của Admin hiện tại, nút Xóa tài khoản qua RPC `admin_delete_user` và quản lý phân quyền thành viên.
 - [x] **Chế Độ An Toàn SFW & Chuẩn Hóa Pre-Production:**
   - Thêm công tắc **"Chế độ An toàn (Ẩn ảnh Bond NSFW)"** trên `/settings` đồng bộ toàn cục qua `LanguageContext` (`localStorage`: `ark_hide_nsfw_bonds`), thay thế ảnh Bond nhạy cảm bằng icon trung tính + tên Class trên toàn hệ sinh thái.
-  - Chuẩn hóa cột `author_id` cho `character_telemetry` ở cả client (`utils/supabase.ts`, `GVGCalculator.tsx`) và RLS (`supabase_rls_policies.sql`).
+  - Chuẩn hóa cột `author_id` cho `character_telemetry` ở cả client (`utils/supabase.ts`, `GVGCalculator.tsx`) và RLS (`database/supabase_rls_policies.sql`).
 - [x] **Tăng Cường Bảo Mật & Tương Phản Sáng/Tối (White-box Hardening):**
   - Bổ sung HTTP Security Headers trong `next.config.ts` (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`).
   - Áp dụng `sanitizeSafeUrl` và `sanitizeTextInput` chống XSS & URL injection trên toàn bộ biểu mẫu/modal.
-  - Vá phân quyền RLS (`supabase_rls_policies.sql`) với trigger chống leo thang đặc quyền `profiles`, chống sửa chéo `counters`, bảo vệ `redeem_codes`, `game-assets` storage, và bật RLS cho `character_telemetry`.
+  - Vá phân quyền RLS (`database/supabase_rls_policies.sql`) với trigger chống leo thang đặc quyền `profiles`, chống sửa chéo `counters`, bảo vệ `redeem_codes`, `game-assets` storage, và bật RLS cho `character_telemetry`.
   - Chuẩn hóa độ tương phản Light/Dark Mode trên toàn bộ ô nhập liệu, thẻ tướng kéo thả (`CharacterCard`), và trang Quản trị.
 - [x] **Phân Quyền 4 Cấp RBAC, Song Ngữ Toàn Hệ Sinh Thái & Mobile Polish:**
   - Khóa quyền truy cập `/gvg` và thao tác **"Lưu Chiến Thuật"** chỉ cho `contributor` / `admin` (tại cả UI và Database RLS `is_contributor_or_admin()`); tài khoản `viewer` được bình chọn và dùng `/profile` / `/settings`; khách ẩn danh được nhắc đăng nhập Google qua Modal khi bấm bình chọn.
@@ -128,9 +128,12 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
 - [x] **Giai đoạn 4.13 (Thưởng Điểm & Vinh Danh Mạnh Thường Quân):**
   - Thêm công thức quy đổi `1.000đ donate = +50 điểm` (`calculateContributorPoints`), huy hiệu `Mạnh Thường Quân` / `Đại Mạnh Thường Quân` (`getSupporterBadge`) và viền avatar ánh vàng `ring-2 ring-amber-400`.
   - Liên kết `user_id` khi gửi donate, nâng cấp Bảng Vàng Tri Ân (`/donate`) hiển thị avatar + huy hiệu + điểm thưởng quy đổi, và thêm dropdown gắn `user_id` cho Admin tại `AdminModerationTab.tsx`.
-  - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`supabase_migration.sql` Mục 15).
+  - Đồng bộ điểm donate và huy hiệu lên `/leaderboard`, `/profile`, `/profile/[id]`, `GuideModal.tsx` và view SQL `contributor_leaderboard` (`database/supabase_migration.sql` Mục 15).
 - [x] **Giai đoạn 4.14–4.18 (Khung Hình Thoi Xoay Ngược Chiều, Đồng Tâm Viền Donor & Responsive Mobile Donate):**
   - Bổ sung `ark-diamond-cw`, `ark-diamond-ccw`, `ark-diamond-breathe` (`app/globals.css`) và căn đồng tâm tuyệt đối viền kim loại kép vàng kim cho Mạnh Thường Quân (`components/DecoratedAvatar.tsx`).
   - Tách bố cục Top 3 Responsive trên `/leaderboard`: Bục 3 cột dọc trên Mobile (`< md`), 3 thẻ ngang trên Desktop (`md:grid-cols-3`) kèm số thứ hạng chìm `01`/`02`/`03` và thanh nổi đáy chỉ hiện trên Mobile (`md:hidden`).
   - Chuyển thẻ Bảng Vàng Tri Ân (`/donate`) sang `flex-col sm:flex-row` chống đè chữ trên Mobile và căn giữa `DecoratedAvatar` ở mục Lời Nhắn Động Viên.
+- [x] **Giai đoạn 4.19 (Vá Truy Vấn `matchups` & Dọn Dẹp Cấu Trúc Thư Mục Gốc):**
+  - Xóa truy vấn fallback `.eq("defense_team", ...)` trên `matchups` trong `components/matchup/GVGMatchupTab.tsx`, chỉ tra cứu trùng lặp qua `matchup_hash` (giữ nguyên thuộc tính `defense_team` client-side ở Admin và `utils/supabase.ts`).
+  - Tổ chức lại thư mục gốc: `database/` (`supabase_schema.sql`, `supabase_migration.sql`, `supabase_rls_policies.sql`), `docs/` (`ROADMAP.md`), `scripts/scrape_characters.py`, `data/characters.json`, `python_bot/` (`yolov8n.pt`, `runs/`), rút gọn `AGENTS.md`, xóa `CLAUDE.md` và cập nhật `.gitignore`.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

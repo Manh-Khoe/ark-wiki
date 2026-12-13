@@ -11,7 +11,7 @@ Hệ sinh thái các công cụ tiện ích và sa bàn chiến thuật dành ri
 - **Styling**: Tailwind CSS v4 + `next-themes` (Hỗ trợ Dark/Light Mode toàn diện)
 - **Kéo & Thả (Drag & Drop)**: `@dnd-kit/core` (Tương thích mượt mà cả Chuột trên PC và Cảm ứng trên Mobile)
 - **Backend & Cơ sở dữ liệu**: [Supabase](https://supabase.com/) (PostgreSQL trên Cloud)
-- **Data Scraping Tool**: Python + BeautifulSoup4 (`characters.json`)
+- **Data Scraping Tool**: Python + BeautifulSoup4 (`scripts/scrape_characters.py` → `data/characters.json`)
 
 ---
 
@@ -52,7 +52,13 @@ ark-wiki/
 ├── utils/
 │   ├── gvgMath.ts                # [ĐÓNG BĂNG] Logic toán học tính tốc GVG
 │   └── supabase.ts               # Khởi tạo Supabase Client & Types
-├── supabase_schema.sql           # File mã SQL khởi tạo 2 bảng matchups, counters & phân quyền RLS
+├── database/
+│   └── supabase_schema.sql       # File mã SQL khởi tạo bảng, view & phân quyền RLS
+├── docs/
+│   └── ROADMAP.md                # Lộ trình phát triển các tính năng dự án
+├── scripts/
+│   └── scrape_characters.py      # Script cào dữ liệu nhân vật ra data/characters.json
+├── python_bot/                   # Công cụ YOLO nhận diện đội hình (yolov8n.pt, train_ai.py)
 ├── .env.local                    # Chứa Supabase URL & Anon Key (không commit lên Git)
 └── .env.local.example            # Mẫu biến môi trường
 ```
@@ -108,7 +114,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
 ```
 
 ### Bước 3: Thiết lập Database trên Supabase
-Mở **SQL Editor** trên Supabase Dashboard, copy toàn bộ nội dung file [`supabase_schema.sql`](./supabase_schema.sql) và bấm **Run**.
+Mở **SQL Editor** trên Supabase Dashboard, copy toàn bộ nội dung file [`database/supabase_schema.sql`](./database/supabase_schema.sql) và bấm **Run**.
 
 ### Bước 4: Khởi chạy môi trường phát triển
 ```bash
@@ -123,7 +129,7 @@ Truy cập: [http://localhost:3000](http://localhost:3000)
 - [x] Chuyển đổi Single Page thành Hub Dashboard đa công cụ (`/gvg`, `/matchup`, `/redeem-code`).
 - [x] Setup Dark Mode & Light Mode đồng bộ toàn trang.
 - [x] Xây dựng Sa bàn chiến thuật kéo thả 8 ô bằng `@dnd-kit` (đã fix Hydration Mismatch bằng `id="matchup-dnd-context"`).
-- [x] Cào dữ liệu thực 210 nhân vật game từ Miraheze Wiki (`characters.json`).
+- [x] Cào dữ liệu thực 210 nhân vật game từ Miraheze Wiki (`data/characters.json`).
 - [x] Bộ icon chuẩn PNG cho Hệ (Lửa, Nước, Mộc, Quang, Ám) và Vai trò (Warrior, Defender, Vanguard, Sniper, Caster, Medic) có `dark:invert` tự đảo màu khi nền tối.
 - [x] Tối ưu thẻ nhân vật chuẩn: Avatar bo góc, Icon Role góc trái, Icon Hệ góc phải, Badge `5★` góc phải dưới.
 - [x] Thanh bộ lọc dàn ngang gọn gàng 1 hàng kèm lọc sao theo thứ tự `5★ ➔ 4★ ➔ 3★`.

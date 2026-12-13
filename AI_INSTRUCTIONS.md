@@ -61,7 +61,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 ## 🧊 5. NGUYÊN TẮC HYBRID DATA & MODULE ĐÓNG BĂNG
 1. **Hybrid Data Model**:
    - Supabase Database chỉ lưu chuỗi Tên nhân vật (Name).
-   - Frontend tự động lookup thông tin chi tiết (ảnh avatar, hệ, role, sao) thông qua `characters.json` / `REAL_CHARACTERS`.
+   - Frontend tự động lookup thông tin chi tiết (ảnh avatar, hệ, role, sao) thông qua `data/characters.json` / `REAL_CHARACTERS`.
 2. **Đóng Băng Module Tính Tốc GVG**:
    - `utils/gvgMath.ts` và `components/GVGCalculator.tsx` là các module tính toán Monte Carlo hoàn thiện, tuyệt đối **KHÔNG ĐƯỢC CHỈNH SỬA**.
 
@@ -120,7 +120,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - `master_characters`: `id`, `name` (unique), `element`, `role`, `avatar_url`, `detail_url`.
    - `master_bonds`: `id`, `name`, `class`, `thumbnail_url`.
    - `master_gears`: `id`, `name`, `requires`, `icon`, `local_icon`, `effect`.
-   - Toàn bộ dữ liệu được quản trị qua script `scripts/seed_master_data.py` và file `supabase_migration.sql`.
+   - Toàn bộ dữ liệu được quản trị qua script `scripts/seed_master_data.py` và file `database/supabase_migration.sql`.
 2. **Tái Cấu Trúc Bảng Sa Bàn (Relational Migration)**:
    - `matchups`: Lưu trữ `id`, `matchup_hash`, `mode`, `season_id` (mặc định 'S1'), `author_id` (UUID tác giả). Đã loại bỏ cột JSON `defense_team`.
    - `counters`: Lưu trữ `id`, `matchup_id`, `author_id` (UUID tác giả), `note`, `votes`, `wins`, `losses`. Đã loại bỏ cột JSON `counter_team`.
@@ -148,7 +148,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - Khi `user` là `null`, nút "Lưu Chiến Thuật" bị vô hiệu hóa (`disabled`, mờ đi `opacity-60 cursor-not-allowed`) và đổi label thành `🔒 Đăng nhập để Lưu`.
    - Bắt buộc kiểm tra `user` trước khi gửi request insert lên Supabase, tự động gán `author_id: user.id` vào các bản ghi `matchups` và `counters`.
 3. **Chính Sách RLS (Row Level Security)**:
-   - Quản trị tại `supabase_rls_policies.sql`.
+   - Quản trị tại `database/supabase_rls_policies.sql`.
    - SELECT: Cho phép tất cả người dùng (public / anon + authenticated) đọc dữ liệu `matchups`, `counters`, `team_members`, `profiles`, `user_votes` và master data.
    - INSERT: Chỉ cho phép người dùng có `auth.role() = 'authenticated'` thêm mới, liên kết toàn vẹn quan hệ giữa `team_members` và `matchups` / `counters`.
 4. **Hệ Thống Bình Chọn Tương Tác (Toggle Upvote)**:
@@ -491,9 +491,9 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 3. **Tăng Cường Bảo Mật Hệ Thống (White-box Security Hardening)**:
    - **HTTP Security Headers (`next.config.ts`)**: Cấu hình `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection`, `Permissions-Policy`.
    - **Sanitization & Chống XSS (`utils/supabase.ts`)**: Bổ sung `sanitizeSafeUrl` (chặn `javascript:`, `vbscript:`, `data:text/html`) và `sanitizeTextInput` (loại bỏ control chars & giới hạn độ dài) áp dụng đồng bộ trước khi lưu/render dữ liệu người dùng và quản trị viên.
-   - **Chống IDOR & Leo Thang Đặc Quyền (`supabase_rls_policies.sql` & `utils/supabase.ts`)**:
+   - **Chống IDOR & Leo Thang Đặc Quyền (`database/supabase_rls_policies.sql` & `utils/supabase.ts`)**:
      + `saveCharacterTelemetry` bắt buộc xác thực session và gắn `contributor_id = session.user.id`.
-     + `supabase_rls_policies.sql`: Bổ sung helper `public.is_admin()`, trigger `protect_profile_sensitive_columns` (chống user tự sửa `role`/`custom_title`/`penalty_points`), trigger `protect_counter_update` (chống sửa chéo `note`/`tags`/`author_id`), giới hạn `redeem_codes` và storage `game-assets` chỉ cho Admin ghi/xóa, bật RLS cho `character_telemetry` và siết `donations` / `matchups`.
+     + `database/supabase_rls_policies.sql`: Bổ sung helper `public.is_admin()`, trigger `protect_profile_sensitive_columns` (chống user tự sửa `role`/`custom_title`/`penalty_points`), trigger `protect_counter_update` (chống sửa chéo `note`/`tags`/`author_id`), giới hạn `redeem_codes` và storage `game-assets` chỉ cho Admin ghi/xóa, bật RLS cho `character_telemetry` và siết `donations` / `matchups`.
    - **Bảo Vệ Route `/admin` (`app/admin/page.tsx`)**: Bổ sung listener `onAuthStateChange` tự động thu hồi quyền và chuyển hướng về `/` ngay khi phiên thay đổi hoặc đăng xuất.
 
 
@@ -501,7 +501,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ## 🛡️ 23. CHỈNH SỬA HOÀN THIỆN PRE-PRODUCTION (PHASE 4.5)
 1. **Chuẩn Hóa Tên Cột `author_id` Cho `character_telemetry`**:
-   - Cập nhật đồng bộ trong `utils/supabase.ts` (`CharacterTelemetryRecord` & `saveCharacterTelemetry`), `components/GVGCalculator.tsx`, và `supabase_rls_policies.sql` (Mục 12): đổi `contributor_id` thành `author_id` để khớp 100% với schema thật trên Supabase.
+   - Cập nhật đồng bộ trong `utils/supabase.ts` (`CharacterTelemetryRecord` & `saveCharacterTelemetry`), `components/GVGCalculator.tsx`, và `database/supabase_rls_policies.sql` (Mục 12): đổi `contributor_id` thành `author_id` để khớp 100% với schema thật trên Supabase.
 
 2. **Chế Độ An Toàn SFW (Ẩn Ảnh Bond NSFW)**:
    - Mở rộng `contexts/LanguageContext.tsx` với state toàn cục `hideNsfwBonds` / `setHideNsfwBonds` (lưu `localStorage` key `ark_hide_nsfw_bonds`, mặc định `false`) kèm bộ từ khóa song ngữ VI/EN.
@@ -522,9 +522,9 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 2. **Chuẩn Hóa Cột Màu `color_scheme` Cho Tag Chiến Thuật**:
    - Sửa đồng bộ `utils/supabase.ts` (`MasterTagRecord`, `fetchMasterTags`) và `components/admin/AdminMasterDataTab.tsx` sử dụng đúng tên cột database là `color_scheme` cho toàn bộ truy vấn `select`, `insert`, `update` và hiển thị.
 
-3. **Quản Lý "Bài Giải Mã Của Tôi" Trên Hồ Sơ (`app/profile/page.tsx`) & RLS Xóa Bài (`supabase_rls_policies.sql`)**:
+3. **Quản Lý "Bài Giải Mã Của Tôi" Trên Hồ Sơ (`app/profile/page.tsx`) & RLS Xóa Bài (`database/supabase_rls_policies.sql`)**:
    - Bổ sung Sub-tab **"Bài giải mã của tôi"** hiển thị đội hình Thủ vs Công, Tag, Ghi chú, Lượt thích và nút **"Xóa bài"** kèm `ConfirmModal` xác nhận (xóa `team_members` con trước khi xóa `counters`).
-   - Cập nhật `supabase_rls_policies.sql` cho phép tác giả (`author_id = auth.uid()`) được xóa các dòng `counters` và `team_members` của chính mình.
+   - Cập nhật `database/supabase_rls_policies.sql` cho phép tác giả (`author_id = auth.uid()`) được xóa các dòng `counters` và `team_members` của chính mình.
 
 4. **Vùng Nguy Hiểm Trên Cài Đặt (`app/settings/page.tsx`)**:
    - Khi đã đăng nhập, hiển thị khối **"Vùng Nguy Hiểm"** (hỗ trợ song ngữ VI/EN) gồm 2 tính năng kèm `ConfirmModal` cảnh báo:
@@ -547,7 +547,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - **Khách chưa đăng nhập (Anonymous)**: Chỉ được xem `/codes`, `/leaderboard`, `/donate`, và tra cứu đội hình khắc chế trên `/`. Bấm Like/Upvote (`CounterList.tsx`, `MetaTierListTab.tsx`) sẽ mở Modal nhắc *"Vui lòng đăng nhập Google để bình chọn giải pháp"*. Bị chặn truy cập `/gvg` và không được lưu chiến thuật mới.
    - **Tài khoản `viewer` (mặc định khi đăng ký mới)**: Được Like/Upvote, chỉnh sửa hồ sơ cá nhân (`/profile`, `/settings`). **Bị khóa trang Tính Tốc GVG (`/gvg`)** bằng màn hình Access Restricted Gate (yêu cầu quyền Contributor trở lên) và **bị khóa nút "Lưu Chiến Thuật"** trên Bàn Chiến Thuật (`GVGMatchupTab.tsx`).
    - **Tài khoản `contributor` & `admin`**: Toàn quyền sử dụng `/gvg`, đóng góp chiến thuật (`matchups`, `counters`, `team_members`), và lưu `character_telemetry`.
-   - **Row Level Security (`supabase_rls_policies.sql`)**: Bổ sung helper `public.is_contributor_or_admin()` khóa thao tác `INSERT` trên `matchups`, `counters`, `team_members` và `character_telemetry` chỉ cho `contributor`/`admin` ở tầng Database (vẫn giữ `user_votes` và update `votes` trên `counters` mở cho `authenticated` để `viewer` có thể bình chọn).
+   - **Row Level Security (`database/supabase_rls_policies.sql`)**: Bổ sung helper `public.is_contributor_or_admin()` khóa thao tác `INSERT` trên `matchups`, `counters`, `team_members` và `character_telemetry` chỉ cho `contributor`/`admin` ở tầng Database (vẫn giữ `user_votes` và update `votes` trên `counters` mở cho `authenticated` để `viewer` có thể bình chọn).
 
 3. **Chuẩn Hóa Mobile Responsive (`375px` - `430px`)**:
    - Đảm bảo không tràn ngang trên toàn bộ trang, modal, thanh lọc tag (`overflow-x-auto`), cụm 4 Tháp `/gvg`, và lưới nhập liệu (`AllyRow` / `EnemyRow` tự xếp 2 hàng gọn gàng trên `< sm`).
@@ -647,7 +647,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - Helper `getUserAvatar(profile)` trả về `profile?.custom_avatar_url || profile?.avatar_url || null` được áp dụng đồng bộ trên `Navbar`, `/profile`, `/profile/[id]`, `/leaderboard`, `/admin` (`AdminModerationTab`), `GVGMatchupTab`, `CounterList` và `MetaTierListTab`.
    - Tại `app/profile/page.tsx`: Nén ảnh tải lên qua HTML5 `<canvas>` xuống `256×256px` WebP (`< 100KB`, có fallback JPEG), upload lên Supabase Storage bucket `avatars` tại `${user.id}/avatar.webp` với `?t=${Date.now()}`, hỗ trợ nhập URL ảnh trực tiếp hoặc nút `"Dùng lại ảnh Google"`, và phát sự kiện `"ark-profile-updated"` để `Navbar` cập nhật tức thì.
 3. **Nhân 10x Điểm Thưởng (`+20đ` / giải pháp, `+100đ` / vote)**:
-   - Đồng bộ công thức `calculateContributorPoints(solutions, votes, penalty)` (`solutions * 20 + votes * 100 - penalty`) trên `/leaderboard`, `/profile`, `/profile/[id]`, `AdminModerationTab`, `GuideModal` và View `contributor_leaderboard` trong `supabase_migration.sql`. Giữ nguyên toàn bộ 20 mốc `RANK_TIERS`.
+   - Đồng bộ công thức `calculateContributorPoints(solutions, votes, penalty)` (`solutions * 20 + votes * 100 - penalty`) trên `/leaderboard`, `/profile`, `/profile/[id]`, `AdminModerationTab`, `GuideModal` và View `contributor_leaderboard` trong `database/supabase_migration.sql`. Giữ nguyên toàn bộ 20 mốc `RANK_TIERS`.
 
 ---
 
@@ -662,7 +662,7 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 3. **Đồng Bộ Điểm & Vinh Danh Trên Leaderboard, Hồ Sơ, Hướng Dẫn & SQL**:
    - `/leaderboard`, `/profile`, `/profile/[id]` truy vấn và cộng điểm donate đã xác minh (`is_verified = true`), hiển thị huy hiệu vinh danh và viền avatar ánh vàng (`ring-2 ring-amber-400`) cho thành viên có `total_donated > 0`.
    - `GuideModal.tsx` Tab `3. Điểm & Rank` bổ sung dòng quy đổi `+50 điểm` / `1.000đ` ủng hộ.
-   - `supabase_migration.sql` (Mục 15): Định nghĩa lại view `contributor_leaderboard` join `public.donations` (`is_verified = true AND user_id IS NOT NULL`) và bổ sung RLS Admin cập nhật `donations`.
+   - `database/supabase_migration.sql` (Mục 15): Định nghĩa lại view `contributor_leaderboard` join `public.donations` (`is_verified = true AND user_id IS NOT NULL`) và bổ sung RLS Admin cập nhật `donations`.
 
 
 ---
@@ -678,3 +678,17 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - **Mobile (`< md`)**: Giữ bục vinh danh 3 cột dọc (`#2` – `#1` – `#3`); trên `/donate`, thẻ Bảng Vàng Tri Ân chuyển sang `flex-col sm:flex-row` kèm `whitespace-nowrap` để cụm tiền tệ (`self-end`) không đè lên huy hiệu Mạnh Thường Quân.
    - **Desktop (`md:`+)**: Hiển thị 3 thẻ nằm ngang (`md:grid-cols-3`) thoáng đãng kèm số thứ hạng chìm (`01`, `02`, `03`) ở góc phải, viền gradient và Foil Shimmer cho cả 3 thẻ Top 1, 2, 3.
    - **Thanh nổi đáy**: Ẩn trên Desktop (`md:hidden`) để không che tiêu đề Bảng Tổng Sắp và tránh trùng lặp banner đầu trang; tăng `pb-24 md:pb-12` trên container để không che dòng cuối trên Mobile.
+
+
+---
+
+## 🧹 25. CHUẨN HÓA TRUY VẤN MATCHUPS & DỌN DẸP CẤU TRÚC THƯ MỤC GỐC (PHASE 4.19)
+1. **Loại Bỏ Truy Vấn `defense_team` Trên `matchups` (`components/matchup/GVGMatchupTab.tsx`)**:
+   - Xóa bỏ nhánh fallback `.eq("defense_team", JSON.stringify(defenseNames))` (lỗi PostgreSQL `42703`), kiểm tra trùng lặp đội hình thủ hoàn toàn bằng `matchup_hash`; giữ nguyên map `defense_team` phía client trong `AdminModerationTab.tsx` và `utils/supabase.ts`.
+2. **Tổ Chức Lại Thư Mục Gốc**:
+   - `database/`: Lưu `supabase_schema.sql`, `supabase_migration.sql`, `supabase_rls_policies.sql`.
+   - `docs/`: Lưu `ROADMAP.md`.
+   - `scripts/`: Lưu `scrape_characters.py` (cập nhật đường dẫn xuất `data/characters.json`).
+   - `data/`: Lưu `characters.json` (xóa bản trùng ở thư mục gốc).
+   - `python_bot/`: Lưu `yolov8n.pt` (cập nhật `train_ai.py`) và `runs/` (bỏ theo dõi & ignore trong `.gitignore`).
+   - Rút gọn `AGENTS.md` thành 1 dòng tham chiếu `AI_INSTRUCTIONS.md`, xóa `CLAUDE.md`, và bổ sung `tsconfig.tsbuildinfo` + `python_bot/runs/` vào `.gitignore`.

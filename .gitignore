@@ -40,6 +40,8 @@ yarn-error.log*
 # vercel
 .vercel
 
-# typescript
+# typescript & python bot outputs
 *.tsbuildinfo
+tsconfig.tsbuildinfo
+python_bot/runs/
 next-env.d.ts

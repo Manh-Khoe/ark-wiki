@@ -1,3 +1,4 @@
+import os
 from roboflow import Roboflow
 from ultralytics import YOLO
 
@@ -10,7 +11,8 @@ if __name__ == '__main__':
     dataset = version.download("yolov8")
 
     print("\n2. Đang khởi tạo mô hình YOLOv8 Nano...")
-    model = YOLO('yolov8n.pt')
+    weights_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "yolov8n.pt")
+    model = YOLO(weights_path)
 
     print("\n3. Bắt đầu quá trình huấn luyện (Training)...")
     results = model.train(data=f"{dataset.location}/data.yaml", epochs=50, imgsz=640)
