@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -29,6 +29,8 @@ import {
   Trophy,
   X,
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -40,6 +42,23 @@ export default function MatchupPage() {
   const isVi = language === "vi";
   const [activeTab, setActiveTab] = useState<TabMode>("gvg");
   const [mode, setMode] = useState<GameMode>("gvg");
+  const [isViewingSolutions, setIsViewingSolutions] = useState(false);
+
+  useEffect(() => {
+    if (activeTab !== "gvg") {
+      setIsViewingSolutions(false);
+      return;
+    }
+    const handleScroll = () => {
+      const el = document.getElementById("counter-solutions-section");
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setIsViewingSolutions(rect.top < window.innerHeight * 0.45);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [activeTab]);
 
   // Tab 1: GVG / Arena Matchup
   // GVG: 3 tướng mỗi bên | Arena: 4 tướng mỗi bên (Mặc định GVG khởi tạo 3 ô trống hoàn toàn)
@@ -617,14 +636,14 @@ export default function MatchupPage() {
       onDragCancel={() => setActiveCharacter(null)}
     >
       <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-3 sm:space-y-4">
-          {/* Page Header: Title & Clean 3-Tab Grid */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-20 sm:pb-10 space-y-2.5 sm:space-y-4">
+          {/* Page Header: Title & Clean 3-Tab Grid (thu gọn trên Mobile để đẩy Bàn Chiến Thuật lên cao) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-slate-200 dark:border-slate-800">
             <div>
-              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
+              <h1 className="text-base sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
                 {t("home_title", "Khắc Chế & Đội Hình Meta")}
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {t("home_subtitle", "Bàn Chiến Thuật bố trận và phân tích tương khắc nhân vật Ark Re:Code")}
               </p>
             </div>
@@ -678,10 +697,10 @@ export default function MatchupPage() {
               <MetaTierListTab onLoadToMatchup={handleLoadMetaToMatchup} />
             </div>
           ) : (
-            /* Split-Pane 2 Cột Độc Lập trên Desktop (lg) */
-            <div className="flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:h-[calc(100vh-100px)] lg:overflow-hidden pt-1">
-              {/* Cột Trái (Chiếm ~66% - 8/12 cột): Chứa Bàn Chiến Thuật và CounterList có thanh cuộn riêng */}
-              <div className="lg:col-span-8 flex flex-col lg:h-full lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain pr-1 space-y-4">
+            /* Bố cục 2 cột trên Desktop: Bàn Chiến Thuật cuộn tự nhiên theo trang, Kho Tướng sticky bên phải */
+            <div className="flex flex-col lg:grid lg:grid-cols-12 gap-4 items-start pt-1">
+              {/* Cột Trái (8/12 cột): Bàn Chiến Thuật và CounterList cuộn mượt tự nhiên không scroll trap */}
+              <div className="lg:col-span-8 w-full flex flex-col space-y-4">
                 {activeTab === "gvg" && (
                   <GVGMatchupTab
                     mode={mode}
@@ -715,8 +734,8 @@ export default function MatchupPage() {
                 )}
               </div>
 
-              {/* Cột Phải (Chiếm ~33% - 4/12 cột): Ẩn trên Mobile (< 1024px / < lg), chỉ hiển thị trên Desktop */}
-              <div className="hidden lg:flex lg:col-span-4 flex-col lg:h-full lg:overflow-y-auto lg:overflow-x-hidden overscroll-contain pr-1">
+              {/* Cột Phải (4/12 cột): Cố định sticky khi người dùng cuộn xem danh sách giải mã bên dưới */}
+              <div className="hidden lg:flex lg:col-span-4 flex-col lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto overscroll-contain pr-1">
                 <CharacterPicker
                   onQuickSelect={handleQuickSelect}
                   selectedEnemyIds={activeTab === "gvg" ? selectedEnemyIds : []}
@@ -818,6 +837,36 @@ export default function MatchupPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Nút viên thuốc nổi gọn góc dưới phải trên Mobile (< md) nhảy nhanh giữa Bàn Chiến Thuật & Giải Mã */}
+      {activeTab === "gvg" && !mobileSelectingSlot && (
+        <button
+          type="button"
+          onClick={() => {
+            const targetId = isViewingSolutions
+              ? "tactical-board-top"
+              : "counter-solutions-section";
+            document.getElementById(targetId)?.scrollIntoView({
+              behavior: "smooth",
+              block: "start",
+            });
+          }}
+          className="md:hidden fixed bottom-4 right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 text-white px-3.5 py-2 text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md active:scale-95 transition-all"
+          aria-label={isVi ? "Nhảy nhanh tới Bàn đấu hoặc Giải mã" : "Quick jump"}
+        >
+          {isViewingSolutions ? (
+            <>
+              <ArrowUp className="h-3.5 w-3.5" />
+              <span>{isVi ? "Bàn đấu" : "Board"}</span>
+            </>
+          ) : (
+            <>
+              <ArrowDown className="h-3.5 w-3.5" />
+              <span>{isVi ? "Giải mã" : "Counters"}</span>
+            </>
+          )}
+        </button>
       )}
 
       {/* Toast cảnh báo trùng tướng hoặc thao tác trên Bàn Chiến Thuật */}

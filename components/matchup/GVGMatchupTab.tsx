@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import { Character, EquippedCharacter, SlotCharacter } from "@/data/mockCharacters";
@@ -34,6 +34,7 @@ import {
   Trophy,
   Lock,
   Tag,
+  MoreHorizontal,
   Zap,
 } from "lucide-react";
 
@@ -76,6 +77,8 @@ export default function GVGMatchupTab({
 
   const [strategyNote, setStrategyNote] = useState("");
   const [showNote, setShowNote] = useState(false);
+  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
+  const mobileActionsRef = useRef<HTMLDivElement>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
   const [copied, setCopied] = useState(false);
@@ -101,7 +104,25 @@ export default function GVGMatchupTab({
   // State phục vụ Auto-Search & Crowdsourced Counters (Phần 3)
   const [counters, setCounters] = useState<CounterRecord[]>([]);
   const [isLoadingCounters, setIsLoadingCounters] = useState(false);
-  const [lastSearchedHash, setLastSearchedHash] = useState<string>("");
+  const lastSearchedHashRef = useRef<string>("");
+  const countersCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    countersCountRef.current = counters.length;
+  }, [counters.length]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        mobileActionsRef.current &&
+        !mobileActionsRef.current.contains(e.target as Node)
+      ) {
+        setMobileActionsOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Đếm số tướng mỗi bên
   const isGvg = mode === "gvg";
@@ -110,32 +131,36 @@ export default function GVGMatchupTab({
   const allyCount = allyTeam.slice(0, requiredEnemyCount).filter(Boolean).length;
   const isReadyToSearch = enemyCount === requiredEnemyCount;
 
-  // AUTO-SEARCH: Lắng nghe thay đổi của enemyTeam và mode
-  const fetchCounters = useCallback(async () => {
-    if (!isReadyToSearch) {
-      setCounters([]);
-      setIsLoadingCounters(false);
-      setLastSearchedHash("");
-      return;
-    }
+  // AUTO-SEARCH: Lắng nghe thay đổi của enemyTeam và mode (hỗ trợ forceRefresh sau khi Lưu Chiến Thuật)
+  const fetchCounters = useCallback(
+    async (forceRefresh = false) => {
+      if (!isReadyToSearch) {
+        setCounters([]);
+        setIsLoadingCounters(false);
+        lastSearchedHashRef.current = "";
+        return;
+      }
 
-    const currentHash = generateMatchupHash(
-      enemyTeam.slice(0, requiredEnemyCount).map((c) => c?.name || "")
-    );
+      const currentHash = generateMatchupHash(
+        enemyTeam.slice(0, requiredEnemyCount).map((c) => c?.name || "")
+      );
 
-    // Tránh gọi API lặp lại nếu mã hash không đổi
-    if (currentHash === lastSearchedHash && counters.length > 0) {
-      return;
-    }
+      // Tránh gọi API lặp lại nếu mã hash không đổi (trừ khi forceRefresh sau khi lưu bài mới)
+      if (
+        !forceRefresh &&
+        currentHash === lastSearchedHashRef.current &&
+        countersCountRef.current > 0
+      ) {
+        return;
+      }
 
-    if (!isSupabaseConfigured) {
-      // Nếu chưa cấu hình Supabase, set rỗng an toàn
-      setCounters([]);
-      return;
-    }
+      if (!isSupabaseConfigured) {
+        setCounters([]);
+        return;
+      }
 
-    setIsLoadingCounters(true);
-    setLastSearchedHash(currentHash);
+      setIsLoadingCounters(true);
+      lastSearchedHashRef.current = currentHash;
 
     try {
       // 1. Tìm đề bài qua matchup_hash
@@ -257,10 +282,10 @@ export default function GVGMatchupTab({
     } finally {
       setIsLoadingCounters(false);
     }
-  }, [enemyTeam, isReadyToSearch, lastSearchedHash, counters.length]);
+  }, [enemyTeam, isReadyToSearch, requiredEnemyCount]);
 
   useEffect(() => {
-    fetchCounters();
+    fetchCounters(false);
   }, [fetchCounters]);
 
   const handleCopyStrategy = () => {
@@ -572,8 +597,8 @@ export default function GVGMatchupTab({
       });
       setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 3500);
 
-      // Kích hoạt lại tìm kiếm để cập nhật danh sách giải pháp
-      fetchCounters();
+      // Kích hoạt tải lại danh sách giải pháp ngay lập tức (bỏ qua cache hash cũ)
+      await fetchCounters(true);
     } catch (err: any) {
       console.error("Lỗi khi lưu chiến thuật:", err);
       setSaveStatus({
@@ -591,42 +616,147 @@ export default function GVGMatchupTab({
   return (
     <>
       {/* Bàn Chiến Thuật container (Phong cách phẳng sắc nét) */}
-      <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-3 sm:p-4 transition-all">
-        {/* Top Header: Mode Switcher & 3 Hàng Nút Căn Đều */}
-        <div className="flex flex-col gap-2 pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
-          {/* Mode Switcher Toggle: GVG vs Arena */}
-          <div className="grid grid-cols-2 sm:inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full sm:w-auto sm:self-start">
-            <button
-              type="button"
-              onClick={() => onModeChange("gvg")}
-              className={`min-h-[36px] flex items-center justify-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-all ${
-                isGvg
-                  ? "bg-cyan-500 text-white"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-              }`}
-              title={isVi ? "Chế độ GVG: Tối đa 3 tướng mỗi bên" : "GVG Mode: Up to 3 heroes per side"}
-            >
-              <Swords className="h-3.5 w-3.5" />
-              <span>GVG (3v3)</span>
-            </button>
+      <div
+        id="tactical-board-top"
+        className={`w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 scroll-mt-20 transition-all ${
+          isGvg ? "p-3 sm:p-4" : "p-2.5 sm:p-4"
+        }`}
+      >
+        {/* Top Header: Mode Switcher & Controls (Thu gọn menu thao tác trên Mobile) */}
+        <div className="flex flex-col gap-2 pb-2.5 sm:pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
+          {/* Row 1 on Mobile: Mode Switcher + Menu Thao tác ▾ + Ghi chú */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Mode Switcher Toggle: GVG vs Arena */}
+            <div className="grid grid-cols-2 sm:inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 sm:flex-none sm:w-auto">
+              <button
+                type="button"
+                onClick={() => onModeChange("gvg")}
+                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${
+                  isGvg
+                    ? "bg-cyan-500 text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+                title={isVi ? "Chế độ GVG: Tối đa 3 tướng mỗi bên" : "GVG Mode: Up to 3 heroes per side"}
+              >
+                <Swords className="h-3.5 w-3.5 shrink-0" />
+                <span>GVG (3v3)</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onModeChange("arena")}
-              className={`min-h-[36px] flex items-center justify-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold transition-all ${
-                !isGvg
-                  ? "bg-purple-600 text-white"
-                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-              }`}
-              title={isVi ? "Chế độ Arena: Tối đa 4 tướng mỗi bên" : "Arena Mode: Up to 4 heroes per side"}
-            >
-              <Trophy className="h-3.5 w-3.5" />
-              <span>Arena (4v4)</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onModeChange("arena")}
+                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${
+                  !isGvg
+                    ? "bg-purple-600 text-white"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                }`}
+                title={isVi ? "Chế độ Arena: Tối đa 4 tướng mỗi bên" : "Arena Mode: Up to 4 heroes per side"}
+              >
+                <Trophy className="h-3.5 w-3.5 shrink-0" />
+                <span>Arena (4v4)</span>
+              </button>
+            </div>
+
+            {/* Mobile Compact Actions Dropdown + Ghi chú (< sm) */}
+            <div ref={mobileActionsRef} className="relative flex sm:hidden items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowNote(!showNote)}
+                className={`min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap ${
+                  showNote
+                    ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
+                    : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                }`}
+              >
+                <FileText className="h-3 w-3 text-amber-500 shrink-0" />
+                <span>{isVi ? "Ghi chú" : "Note"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileActionsOpen((prev) => !prev)}
+                className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 transition whitespace-nowrap"
+              >
+                <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
+                <span>{isVi ? "Thao tác" : "Actions"}</span>
+                {mobileActionsOpen ? (
+                  <ChevronUp className="h-3 w-3 shrink-0" />
+                ) : (
+                  <ChevronDown className="h-3 w-3 shrink-0" />
+                )}
+              </button>
+
+              {mobileActionsOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSwapTeams();
+                      setMobileActionsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <ArrowUpDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+                    <span>{isVi ? "Đổi phe" : "Swap teams"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearEnemy();
+                      setMobileActionsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isVi ? "Xóa Thủ" : "Clear Def"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClearAlly();
+                      setMobileActionsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/30"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isVi ? "Xóa Công" : "Clear Atk"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleCopyStrategy();
+                      setMobileActionsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5 shrink-0" />
+                    )}
+                    <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
+                  </button>
+                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStrategyNote("");
+                      setShowNote(false);
+                      onClearAll();
+                      setMobileActionsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isVi ? "Làm trống tất cả" : "Reset All"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Hàng nút thao tác 1: Đổi phe, Xóa Thủ, Xóa Công */}
-          <div className="grid grid-cols-3 gap-2 w-full">
+          {/* Desktop Hàng nút thao tác 1 & 2 (ẩn trên Mobile < sm để tiết kiệm chiều cao) */}
+          <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
             <button
               type="button"
               onClick={onSwapTeams}
@@ -656,8 +786,7 @@ export default function GVGMatchupTab({
             </button>
           </div>
 
-          {/* Hàng nút thao tác 2: Làm trống, Ghi chú, Sao chép */}
-          <div className="grid grid-cols-3 gap-2 w-full">
+          <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
             <button
               type="button"
               onClick={() => {
@@ -859,13 +988,18 @@ export default function GVGMatchupTab({
               <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
             </div>
 
-            <div className={`grid ${isGvg ? "grid-cols-3" : "grid-cols-4"} gap-2 sm:gap-2.5 w-full justify-items-center sm:justify-items-start`}>
+            <div
+              className={`grid ${
+                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
+              } w-full justify-items-center sm:justify-items-start`}
+            >
               {enemyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
                 <DroppableSlot
                   key={`enemy-slot-${idx}`}
                   slotId={`enemy-${idx}`}
                   slotIndex={idx}
                   label={isVi ? `Thủ ${idx + 1}` : `Def ${idx + 1}`}
+                  hideLabelOnMobile={!isGvg}
                   teamType="enemy"
                   character={char}
                   bond={null}
@@ -893,13 +1027,18 @@ export default function GVGMatchupTab({
               <span>{isVi ? "ĐỘI HÌNH TẤN CÔNG" : "OFFENSE TEAM"}</span>
             </div>
 
-            <div className={`grid ${isGvg ? "grid-cols-3" : "grid-cols-4"} gap-2 sm:gap-2.5 w-full justify-items-center sm:justify-items-end`}>
+            <div
+              className={`grid ${
+                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
+              } w-full justify-items-center sm:justify-items-end`}
+            >
               {allyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
                 <DroppableSlot
                   key={`ally-slot-${idx}`}
                   slotId={`ally-${idx}`}
                   slotIndex={idx}
                   label={isVi ? `Công ${idx + 1}` : `Atk ${idx + 1}`}
+                  hideLabelOnMobile={!isGvg}
                   teamType="ally"
                   character={char}
                   bond={char?.bond}
@@ -934,19 +1073,21 @@ export default function GVGMatchupTab({
       </div>
 
       {/* Phần 3: Danh Sách Đội Hình Giải Mã Tự Động Tìm Kiếm (Crowdsourced CounterList) */}
-      <CounterList
-        counters={counters}
-        isLoading={isLoadingCounters}
-        isReadyToSearch={isReadyToSearch}
-        mode={mode}
-        enemyCount={enemyCount}
-        defenseTeamNames={enemyTeam
-          .slice(0, requiredEnemyCount)
-          .map((c) => c?.name || "")
-          .filter(Boolean)}
-        onApplyCounter={onApplyCounterTeam}
-        onRefresh={fetchCounters}
-      />
+      <div id="counter-solutions-section" className="scroll-mt-20">
+        <CounterList
+          counters={counters}
+          isLoading={isLoadingCounters}
+          isReadyToSearch={isReadyToSearch}
+          mode={mode}
+          enemyCount={enemyCount}
+          defenseTeamNames={enemyTeam
+            .slice(0, requiredEnemyCount)
+            .map((c) => c?.name || "")
+            .filter(Boolean)}
+          onApplyCounter={onApplyCounterTeam}
+          onRefresh={() => fetchCounters(true)}
+        />
+      </div>
     </>
   );
 }

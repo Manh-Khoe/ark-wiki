@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Character,
   Bond,
@@ -21,6 +21,8 @@ import {
   Search,
   Users,
   Shield,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
@@ -64,6 +66,7 @@ export default function EquipmentModal({
   const [selectedGears, setSelectedGears] = useState<string[]>(currentGears || []);
   const [activeTab, setActiveTab] = useState<"gear" | "bond">("gear");
   const [searchBondTerm, setSearchBondTerm] = useState("");
+  const [metaExpanded, setMetaExpanded] = useState(false);
   const [equipmentStats, setEquipmentStats] = useState<CharacterEquipmentStats | null>(null);
   const [liveRarity, setLiveRarity] = useState<number | null>(null);
   const [bondsList, setBondsList] = useState<ModalBondItem[]>(() =>
@@ -107,6 +110,7 @@ export default function EquipmentModal({
       setSelectedGears(currentGears || []);
       setActiveTab("gear");
       setSearchBondTerm("");
+      setMetaExpanded(false);
     }
   }, [isOpen, currentBond, currentGears]);
 
@@ -153,14 +157,61 @@ export default function EquipmentModal({
       })
     : [];
 
-  // Lọc kép: Thỏa mãn Role + Chứa từ khóa tìm kiếm (lọc cả tiếng Anh và tiếng Việt không dấu)
-  const filteredBonds = compatibleBonds.filter((bond) => {
-    if (!searchBondTerm.trim()) return true;
-    return (
-      matchesVietnameseSearch(bond.name, searchBondTerm) ||
-      matchesVietnameseSearch(bond.name_vi, searchBondTerm)
+  // Tìm Bond ID khớp theo id hoặc tên (dùng cho bấm chọn trực tiếp từ Gợi ý Build Meta)
+  const findMatchingBondId = (bondIdOrName?: string | null): string | null => {
+    const q = (bondIdOrName || "").trim().toLowerCase();
+    if (!q) return null;
+    const fromDb = bondsList.find(
+      (b) =>
+        b.id.toLowerCase() === q ||
+        b.name.toLowerCase() === q ||
+        (b.name_vi && b.name_vi.toLowerCase() === q)
     );
-  });
+    if (fromDb) return fromDb.id;
+    const fromStatic = BONDS.find(
+      (b) => b.id.toLowerCase() === q || b.name.toLowerCase() === q
+    );
+    return fromStatic ? fromStatic.id : null;
+  };
+
+  // Xếp hạng & ghim Top Bond cộng đồng + Bond phổ biến (Meta) lên đầu danh sách
+  const communityBondRankMap = useMemo(() => {
+    const map = new Map<string, number>();
+    (equipmentStats?.communityBonds || []).forEach((cb) => {
+      const matchedId = findMatchingBondId(cb.bond_id);
+      const key = (matchedId || cb.bond_id).toLowerCase();
+      map.set(key, Math.max(map.get(key) || 0, cb.usage_count || 0));
+    });
+    return map;
+  }, [equipmentStats, bondsList]);
+
+  const metaTopBondId = useMemo(
+    () => findMatchingBondId(equipmentStats?.metaBuild?.top_bond),
+    [equipmentStats, bondsList]
+  );
+
+  // Lọc kép & Sắp xếp: Top Bond cộng đồng (giảm dần) -> Meta Bond -> Bảng chữ cái
+  const filteredBonds = useMemo(() => {
+    const filtered = compatibleBonds.filter((bond) => {
+      if (!searchBondTerm.trim()) return true;
+      return (
+        matchesVietnameseSearch(bond.name, searchBondTerm) ||
+        matchesVietnameseSearch(bond.name_vi, searchBondTerm)
+      );
+    });
+
+    return [...filtered].sort((a, b) => {
+      const aComm = communityBondRankMap.get(a.id.toLowerCase()) || 0;
+      const bComm = communityBondRankMap.get(b.id.toLowerCase()) || 0;
+      if (aComm !== bComm) return bComm - aComm;
+
+      const aIsMeta = metaTopBondId === a.id ? 1 : 0;
+      const bIsMeta = metaTopBondId === b.id ? 1 : 0;
+      if (aIsMeta !== bIsMeta) return bIsMeta - aIsMeta;
+
+      return a.name.localeCompare(b.name);
+    });
+  }, [compatibleBonds, searchBondTerm, communityBondRankMap, metaTopBondId]);
 
   // Handle adding a gear set
   const handleAddGear = (gear: GearSet) => {
@@ -207,16 +258,16 @@ export default function EquipmentModal({
   if (!isOpen || !character) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
+        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[94vh] sm:max-h-[90vh] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header with Character Info */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
-          <div className="flex items-center gap-3.5">
+        {/* Header with Character Info (thu gọn trên Mobile) */}
+        <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
             {/* Character Avatar Miniature */}
-            <div className="relative h-12 w-12 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900 shrink-0">
+            <div className="relative h-10 w-10 sm:h-12 sm:w-12 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900 shrink-0">
               {character.avatarUrl || character.name ? (
                 <img
                   src={character.avatarUrl || `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(character.name)}`}
@@ -230,13 +281,13 @@ export default function EquipmentModal({
               <ElementIconBadge element={character.element} />
             </div>
 
-            <div>
-              <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <div className="flex items-center flex-wrap gap-1 sm:gap-2">
+                <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                   {character.name}
                 </h3>
                 <span
-                  className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                  className={`text-[10px] font-extrabold px-1.5 sm:px-2 py-0.5 rounded-full border ${
                     displayRarity === 5
                       ? "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
                       : displayRarity === 4
@@ -246,14 +297,14 @@ export default function EquipmentModal({
                 >
                   {displayRarity}★
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                <span className="text-[10px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                   {character.role}
                 </span>
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20">
+                <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20">
                   {isVi ? `Hệ ${getElementConfig(character.element).label}` : character.element}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {isVi ? "Thiết lập Bond & Gear" : "Configure Bond & Gear"}
               </p>
             </div>
@@ -262,77 +313,140 @@ export default function EquipmentModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="min-h-[34px] min-w-[34px] sm:min-h-[38px] sm:min-w-[38px] flex items-center justify-center rounded-lg p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </button>
         </div>
 
-        {/* Khung Gợi ý Build Meta: Chỉ hiển thị khi có dữ liệu thật từ DB (ẩn hoàn toàn nếu chưa có) */}
+        {/* Khung Gợi ý Build Meta: Gọn 1 dòng có nút mở rộng trên Mobile, cho phép bấm chọn trực tiếp Bond */}
         {equipmentStats?.hasAnyData ? (
-          <div className="mx-3 sm:mx-5 mt-3 p-3 rounded-xl bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-amber-500/10 border border-cyan-500/30 flex flex-col gap-2.5 text-xs animate-in fade-in duration-150">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+          <div className="mx-3 sm:mx-5 mt-2 sm:mt-3 p-2 sm:p-3 rounded-xl bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-amber-500/10 border border-cyan-500/30 flex flex-col gap-2 text-xs shrink-0 animate-in fade-in duration-150">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <span className="p-1 rounded-md bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 shrink-0">
-                  <Sparkles className="h-4 w-4" />
+                  <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
-                <div>
-                  <span className="font-black text-cyan-700 dark:text-cyan-300 uppercase text-[10.5px] block">
+                <div className="min-w-0">
+                  <span className="font-black text-cyan-700 dark:text-cyan-300 uppercase text-[10px] sm:text-[10.5px] block truncate">
                     {isVi ? "Gợi ý Build Meta" : "Recommended Meta Build"}
                   </span>
-                  <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
+                  <span className="hidden sm:block text-[10.5px] text-slate-500 dark:text-slate-400">
                     {isVi
-                      ? "Dữ liệu thực chiến từ hệ thống Telemetry & Top Guild"
-                      : "Live combat telemetry & Top Guild data"}
+                      ? "Bấm vào Bond gợi ý để chọn nhanh"
+                      : "Click a recommended Bond to equip immediately"}
                   </span>
                 </div>
               </div>
 
-              {/* Top Guild Meta Build stats */}
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {equipmentStats.metaBuild?.top_bond && (
-                  <div className="px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 border border-amber-500/30 text-[11px] shadow-2xs">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {isVi ? "Bond phổ biến: " : "Common Bond: "}
-                    </span>
-                    <strong className="text-amber-600 dark:text-amber-400 font-bold">
-                      {equipmentStats.metaBuild.top_bond}
-                    </strong>
-                    {equipmentStats.metaBuild.bond_rate ? (
-                      <span className="text-amber-500 font-semibold ml-1">({equipmentStats.metaBuild.bond_rate}%)</span>
-                    ) : null}
-                  </div>
-                )}
-                {equipmentStats.metaBuild?.top_sets && (
-                  <div className="px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 border border-cyan-500/30 text-[11px] shadow-2xs">
-                    <span className="text-slate-500 dark:text-slate-400">
-                      {isVi ? "Bộ trang bị chuẩn: " : "Recommended Gear: "}
-                    </span>
-                    <strong className="text-cyan-600 dark:text-cyan-300 font-bold">
-                      {equipmentStats.metaBuild.top_sets}
-                    </strong>
-                    {equipmentStats.metaBuild.set_rate ? (
-                      <span className="text-cyan-500 font-semibold ml-1">({equipmentStats.metaBuild.set_rate}%)</span>
-                    ) : null}
-                  </div>
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={() => setMetaExpanded((prev) => !prev)}
+                className="sm:hidden inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/80 dark:bg-slate-800/80 border border-cyan-500/30 text-[10px] font-bold text-cyan-700 dark:text-cyan-300 shrink-0"
+              >
+                <span>{metaExpanded ? (isVi ? "Thu gọn" : "Less") : (isVi ? "Xem gợi ý" : "Details")}</span>
+                {metaExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+              </button>
             </div>
 
-            {/* Top Bond Cộng Đồng Thực Tế */}
-            {equipmentStats.communityBonds.length > 0 && (
-              <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
-                  <Users className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
-                  <span>{isVi ? "Top Bond cộng đồng:" : "Community Top Bonds:"}</span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {equipmentStats.communityBonds.map((cb) => {
-                    const bInfo = getBondById(cb.bond_id);
+            <div className={`${metaExpanded ? "flex" : "hidden sm:flex"} flex-col gap-2`}>
+              {/* Top Guild Meta Build pills */}
+              {(equipmentStats.metaBuild?.top_bond || equipmentStats.metaBuild?.top_sets) && (
+                <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0 scrollbar-none">
+                  {equipmentStats.metaBuild?.top_bond && (() => {
+                    const matchedMetaId = metaTopBondId;
+                    const isMetaSelected = Boolean(matchedMetaId && selectedBond === matchedMetaId);
                     return (
-                      <div
+                      <button
+                        type="button"
+                        disabled={!matchedMetaId}
+                        onClick={() => {
+                          if (!matchedMetaId) return;
+                          setSelectedBond(matchedMetaId);
+                          setActiveTab("bond");
+                        }}
+                        title={
+                          matchedMetaId
+                            ? isVi
+                              ? "Bấm để chọn Bond Meta này"
+                              : "Click to select this Meta Bond"
+                            : undefined
+                        }
+                        className={`px-2 py-1 rounded-lg text-[10.5px] sm:text-[11px] border whitespace-nowrap shrink-0 transition-all ${
+                          isMetaSelected
+                            ? "bg-amber-500 text-white border-amber-500 shadow-xs"
+                            : matchedMetaId
+                            ? "bg-white/90 dark:bg-slate-800/90 border-amber-500/40 hover:border-amber-500 hover:bg-amber-500/10 cursor-pointer"
+                            : "bg-white/70 dark:bg-slate-800/70 border-amber-500/20 opacity-85"
+                        }`}
+                      >
+                        <span className={isMetaSelected ? "text-amber-100" : "text-slate-500 dark:text-slate-400"}>
+                          {isVi ? "Meta Bond: " : "Meta Bond: "}
+                        </span>
+                        <strong className={isMetaSelected ? "text-white font-bold" : "text-amber-600 dark:text-amber-400 font-bold"}>
+                          {equipmentStats.metaBuild.top_bond}
+                        </strong>
+                        {equipmentStats.metaBuild.bond_rate ? (
+                          <span className={`font-semibold ml-1 ${isMetaSelected ? "text-amber-100" : "text-amber-500"}`}>
+                            ({equipmentStats.metaBuild.bond_rate}%)
+                          </span>
+                        ) : null}
+                        {isMetaSelected && <Check className="inline h-3 w-3 ml-1 stroke-[3]" />}
+                      </button>
+                    );
+                  })()}
+
+                  {equipmentStats.metaBuild?.top_sets && (
+                    <div className="px-2 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 border border-cyan-500/30 text-[10.5px] sm:text-[11px] whitespace-nowrap shrink-0">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {isVi ? "Bộ Gear: " : "Gear: "}
+                      </span>
+                      <strong className="text-cyan-600 dark:text-cyan-300 font-bold">
+                        {equipmentStats.metaBuild.top_sets}
+                      </strong>
+                      {equipmentStats.metaBuild.set_rate ? (
+                        <span className="text-cyan-500 font-semibold ml-1">({equipmentStats.metaBuild.set_rate}%)</span>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Top Bond Cộng Đồng Thực Tế (Click để chọn trực tiếp) */}
+              {equipmentStats.communityBonds.length > 0 && (
+                <div className="pt-1.5 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                    <Users className="h-3 w-3 text-indigo-500 dark:text-indigo-400" />
+                    <span>{isVi ? "Top Bond:" : "Top Bonds:"}</span>
+                  </div>
+                  {equipmentStats.communityBonds.map((cb) => {
+                    const matchedId = findMatchingBondId(cb.bond_id);
+                    const bInfo = getBondById(matchedId || cb.bond_id);
+                    const isBondActive = Boolean(matchedId && selectedBond === matchedId);
+                    return (
+                      <button
                         key={cb.bond_id}
-                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800/80 border border-indigo-500/20 text-[10.5px]"
+                        type="button"
+                        disabled={!matchedId}
+                        onClick={() => {
+                          if (!matchedId) return;
+                          setSelectedBond(matchedId);
+                          setActiveTab("bond");
+                        }}
+                        title={
+                          matchedId
+                            ? isVi
+                              ? "Bấm để chọn Bond này"
+                              : "Click to select this Bond"
+                            : undefined
+                        }
+                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10.5px] whitespace-nowrap shrink-0 transition-all ${
+                          isBondActive
+                            ? "bg-amber-500 text-white border-amber-500 shadow-xs"
+                            : matchedId
+                            ? "bg-white/90 dark:bg-slate-800/90 border-indigo-500/30 hover:border-amber-500 hover:bg-amber-500/10 cursor-pointer"
+                            : "bg-white/70 dark:bg-slate-800/70 border-indigo-500/20"
+                        }`}
                       >
                         {hideNsfwBonds ? (
                           <span className="h-3.5 w-3.5 rounded-xs bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -348,18 +462,19 @@ export default function EquipmentModal({
                             }}
                           />
                         ) : null}
-                        <span className="font-medium text-slate-700 dark:text-slate-300">
+                        <span className={isBondActive ? "font-bold text-white" : "font-medium text-slate-700 dark:text-slate-300"}>
                           {bInfo?.name || cb.bond_id}
                         </span>
-                        <span className="font-bold text-indigo-600 dark:text-indigo-400 text-[10px]">
-                          ({cb.usage_count} {isVi ? "lượt" : "uses"})
+                        <span className={`font-bold text-[10px] ${isBondActive ? "text-amber-100" : "text-indigo-600 dark:text-indigo-400"}`}>
+                          ({cb.usage_count})
                         </span>
-                      </div>
+                        {isBondActive && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                      </button>
                     );
                   })}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         ) : null}
 
@@ -407,11 +522,11 @@ export default function EquipmentModal({
         </div>
 
         {/* Tab Content Container */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3.5 sm:space-y-5">
           {activeTab === "gear" ? (
-            <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
               {/* Slots Tracker Banner */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-4">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <Layers className="h-4 w-4 text-cyan-500" />
@@ -650,13 +765,13 @@ export default function EquipmentModal({
             </div>
           ) : (
             /* Bond Selection Tab */
-            <div className="space-y-4">
-              {/* Active Bond Overview */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-4 w-4 text-amber-500" />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            <div className="space-y-3 sm:space-y-4">
+              {/* Active Bond Overview (gọn trên Mobile) */}
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-500" />
+                    <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200">
                       {isVi ? "Bond Đang Chọn (Tối đa 1)" : "Selected Bond (Max 1)"}
                     </span>
                   </div>
@@ -672,11 +787,11 @@ export default function EquipmentModal({
                 </div>
 
                 {activeBondData ? (
-                  <div className="flex items-center gap-3 mt-3 p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-500/40">
+                  <div className="flex items-center gap-2.5 sm:gap-3 mt-2 p-2 sm:p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-amber-500/40">
                     {hideNsfwBonds ? (
-                      <div className="h-12 w-12 rounded-lg bg-slate-100 dark:bg-slate-800 border border-amber-500/40 shrink-0 flex flex-col items-center justify-center text-amber-600 dark:text-amber-400">
-                        <Shield className="h-4 w-4 mb-0.5" />
-                        <span className="text-[8px] font-bold uppercase truncate max-w-[44px] px-0.5">
+                      <div className="h-9 w-9 sm:h-12 sm:w-12 rounded-lg bg-slate-100 dark:bg-slate-800 border border-amber-500/40 shrink-0 flex flex-col items-center justify-center text-amber-600 dark:text-amber-400">
+                        <Shield className="h-3.5 w-3.5 sm:h-4 sm:w-4 mb-0.5" />
+                        <span className="text-[7.5px] sm:text-[8px] font-bold uppercase truncate max-w-[36px] sm:max-w-[44px] px-0.5">
                           {activeBondData.class || "Bond"}
                         </span>
                       </div>
@@ -684,35 +799,35 @@ export default function EquipmentModal({
                       <img
                         src={activeBondData.thumbnailUrl}
                         alt={activeBondData.name}
-                        className="h-12 w-12 rounded-lg object-cover border border-amber-500/50 shrink-0 bg-slate-950"
+                        className="h-9 w-9 sm:h-12 sm:w-12 rounded-lg object-cover border border-amber-500/50 shrink-0 bg-slate-950"
                       />
                     ) : (
-                      <div className="h-12 w-12 rounded-lg bg-slate-950 border border-amber-500/50 shrink-0 flex items-center justify-center text-amber-500 text-xs font-bold">
+                      <div className="h-9 w-9 sm:h-12 sm:w-12 rounded-lg bg-slate-950 border border-amber-500/50 shrink-0 flex items-center justify-center text-amber-500 text-[10px] sm:text-xs font-bold">
                         Bond
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                           {activeBondData.name}
                         </span>
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold">
+                        <span className="text-[9.5px] sm:text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold">
                           Class: {activeBondData.class}
                         </span>
                       </div>
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-slate-400 dark:text-slate-500 italic mt-1">
+                  <p className="text-[11px] sm:text-xs text-slate-400 dark:text-slate-500 italic mt-1">
                     {isVi
-                      ? "Chưa chọn Bond. Chọn một Bond bên dưới để trang bị cho nhân vật."
-                      : "No Bond selected. Pick a Bond below to equip on this hero."}
+                      ? "Chưa chọn Bond. Chọn một Bond bên dưới."
+                      : "No Bond selected. Pick one below."}
                   </p>
                 )}
               </div>
 
               {/* Compatible Bonds List with Search Bar */}
-              <div className="space-y-3">
+              <div className="space-y-2.5 sm:space-y-3">
                 {/* Search Bar for Bonds */}
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -727,7 +842,7 @@ export default function EquipmentModal({
                         ? "Tìm kiếm Bond theo tiếng Anh hoặc tiếng Việt..."
                         : "Search Bond by English or Vietnamese name..."
                     }
-                    className="w-full h-10 pl-9 pr-8 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all"
+                    className="w-full h-9 sm:h-10 pl-9 pr-8 py-1.5 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all"
                   />
                   {searchBondTerm && (
                     <button
@@ -758,9 +873,11 @@ export default function EquipmentModal({
                       : `No Bonds found matching "${searchBondTerm}"`}
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
                     {filteredBonds.map((bond) => {
                       const isSelected = selectedBond === bond.id;
+                      const communityUses = communityBondRankMap.get(bond.id.toLowerCase()) || 0;
+                      const isMetaBond = metaTopBondId === bond.id;
 
                       return (
                         <button
@@ -769,13 +886,15 @@ export default function EquipmentModal({
                           onClick={() => {
                             setSelectedBond(isSelected ? null : bond.id);
                           }}
-                          className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                          className={`flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
                             isSelected
                               ? "bg-amber-500/10 border-amber-500 text-slate-900 dark:text-white ring-1 ring-amber-500 shadow-xs"
+                              : communityUses > 0 || isMetaBond
+                              ? "bg-amber-50/40 dark:bg-amber-950/15 border-amber-400/50 dark:border-amber-700/50 hover:border-amber-500 cursor-pointer"
                               : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-amber-400/80 cursor-pointer"
                           }`}
                         >
-                          <div className="relative h-11 w-11 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-950">
+                          <div className="relative h-10 w-10 sm:h-11 sm:w-11 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-950">
                             {hideNsfwBonds ? (
                               <div className="h-full w-full flex flex-col items-center justify-center text-amber-600 dark:text-amber-400 bg-slate-100 dark:bg-slate-800">
                                 <Shield className="h-4 w-4 mb-0.5" />
@@ -815,9 +934,21 @@ export default function EquipmentModal({
                                 {bond.name_vi}
                               </div>
                             )}
-                            <span className="text-[10px] text-slate-400 block mt-0.5">
-                              Class: {bond.class}
-                            </span>
+                            <div className="flex items-center flex-wrap gap-1 mt-0.5">
+                              <span className="text-[10px] text-slate-400">
+                                Class: {bond.class}
+                              </span>
+                              {communityUses > 0 && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30">
+                                  {isVi ? "Top cộng đồng" : "Community Top"} ({communityUses})
+                                </span>
+                              )}
+                              {isMetaBond && (
+                                <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                  Meta
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </button>
                       );

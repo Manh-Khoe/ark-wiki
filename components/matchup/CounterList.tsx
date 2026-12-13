@@ -194,7 +194,7 @@ export default function CounterList({
   const targetCount = mode === "gvg" ? 3 : 4;
 
   return (
-    <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3.5 max-h-[420px] overflow-y-auto overscroll-contain">
+    <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3.5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-2">
@@ -289,42 +289,14 @@ export default function CounterList({
             return (
               <div
                 key={item.id}
-                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 p-3 sm:p-4 hover:border-cyan-500/40 dark:hover:border-cyan-500/40 transition-all duration-150"
+                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/60 p-2.5 sm:p-4 hover:border-cyan-500/40 dark:hover:border-cyan-500/40 transition-all duration-150"
               >
-                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                  {/* Left: 4 Ally Character Cards preview (Hybrid Data) */}
-                  <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                {/* Top Info Row: Rank + Tags + [Bài của bạn / Hữu ích] */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-200/70 dark:border-slate-800/70">
+                  <div className="flex items-center gap-1.5 flex-wrap min-w-0">
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 text-[10px] font-black shrink-0">
                       #{index + 1}
                     </span>
-
-                    <div className="flex items-center gap-2">
-                      {item.counter_team.map((entry, slotIdx) => {
-                        const name = typeof entry === "string" ? entry : entry?.name;
-                        const bond = typeof entry === "object" ? entry?.bond : null;
-                        const gears = typeof entry === "object" ? entry?.gears : [];
-                        const char = findCharacterByName(name || "");
-                        return char ? (
-                          <CharacterCard
-                            key={`${item.id}-char-${slotIdx}`}
-                            character={char}
-                            bond={bond}
-                            gears={gears}
-                            isDraggable={false}
-                            size="sm"
-                          />
-                        ) : (
-                          <div
-                            key={`${item.id}-empty-${slotIdx}`}
-                            className="w-14 sm:w-16 flex flex-col items-center"
-                          >
-                            <div className="aspect-square w-full rounded-md border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center bg-slate-100/50 dark:bg-slate-900/50">
-                              <span className="text-[9px] text-slate-400">Trống</span>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
 
                     {item.tags && item.tags.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1">
@@ -348,9 +320,8 @@ export default function CounterList({
                     )}
                   </div>
 
-                  {/* Right: Actions ([Dùng đội hình này] & [👍 Hữu ích]) */}
-                  <div className="flex items-center gap-2 shrink-0 self-end lg:self-center">
-                    {/* Nút Bình Chọn [👍 Hữu ích] hoặc Badge [Bài của bạn] */}
+                  {/* Badge [Bài của bạn] hoặc Nút Vote [👍 Hữu ích] nằm gọn trên hàng thông tin phía trên */}
+                  <div className="shrink-0">
                     {(() => {
                       const isSelf = Boolean(
                         user &&
@@ -361,7 +332,7 @@ export default function CounterList({
                       if (isSelf) {
                         return (
                           <span
-                            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-default select-none shadow-2xs"
+                            className="min-h-[30px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-default select-none shadow-2xs whitespace-nowrap"
                             title={
                               isVi
                                 ? "Bạn là tác giả của giải pháp này (không thể tự bình chọn)"
@@ -369,7 +340,7 @@ export default function CounterList({
                             }
                           >
                             <span>{isVi ? "Bài của bạn" : "Yours"}</span>
-                            <span className="px-1.5 py-0.2 rounded-md bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-black">
+                            <span className="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-black">
                               {currentVotes} 👍
                             </span>
                           </span>
@@ -381,7 +352,7 @@ export default function CounterList({
                           type="button"
                           disabled={isVotingThis}
                           onClick={() => handleToggleVote(item)}
-                          className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all select-none active:scale-95 disabled:opacity-60 ${
+                          className={`min-h-[30px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all select-none active:scale-95 disabled:opacity-60 whitespace-nowrap ${
                             hasVoted
                               ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 shadow-xs"
                               : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-400"
@@ -397,10 +368,10 @@ export default function CounterList({
                           }
                         >
                           {isVotingThis ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-500" />
+                            <Loader2 className="h-3 w-3 animate-spin text-cyan-500" />
                           ) : (
                             <ThumbsUp
-                              className={`h-3.5 w-3.5 ${
+                              className={`h-3 w-3 ${
                                 hasVoted ? "fill-cyan-500 text-cyan-500" : ""
                               }`}
                             />
@@ -414,14 +385,52 @@ export default function CounterList({
                               ? "Hữu ích"
                               : "Helpful"}
                           </span>
-                          <span className="px-1.5 py-0.2 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-black">
+                          <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-black">
                             {currentVotes}
                           </span>
                         </button>
                       );
                     })()}
+                  </div>
+                </div>
 
-                    {/* Nút [Tính tốc GVG] */}
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  {/* Left: 3-4 Ally Character Cards preview */}
+                  <div
+                    className={`flex items-center flex-wrap ${
+                      item.counter_team.length > 3 ? "gap-1.5 sm:gap-2" : "gap-2"
+                    }`}
+                  >
+                    {item.counter_team.map((entry, slotIdx) => {
+                      const name = typeof entry === "string" ? entry : entry?.name;
+                      const bond = typeof entry === "object" ? entry?.bond : null;
+                      const gears = typeof entry === "object" ? entry?.gears : [];
+                      const char = findCharacterByName(name || "");
+                      return char ? (
+                        <CharacterCard
+                          key={`${item.id}-char-${slotIdx}`}
+                          character={char}
+                          bond={bond}
+                          gears={gears}
+                          isDraggable={false}
+                          size="sm"
+                        />
+                      ) : (
+                        <div
+                          key={`${item.id}-empty-${slotIdx}`}
+                          className="w-14 sm:w-16 flex flex-col items-center"
+                        >
+                          <div className="aspect-square w-full rounded-md border border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center bg-slate-100/50 dark:bg-slate-900/50">
+                            <span className="text-[9px] text-slate-400">Trống</span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Footer Actions: Gọn 1 hàng (Dùng đội hình này ưu tiên + Tính tốc gọn bên cạnh) */}
+                  <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full lg:w-auto shrink-0">
+                    {/* Nút [Tính tốc] */}
                     <button
                       type="button"
                       onClick={() => {
@@ -437,22 +446,22 @@ export default function CounterList({
                           `/gvg?def=${encodeURIComponent(defStr)}&off=${encodeURIComponent(offStr)}`
                         );
                       }}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 active:scale-95 select-none"
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 active:scale-95 select-none whitespace-nowrap"
                       title={
                         isVi
                           ? "Chuyển cặp đấu này sang Máy Tính Tốc Độ GVG để đo tốc độ"
                           : "Send matchup to GVG Speed Calculator"
                       }
                     >
-                      <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
-                      <span>{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
+                      <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                      <span>{isVi ? "Tính tốc" : "Speed Calc"}</span>
                     </button>
 
-                    {/* Nút [Dùng đội hình này] */}
+                    {/* Nút [Dùng đội hình này] (Ưu tiên) */}
                     <button
                       type="button"
                       onClick={() => handleApply(item)}
-                      className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs select-none ${
+                      className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-bold transition-all shadow-xs select-none whitespace-nowrap ${
                         isApplied
                           ? "bg-emerald-500 text-white shadow-emerald-500/20"
                           : "bg-cyan-500 hover:bg-cyan-600 active:scale-95 text-white shadow-cyan-500/20"
@@ -465,13 +474,13 @@ export default function CounterList({
                     >
                       {isApplied ? (
                         <>
-                          <Check className="h-3.5 w-3.5" />
+                          <Check className="h-3.5 w-3.5 shrink-0" />
                           <span>{isVi ? "Đã áp dụng!" : "Applied!"}</span>
                         </>
                       ) : (
                         <>
                           <span>{isVi ? "Dùng đội hình này" : "Use this team"}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                         </>
                       )}
                     </button>

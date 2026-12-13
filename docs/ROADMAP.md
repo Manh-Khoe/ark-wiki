@@ -141,4 +141,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Reset triệt để `strategyNote` và đóng khung ghi chú sau khi lưu hoặc bấm `Làm trống`, đồng thời chặn gửi ghi chú cũ khi khung đang đóng (`GVGMatchupTab.tsx`).
   - Bổ sung `formatShortCharName()` cắt tên tướng giữ phần đuôi (`...Lily Julia`) kèm `title` trên `CharacterCard`, `/profile`, `/profile/[id]` và `AdminModerationTab`.
   - Thêm `whitespace-nowrap` cho `BackButton` và dùng `flex-wrap` cho hàng tiêu đề bài chờ duyệt ở `AdminModerationTab` chống đè chữ trên Mobile.
+- [x] **Giai đoạn 4.21 (Đại Tu Layout Bàn Chiến Thuật, Giải Mã & Modal Bond/Gear Gói 2):**
+  - Ép `fetchCounters(true)` sau khi lưu bài mới trên `GVGMatchupTab.tsx` để danh sách giải mã cập nhật ngay lập tức không cần tải lại trang.
+  - Sắp xếp ghim Bond `Top cộng đồng` và `Meta` lên đầu danh sách trong `EquipmentModal.tsx`, cho phép bấm chọn trực tiếp pill Build Meta và thu gọn phần đầu modal trên Mobile.
+  - Gỡ cuộn lồng nhau ở `CounterList.tsx` & `app/page.tsx`, đặt `CharacterPicker` sticky trên Desktop, gom nút phụ trên Mobile thành menu `Thao tác ▾`, ẩn nhãn `Thủ/Công` trên Arena 4v4 Mobile (`DroppableSlot.tsx`), gọn hóa chân thẻ giải mã và thêm nút nhảy nhanh `Bàn đấu` / `Giải mã`.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

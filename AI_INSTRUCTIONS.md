@@ -707,3 +707,19 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - Bổ sung `formatShortCharName(name, maxLength = 12)` ưu tiên ranh giới từ từ phải sang trái kèm tiền tố `...` (VD: `"Spider Lily Julia"` → `"...Lily Julia"`), gắn `title={fullName}` trong `CharacterCard.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx` và `AdminModerationTab.tsx`.
 4. **Sửa Đè Chữ Mobile Trên Admin (`components/ui/BackButton.tsx`, `components/admin/AdminModerationTab.tsx`)**:
    - Thêm `whitespace-nowrap shrink-0` cho nút `Quay lại` và chuyển hàng tiêu đề thẻ bài chờ duyệt sang `flex-wrap items-center justify-between gap-2`.
+
+
+---
+
+## 🛠️ 27. ĐẠI TU LAYOUT BÀN CHIẾN THUẬT, GIẢI MÃ & MODAL BOND/GEAR GÓI 2 (PHASE 4.21)
+
+- **Auto-refresh danh sách giải mã khi lưu bài mới (`components/matchup/GVGMatchupTab.tsx`):**
+  - Chuyển kiểm tra cache sang `lastSearchedHashRef` & `countersCountRef`, hỗ trợ `fetchCounters(forceRefresh = false)`.
+  - Sau khi insert thành công vào `counters` và `team_members`, gọi ngay `await fetchCounters(true)` để ép tải lại danh sách giải pháp cho `matchup` hiện tại kể cả khi `matchup.id` / `matchup_hash` đã tồn tại từ trước.
+- **Ưu tiên Top Bond & Tối ưu Modal Bond/Gear (`components/matchup/EquipmentModal.tsx`):**
+  - Bổ sung `findMatchingBondId`, `communityBondRankMap` (theo `usage_count` giảm dần) và `metaTopBondId`; ghim **Top cộng đồng** và **Meta** lên đầu danh sách Bond kèm badge nhận diện, phần còn lại xếp theo bảng chữ cái.
+  - Các pill Bond trong khung *Gợi ý Build Meta* bấm chọn được trực tiếp để trang bị ngay và chuyển sang tab Bond.
+  - Trên Mobile (`< md`): thu gọn header/padding modal, mặc định thu gọn *Gợi ý Build Meta* thành 1 hàng tóm tắt kèm nút `Xem gợi ý` / `Thu gọn`, thu gọn thanh *Bond Đang Chọn* & *Gear Slots Tracker* để lộ ngay danh sách Bond/Gear bên dưới.
+- **Đại tu Layout Bàn Chiến Thuật & Đội Hình Giải Mã (`app/page.tsx`, `GVGMatchupTab.tsx`, `CounterList.tsx`, `DroppableSlot.tsx`):**
+  - Xóa bỏ scroll trap (`max-h-[420px] overflow-y-auto` ở `CounterList.tsx` và `lg:h-[calc(100vh-100px)] lg:overflow-hidden` ở `app/page.tsx`); cột `CharacterPicker` bên phải trên Desktop dùng `lg:sticky lg:top-20 lg:self-start`.
+  - Trên Mobile (`< md`): thu nhỏ tiêu đề trang + ẩn mô tả phụ, gom các nút phụ trên Bàn Chiến Thuật vào menu `Thao tác ▾` + nút `Ghi chú` gọn gàng, tối ưu khoảng cách Arena 4v4 với `hideLabelOnMobile`, sắp xếp lại footer thẻ Giải Mã (1 hàng `Tính tốc` + `Dùng đội hình này`, đưa `Bài của bạn` & vote lên hàng trên), và thêm nút nổi góc dưới bên phải nhảy nhanh giữa `#tactical-board-top` và `#counter-solutions-section`.

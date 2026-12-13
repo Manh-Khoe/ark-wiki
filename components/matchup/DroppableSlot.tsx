@@ -21,6 +21,7 @@ interface DroppableSlotProps {
   isSelected?: boolean;
   size?: "sm" | "md" | "lg";
   disabled?: boolean;
+  hideLabelOnMobile?: boolean;
 }
 
 export default function DroppableSlot({
@@ -36,6 +37,7 @@ export default function DroppableSlot({
   onSelectSlot,
   isSelected,
   size = "md",
+  hideLabelOnMobile = false,
 }: DroppableSlotProps) {
   const { language } = useLanguage();
   const isVi = language === "vi";
@@ -48,11 +50,13 @@ export default function DroppableSlot({
     },
   });
 
-  const sizeClasses = {
-    sm: "w-14 sm:w-16",
-    md: "w-16 sm:w-20",
-    lg: "w-20 sm:w-24",
-  }[size];
+  const sizeClasses = hideLabelOnMobile
+    ? "w-full max-w-[76px] sm:max-w-none sm:w-20"
+    : {
+        sm: "w-14 sm:w-16",
+        md: "w-16 sm:w-20",
+        lg: "w-20 sm:w-24",
+      }[size];
 
   const getBorderColor = () => {
     if (isOver) {
@@ -69,8 +73,12 @@ export default function DroppableSlot({
 
   return (
     <div className={`flex flex-col items-center ${sizeClasses}`}>
-      {/* Slot Label (e.g. Thủ 1 or Công 1) */}
-      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 truncate max-w-full">
+      {/* Slot Label (ẩn trên Mobile ở chế độ Arena 4v4 để 4 ô thoáng đãng) */}
+      <span
+        className={`text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 truncate max-w-full ${
+          hideLabelOnMobile ? "hidden sm:inline" : ""
+        }`}
+      >
         {label || `#${slotIndex + 1}`}
       </span>
 
