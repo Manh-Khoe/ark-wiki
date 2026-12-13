@@ -260,12 +260,12 @@ export default function EquipmentModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[94vh] sm:max-h-[90vh] overflow-hidden"
+        className="relative w-[calc(100vw-1.5rem)] sm:w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[94vh] sm:max-h-[90vh] overflow-hidden overflow-x-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header with Character Info (thu gọn trên Mobile) */}
-        <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0 px-3.5 py-2.5 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0">
             {/* Character Avatar Miniature */}
             <div className="relative h-10 w-10 sm:h-12 sm:w-12 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900 shrink-0">
               {character.avatarUrl || character.name ? (
@@ -319,11 +319,11 @@ export default function EquipmentModal({
           </button>
         </div>
 
-        {/* Khung Gợi ý Build Meta: Gọn 1 dòng có nút mở rộng trên Mobile, cho phép bấm chọn trực tiếp Bond */}
-        {equipmentStats?.hasAnyData ? (
-          <div className="mx-3 sm:mx-5 mt-2 sm:mt-3 p-2 sm:p-3 rounded-xl bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-amber-500/10 border border-cyan-500/30 flex flex-col gap-2 text-xs shrink-0 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
+        {/* Khung Gợi ý Build Meta: Chỉ hiển thị ở tab Gear (ẩn ở tab Bond để tránh trùng lặp Top Bond phía dưới) */}
+        {activeTab === "gear" && equipmentStats?.hasAnyData ? (
+          <div className="mx-3 sm:mx-5 mt-2 sm:mt-3 p-2 sm:p-3 rounded-xl bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-amber-500/10 border border-cyan-500/30 flex flex-col gap-2 text-xs shrink-0 min-w-0 overflow-hidden animate-in fade-in duration-150">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 flex-1 min-w-0">
                 <span className="p-1 rounded-md bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 shrink-0">
                   <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </span>
@@ -349,10 +349,10 @@ export default function EquipmentModal({
               </button>
             </div>
 
-            <div className={`${metaExpanded ? "flex" : "hidden sm:flex"} flex-col gap-2`}>
+            <div className={`${metaExpanded ? "flex" : "hidden sm:flex"} flex-col gap-2 min-w-0`}>
               {/* Top Guild Meta Build pills */}
               {(equipmentStats.metaBuild?.top_bond || equipmentStats.metaBuild?.top_sets) && (
-                <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0 scrollbar-none">
+                <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                   {equipmentStats.metaBuild?.top_bond && (() => {
                     const matchedMetaId = metaTopBondId;
                     const isMetaSelected = Boolean(matchedMetaId && selectedBond === matchedMetaId);
@@ -372,7 +372,7 @@ export default function EquipmentModal({
                               : "Click to select this Meta Bond"
                             : undefined
                         }
-                        className={`px-2 py-1 rounded-lg text-[10.5px] sm:text-[11px] border whitespace-nowrap shrink-0 transition-all ${
+                        className={`inline-flex items-center gap-1 max-w-full min-w-0 px-2 py-1 rounded-lg text-[10.5px] sm:text-[11px] border transition-all ${
                           isMetaSelected
                             ? "bg-amber-500 text-white border-amber-500 shadow-xs"
                             : matchedMetaId
@@ -380,32 +380,32 @@ export default function EquipmentModal({
                             : "bg-white/70 dark:bg-slate-800/70 border-amber-500/20 opacity-85"
                         }`}
                       >
-                        <span className={isMetaSelected ? "text-amber-100" : "text-slate-500 dark:text-slate-400"}>
-                          {isVi ? "Meta Bond: " : "Meta Bond: "}
+                        <span className={`shrink-0 ${isMetaSelected ? "text-amber-100" : "text-slate-500 dark:text-slate-400"}`}>
+                          {isVi ? "Meta Bond:" : "Meta Bond:"}
                         </span>
-                        <strong className={isMetaSelected ? "text-white font-bold" : "text-amber-600 dark:text-amber-400 font-bold"}>
+                        <strong className={`truncate ${isMetaSelected ? "text-white font-bold" : "text-amber-600 dark:text-amber-400 font-bold"}`}>
                           {equipmentStats.metaBuild.top_bond}
                         </strong>
                         {equipmentStats.metaBuild.bond_rate ? (
-                          <span className={`font-semibold ml-1 ${isMetaSelected ? "text-amber-100" : "text-amber-500"}`}>
+                          <span className={`font-semibold shrink-0 ${isMetaSelected ? "text-amber-100" : "text-amber-500"}`}>
                             ({equipmentStats.metaBuild.bond_rate}%)
                           </span>
                         ) : null}
-                        {isMetaSelected && <Check className="inline h-3 w-3 ml-1 stroke-[3]" />}
+                        {isMetaSelected && <Check className="inline h-3 w-3 shrink-0 stroke-[3]" />}
                       </button>
                     );
                   })()}
 
                   {equipmentStats.metaBuild?.top_sets && (
-                    <div className="px-2 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 border border-cyan-500/30 text-[10.5px] sm:text-[11px] whitespace-nowrap shrink-0">
-                      <span className="text-slate-500 dark:text-slate-400">
-                        {isVi ? "Bộ Gear: " : "Gear: "}
+                    <div className="inline-flex flex-wrap items-center gap-1 max-w-full min-w-0 px-2 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 border border-cyan-500/30 text-[10.5px] sm:text-[11px]">
+                      <span className="text-slate-500 dark:text-slate-400 shrink-0">
+                        {isVi ? "Bộ Gear:" : "Gear:"}
                       </span>
-                      <strong className="text-cyan-600 dark:text-cyan-300 font-bold">
+                      <strong className="text-cyan-600 dark:text-cyan-300 font-bold break-words">
                         {equipmentStats.metaBuild.top_sets}
                       </strong>
                       {equipmentStats.metaBuild.set_rate ? (
-                        <span className="text-cyan-500 font-semibold ml-1">({equipmentStats.metaBuild.set_rate}%)</span>
+                        <span className="text-cyan-500 font-semibold shrink-0">({equipmentStats.metaBuild.set_rate}%)</span>
                       ) : null}
                     </div>
                   )}
@@ -414,8 +414,8 @@ export default function EquipmentModal({
 
               {/* Top Bond Cộng Đồng Thực Tế (Click để chọn trực tiếp) */}
               {equipmentStats.communityBonds.length > 0 && (
-                <div className="pt-1.5 border-t border-slate-200/60 dark:border-slate-800/60 flex items-center gap-1.5 overflow-x-auto sm:flex-wrap pb-0.5 sm:pb-0">
-                  <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0 whitespace-nowrap">
+                <div className="pt-1.5 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-wrap items-center gap-1.5 min-w-0">
+                  <div className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
                     <Users className="h-3 w-3 text-indigo-500 dark:text-indigo-400" />
                     <span>{isVi ? "Top Bond:" : "Top Bonds:"}</span>
                   </div>
@@ -440,7 +440,7 @@ export default function EquipmentModal({
                               : "Click to select this Bond"
                             : undefined
                         }
-                        className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md border text-[10.5px] whitespace-nowrap shrink-0 transition-all ${
+                        className={`inline-flex items-center gap-1.5 max-w-full min-w-0 px-2 py-0.5 rounded-md border text-[10.5px] transition-all ${
                           isBondActive
                             ? "bg-amber-500 text-white border-amber-500 shadow-xs"
                             : matchedId
@@ -462,13 +462,13 @@ export default function EquipmentModal({
                             }}
                           />
                         ) : null}
-                        <span className={isBondActive ? "font-bold text-white" : "font-medium text-slate-700 dark:text-slate-300"}>
+                        <span className={`truncate ${isBondActive ? "font-bold text-white" : "font-medium text-slate-700 dark:text-slate-300"}`}>
                           {bInfo?.name || cb.bond_id}
                         </span>
-                        <span className={`font-bold text-[10px] ${isBondActive ? "text-amber-100" : "text-indigo-600 dark:text-indigo-400"}`}>
+                        <span className={`font-bold text-[10px] shrink-0 ${isBondActive ? "text-amber-100" : "text-indigo-600 dark:text-indigo-400"}`}>
                           ({cb.usage_count})
                         </span>
-                        {isBondActive && <Check className="h-2.5 w-2.5 stroke-[3]" />}
+                        {isBondActive && <Check className="h-2.5 w-2.5 shrink-0 stroke-[3]" />}
                       </button>
                     );
                   })}
@@ -479,7 +479,7 @@ export default function EquipmentModal({
         ) : null}
 
         {/* Tab Switcher (Gear vs Bond) */}
-        <div className="flex border-b border-slate-200 dark:border-slate-800 px-4 sm:px-5 pt-2 gap-4 bg-slate-50/40 dark:bg-slate-950/20">
+        <div className="flex border-b border-slate-200 dark:border-slate-800 px-3.5 sm:px-5 pt-2 gap-4 bg-slate-50/40 dark:bg-slate-950/20 min-w-0 shrink-0 overflow-x-hidden">
           <button
             type="button"
             onClick={() => setActiveTab("gear")}
@@ -522,12 +522,12 @@ export default function EquipmentModal({
         </div>
 
         {/* Tab Content Container */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-3.5 sm:space-y-5">
+        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-3 sm:p-5 space-y-3.5 sm:space-y-5">
           {activeTab === "gear" ? (
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3 sm:space-y-4 min-w-0">
               {/* Slots Tracker Banner */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-4">
-                <div className="flex items-center justify-between mb-2">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-4 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2 min-w-0">
                   <div className="flex items-center gap-2">
                     <Layers className="h-4 w-4 text-cyan-500" />
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -651,7 +651,7 @@ export default function EquipmentModal({
                             handleAddGear(gear);
                           }
                         }}
-                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all w-full min-w-0 ${
                           isEquipped
                             ? "bg-cyan-500/10 border-cyan-500 text-slate-900 dark:text-white ring-1 ring-cyan-500"
                             : canEquip
@@ -721,7 +721,7 @@ export default function EquipmentModal({
                             handleRemoveGear(idx);
                           }
                         }}
-                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                        className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all w-full min-w-0 ${
                           equippedCount > 0
                             ? "bg-cyan-500/10 border-cyan-500 text-slate-900 dark:text-white ring-1 ring-cyan-500"
                             : canEquip
@@ -765,10 +765,10 @@ export default function EquipmentModal({
             </div>
           ) : (
             /* Bond Selection Tab */
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3 sm:space-y-4 min-w-0">
               {/* Active Bond Overview (gọn trên Mobile) */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-4">
-                <div className="flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2.5 sm:p-4 min-w-0">
+                <div className="flex items-center justify-between gap-2 min-w-0">
                   <div className="flex items-center gap-1.5">
                     <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-500" />
                     <span className="text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -855,8 +855,8 @@ export default function EquipmentModal({
                   )}
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                <div className="flex flex-wrap items-center justify-between gap-1 min-w-0">
+                  <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider min-w-0 truncate">
                     Bonds ({filteredBonds.length}{searchBondTerm ? `/${compatibleBonds.length}` : ""}) • Class: {character.role} & Any
                   </h4>
                   {searchBondTerm && (
@@ -886,7 +886,7 @@ export default function EquipmentModal({
                           onClick={() => {
                             setSelectedBond(isSelected ? null : bond.id);
                           }}
-                          className={`flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl border text-left transition-all ${
+                          className={`flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-xl border text-left transition-all w-full min-w-0 ${
                             isSelected
                               ? "bg-amber-500/10 border-amber-500 text-slate-900 dark:text-white ring-1 ring-amber-500 shadow-xs"
                               : communityUses > 0 || isMetaBond
@@ -961,7 +961,7 @@ export default function EquipmentModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0 shrink-0 px-3.5 sm:px-5 py-3 sm:py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50">
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-500 dark:text-slate-400">
               {isVi ? "Trang bị:" : "Equipped:"}

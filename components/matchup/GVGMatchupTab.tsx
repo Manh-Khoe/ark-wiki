@@ -624,36 +624,38 @@ export default function GVGMatchupTab({
       >
         {/* Top Header: Mode Switcher & Controls (Thu gọn menu thao tác trên Mobile) */}
         <div className="flex flex-col gap-2 pb-2.5 sm:pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
-          {/* Row 1 on Mobile: Mode Switcher + Menu Thao tác ▾ + Ghi chú */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Row 1 on Mobile: Mode Switcher (co giãn động bên nhiều bên ít) + Menu Thao tác ▾ + Ghi chú */}
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
             {/* Mode Switcher Toggle: GVG vs Arena */}
-            <div className="grid grid-cols-2 sm:inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 sm:flex-none sm:w-auto">
+            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 min-w-0 sm:flex-none sm:inline-flex sm:w-auto">
               <button
                 type="button"
                 onClick={() => onModeChange("gvg")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${
+                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden ${
                   isGvg
-                    ? "bg-cyan-500 text-white"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-cyan-500 text-white shadow-xs"
+                    : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
                 title={isVi ? "Chế độ GVG: Tối đa 3 tướng mỗi bên" : "GVG Mode: Up to 3 heroes per side"}
               >
                 <Swords className="h-3.5 w-3.5 shrink-0" />
-                <span>GVG (3v3)</span>
+                <span className="sm:hidden">{isGvg ? "GVG 3v3" : "GVG"}</span>
+                <span className="hidden sm:inline">GVG (3v3)</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onModeChange("arena")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap ${
+                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden ${
                   !isGvg
-                    ? "bg-purple-600 text-white"
-                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-purple-600 text-white shadow-xs"
+                    : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
                 title={isVi ? "Chế độ Arena: Tối đa 4 tướng mỗi bên" : "Arena Mode: Up to 4 heroes per side"}
               >
                 <Trophy className="h-3.5 w-3.5 shrink-0" />
-                <span>Arena (4v4)</span>
+                <span className="sm:hidden">{!isGvg ? "Arena 4v4" : "Arena"}</span>
+                <span className="hidden sm:inline">Arena (4v4)</span>
               </button>
             </div>
 
