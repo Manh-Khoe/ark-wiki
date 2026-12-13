@@ -11,7 +11,6 @@ import {
   Zap,
   Swords,
   LayoutGrid,
-  ShieldAlert,
   ChevronRight,
   LogOut,
   User as UserIcon,
@@ -255,13 +254,8 @@ export default function Navbar() {
           <div className="flex items-center gap-4 shrink-0">
             <Link
               href="/"
-              className="group flex items-center gap-2.5 sm:gap-3 transition-transform hover:scale-[1.01]"
+              className="group flex items-center transition-transform hover:scale-[1.01]"
             >
-              <div className="relative flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 p-[1px]">
-                <div className="flex h-full w-full items-center justify-center rounded-[7px] bg-white dark:bg-slate-950 transition-colors">
-                  <ShieldAlert className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-cyan-600 dark:text-cyan-400 transition-colors group-hover:text-cyan-500" />
-                </div>
-              </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
                   <span className="font-black tracking-wider text-slate-900 dark:text-white text-base sm:text-lg">
@@ -369,9 +363,6 @@ export default function Navbar() {
                     <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {userDisplayName}
-                      </p>
-                      <p className="text-[11px] text-slate-400 truncate">
-                        {user.email}
                       </p>
                       <span
                         className={`inline-block rounded-md px-1.5 py-0.5 text-[10px] font-bold ${

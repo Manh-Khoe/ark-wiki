@@ -267,9 +267,10 @@ export default function GVGMatchupTab({
     const emptyStr = isVi ? "[Trống]" : "[Empty]";
     const enemyNames = enemyTeam.map((c) => c?.name || emptyStr).join(", ");
     const allyNames = allyTeam.map((c) => c?.name || emptyStr).join(", ");
-    const noteText = strategyNote.trim()
-      ? `\n📝 ${isVi ? "Ghi chú" : "Note"}: ${strategyNote}`
-      : "";
+    const noteText =
+      showNote && strategyNote.trim()
+        ? `\n📝 ${isVi ? "Ghi chú" : "Note"}: ${strategyNote}`
+        : "";
     const content = isVi
       ? `【ARK RE:CODE - CHIẾN THUẬT ${mode.toUpperCase()}】\n⚔️ Phòng thủ: ${enemyNames}\n🛡️ Tấn công: ${allyNames}${noteText}\n🔗 Phân tích tại Ark Re:Code Web Hub`
       : `【ARK RE:CODE - ${mode.toUpperCase()} STRATEGY】\n⚔️ Defense: ${enemyNames}\n🛡️ Offense: ${allyNames}${noteText}\n🔗 Analyzed on Ark Re:Code Web Hub`;
@@ -512,6 +513,8 @@ export default function GVGMatchupTab({
         }
       }
 
+      const safeNote = showNote ? sanitizeTextInput(strategyNote, 1000) : "";
+
       // 2. Trực tiếp insert đáp án vào bảng counters với matchupId thu được
       const { data: newCounter, error: insertCounterError } = await supabase
         .from("counters")
@@ -519,7 +522,7 @@ export default function GVGMatchupTab({
           {
             matchup_id: matchupId,
             author_id: user.id,
-            note: sanitizeTextInput(strategyNote, 1000),
+            note: safeNote,
             votes: 0,
             wins: 0,
             losses: 0,
@@ -557,6 +560,9 @@ export default function GVGMatchupTab({
           console.warn("Lỗi khi insert offense team_members:", offMemberErr);
         }
       }
+
+      setStrategyNote("");
+      setShowNote(false);
 
       setSaveStatus({
         type: "success",
@@ -654,7 +660,11 @@ export default function GVGMatchupTab({
           <div className="grid grid-cols-3 gap-2 w-full">
             <button
               type="button"
-              onClick={onClearAll}
+              onClick={() => {
+                setStrategyNote("");
+                setShowNote(false);
+                onClearAll();
+              }}
               className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition whitespace-nowrap"
               title={isVi ? "Làm trống tất cả ô" : "Clear all slots"}
             >

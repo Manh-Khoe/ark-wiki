@@ -61,6 +61,33 @@ export function matchesVietnameseSearch(
 }
 
 /**
+ * Cắt gọn tên tướng dài theo dạng giữ phần đuôi (VD: "Spider Lily Julia" -> "...Lily Julia")
+ */
+export function formatShortCharName(name: string, maxLength = 12): string {
+  const raw = (name || "").trim();
+  if (!raw || raw.length <= maxLength) return raw;
+
+  const words = raw.split(/\s+/).filter(Boolean);
+  if (words.length > 1) {
+    let suffix = words[words.length - 1];
+    for (let i = words.length - 2; i >= 0; i--) {
+      const candidate = `${words[i]} ${suffix}`;
+      if (candidate.length <= maxLength) {
+        suffix = candidate;
+      } else {
+        break;
+      }
+    }
+    if (suffix.length <= maxLength) {
+      return `...${suffix}`;
+    }
+  }
+
+  const sliceLen = Math.max(1, maxLength - 3);
+  return `...${raw.slice(-sliceLen)}`;
+}
+
+/**
  * Lấy ảnh đại diện ưu tiên của thành viên (ưu tiên custom_avatar_url, mặc định avatar_url Google)
  */
 export function getUserAvatar(

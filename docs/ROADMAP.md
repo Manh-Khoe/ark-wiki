@@ -136,4 +136,9 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
 - [x] **Giai đoạn 4.19 (Vá Truy Vấn `matchups` & Dọn Dẹp Cấu Trúc Thư Mục Gốc):**
   - Xóa truy vấn fallback `.eq("defense_team", ...)` trên `matchups` trong `components/matchup/GVGMatchupTab.tsx`, chỉ tra cứu trùng lặp qua `matchup_hash` (giữ nguyên thuộc tính `defense_team` client-side ở Admin và `utils/supabase.ts`).
   - Tổ chức lại thư mục gốc: `database/` (`supabase_schema.sql`, `supabase_migration.sql`, `supabase_rls_policies.sql`), `docs/` (`ROADMAP.md`), `scripts/scrape_characters.py`, `data/characters.json`, `python_bot/` (`yolov8n.pt`, `runs/`), rút gọn `AGENTS.md`, xóa `CLAUDE.md` và cập nhật `.gitignore`.
+- [x] **Giai đoạn 4.20 (Tinh Chỉnh Giao Diện & UX Gói 1):**
+  - Xóa khung icon bên trái `ARK:RECODE` trên Header (`Navbar.tsx`) và ẩn hoàn toàn địa chỉ email khỏi Header dropdown + `/profile`.
+  - Reset triệt để `strategyNote` và đóng khung ghi chú sau khi lưu hoặc bấm `Làm trống`, đồng thời chặn gửi ghi chú cũ khi khung đang đóng (`GVGMatchupTab.tsx`).
+  - Bổ sung `formatShortCharName()` cắt tên tướng giữ phần đuôi (`...Lily Julia`) kèm `title` trên `CharacterCard`, `/profile`, `/profile/[id]` và `AdminModerationTab`.
+  - Thêm `whitespace-nowrap` cho `BackButton` và dùng `flex-wrap` cho hàng tiêu đề bài chờ duyệt ở `AdminModerationTab` chống đè chữ trên Mobile.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

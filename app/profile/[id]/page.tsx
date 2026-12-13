@@ -18,6 +18,7 @@ import {
   getUserAvatar,
   calculateContributorPoints,
   getSupporterBadge,
+  formatShortCharName,
 } from "@/utils/supabase";
 import { findCharacterByName, SlotCharacter } from "@/data/mockCharacters";
 import CharacterCard from "@/components/matchup/CharacterCard";
@@ -566,9 +567,10 @@ export default function PublicProfilePage() {
                                     return (
                                       <div
                                         key={sIdx}
+                                        title={slot.name}
                                         className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
                                       >
-                                        {slot.name}
+                                        {formatShortCharName(slot.name)}
                                       </div>
                                     );
                                   }
@@ -607,9 +609,10 @@ export default function PublicProfilePage() {
                                     return (
                                       <div
                                         key={sIdx}
+                                        title={slot.name}
                                         className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
                                       >
-                                        {slot.name}
+                                        {formatShortCharName(slot.name)}
                                       </div>
                                     );
                                   }

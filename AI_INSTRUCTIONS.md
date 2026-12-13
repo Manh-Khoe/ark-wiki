@@ -692,3 +692,18 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - `data/`: Lưu `characters.json` (xóa bản trùng ở thư mục gốc).
    - `python_bot/`: Lưu `yolov8n.pt` (cập nhật `train_ai.py`) và `runs/` (bỏ theo dõi & ignore trong `.gitignore`).
    - Rút gọn `AGENTS.md` thành 1 dòng tham chiếu `AI_INSTRUCTIONS.md`, xóa `CLAUDE.md`, và bổ sung `tsconfig.tsbuildinfo` + `python_bot/runs/` vào `.gitignore`.
+
+
+---
+
+## 🛠️ 26. TINH CHỈNH GIAO DIỆN GÓI 1 (PHASE 4.20)
+1. **Header Tối Giản & Bảo Mật Email (`components/Navbar.tsx`, `app/profile/page.tsx`)**:
+   - Xóa bỏ khối khung icon chiếc khiên cạnh chữ `ARK:RECODE`, đưa logo và badge `HUB` sát lề trái.
+   - Xóa hoàn toàn địa chỉ `user.email` khỏi menu thả xuống trên Header và thẻ thông tin đầu trang Hồ Sơ Cá Nhân.
+2. **Sửa Dính Ghi Chú Trên Bàn Chiến Thuật (`components/matchup/GVGMatchupTab.tsx`)**:
+   - Ngay sau khi lưu chiến thuật thành công hoặc khi bấm `Làm trống`, tự động reset `strategyNote` về `""` và đóng khung `showNote` (`false`).
+   - Khi khung ghi chú đang tắt (`!showNote`), ép giá trị gửi lên database (và copy) thành `""` để tuyệt đối không gửi dữ liệu cũ.
+3. **Cắt Gọn Tên Tướng Giữ Phần Đuôi (`utils/supabase.ts` -> `formatShortCharName`)**:
+   - Bổ sung `formatShortCharName(name, maxLength = 12)` ưu tiên ranh giới từ từ phải sang trái kèm tiền tố `...` (VD: `"Spider Lily Julia"` → `"...Lily Julia"`), gắn `title={fullName}` trong `CharacterCard.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx` và `AdminModerationTab.tsx`.
+4. **Sửa Đè Chữ Mobile Trên Admin (`components/ui/BackButton.tsx`, `components/admin/AdminModerationTab.tsx`)**:
+   - Thêm `whitespace-nowrap shrink-0` cho nút `Quay lại` và chuyển hàng tiêu đề thẻ bài chờ duyệt sang `flex-wrap items-center justify-between gap-2`.

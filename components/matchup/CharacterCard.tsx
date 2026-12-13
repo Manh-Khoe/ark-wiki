@@ -18,6 +18,7 @@ import {
   fetchCharacterEquipmentStats,
   getMasterCharacterRarities,
   CharacterEquipmentStats,
+  formatShortCharName,
 } from "@/utils/supabase";
 
 export function RoleIconBadge({ role }: { role: string }) {
@@ -403,13 +404,14 @@ export default function CharacterCard({
 
         {/* Character Name centered below */}
         <span
+          title={character.name}
           className={`mt-1 w-full text-center truncate text-xs px-1 font-medium transition-colors block ${
             isSelected
               ? "text-cyan-700 dark:text-cyan-300 font-bold"
               : "text-slate-800 dark:text-slate-200 group-hover:text-cyan-600 dark:group-hover:text-cyan-400"
           }`}
         >
-          {character.name}
+          {formatShortCharName(character.name)}
         </span>
       </div>
 

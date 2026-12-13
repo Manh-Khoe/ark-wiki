@@ -15,6 +15,7 @@ import {
   getUserAvatar,
   calculateContributorPoints,
   getSupporterBadge,
+  formatShortCharName,
   sanitizeTextInput,
   sanitizeSafeUrl,
   reconstructTeamFromMembers,
@@ -40,7 +41,6 @@ import {
   Settings,
   ArrowRight,
   LogOut,
-  Mail,
   Award,
   Edit3,
   Check,
@@ -518,8 +518,7 @@ export default function ProfilePage() {
     profileData?.display_name ||
     user?.user_metadata?.full_name ||
     user?.user_metadata?.name ||
-    user?.email?.split("@")[0] ||
-    "Chiến Lược Gia";
+    getPublicDisplayName({ id: user?.id, ingame_name: profileData?.ingame_name });
 
   const totalCounters = leaderboardStats?.total_counters ?? 0;
   const totalUpvotes = leaderboardStats?.total_upvotes ?? 0;
@@ -683,10 +682,6 @@ export default function ProfilePage() {
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-slate-400 mt-1 flex-wrap">
-                      <span className="flex items-center gap-1">
-                        <Mail className="h-3 w-3" />
-                        {user.email}
-                      </span>
                       {profileData?.ingame_name && (
                         <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
                           IGN: {profileData.ingame_name}
@@ -1207,9 +1202,10 @@ export default function ProfilePage() {
                                       return (
                                         <div
                                           key={sIdx}
+                                          title={slot.name}
                                           className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
                                         >
-                                          {slot.name}
+                                          {formatShortCharName(slot.name)}
                                         </div>
                                       );
                                     }
@@ -1246,9 +1242,10 @@ export default function ProfilePage() {
                                       return (
                                         <div
                                           key={sIdx}
+                                          title={slot.name}
                                           className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
                                         >
-                                          {slot.name}
+                                          {formatShortCharName(slot.name)}
                                         </div>
                                       );
                                     }

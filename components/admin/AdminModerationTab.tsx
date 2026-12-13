@@ -11,6 +11,7 @@ import {
   getPublicDisplayName,
   getUserAvatar,
   matchesVietnameseSearch,
+  formatShortCharName,
   sanitizeTextInput,
 } from "@/utils/supabase";
 import {
@@ -962,8 +963,11 @@ export default function AdminModerationTab({
               {member.character_name.slice(0, 2)}
             </div>
           )}
-          <span className="font-bold text-slate-800 dark:text-slate-200 text-xs truncate max-w-[90px]">
-            {member.character_name}
+          <span
+            title={member.character_name}
+            className="font-bold text-slate-800 dark:text-slate-200 text-xs truncate max-w-[90px]"
+          >
+            {formatShortCharName(member.character_name)}
           </span>
         </div>
 
@@ -1152,7 +1156,7 @@ export default function AdminModerationTab({
                     className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 space-y-3 text-xs"
                   >
                     {/* Header Thẻ: Tác giả, Votes, Thời gian & Nút Xóa */}
-                    <div className="flex items-center justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800/80 pb-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800/80 pb-2.5">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <UserAvatar
                           src={getUserAvatar(author)}
@@ -1165,7 +1169,7 @@ export default function AdminModerationTab({
                           <span className="font-bold text-slate-900 dark:text-white truncate block">
                             {authorName}
                           </span>
-                          <span className="text-[10px] text-slate-400">
+                          <span className="text-[10px] text-slate-400 whitespace-nowrap block">
                             {c.created_at
                               ? new Date(c.created_at).toLocaleDateString(
                                   "vi-VN"
@@ -1175,14 +1179,14 @@ export default function AdminModerationTab({
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-500 font-bold border border-cyan-500/20 text-xs">
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span className="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-500 font-bold border border-cyan-500/20 text-xs whitespace-nowrap">
                           👍 {c.votes ?? 0} lượt thích
                         </span>
                         <button
                           type="button"
                           onClick={() => handleDeleteCounterPrompt(c)}
-                          className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-semibold flex items-center gap-1.5 transition-colors"
+                          className="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Xóa Bài Rác</span>
@@ -1364,8 +1368,11 @@ export default function AdminModerationTab({
                                 {m.character_name.slice(0, 2)}
                               </div>
                             )}
-                            <span className="font-bold text-[11px] text-slate-800 dark:text-slate-200 truncate max-w-[80px]">
-                              {m.character_name}
+                            <span
+                              title={m.character_name}
+                              className="font-bold text-[11px] text-slate-800 dark:text-slate-200 truncate max-w-[80px]"
+                            >
+                              {formatShortCharName(m.character_name)}
                             </span>
                           </div>
                         );
