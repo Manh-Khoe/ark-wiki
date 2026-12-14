@@ -26,11 +26,11 @@ export const translations = {
     role_contributor: "Người đóng góp (Contributor)",
     role_admin: "Quản trị viên (Admin)",
 
-    role_gate_gvg_title: "Khu Vực Dành Riêng Cho Contributor",
+    role_gate_gvg_title: "Đăng Nhập Để Sử Dụng Tính Tốc GVG",
     role_gate_gvg_desc:
-      "Tính năng Tính Tốc GVG chỉ dành cho thành viên được cấp quyền Contributor trở lên. Liên hệ Admin Guild để mở khóa.",
+      "Đăng nhập tài khoản để sử dụng công cụ Tính Tốc GVG miễn phí.",
     role_gate_login_hint:
-      "Nếu bạn đã có tài khoản Contributor/Admin, hãy đăng nhập bằng Google để tiếp tục.",
+      "Hỗ trợ đầy đủ 4 cụm Tháp và mô phỏng Monte Carlo cho mọi thành viên đã đăng nhập Google.",
     role_gate_checking: "Đang kiểm tra quyền truy cập...",
     role_gate_save_locked:
       "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới. Liên hệ Admin Guild để nâng quyền.",
@@ -168,11 +168,11 @@ export const translations = {
     role_contributor: "Contributor",
     role_admin: "Administrator",
 
-    role_gate_gvg_title: "Contributor Access Required",
+    role_gate_gvg_title: "Sign In to Use GVG Speed Calculator",
     role_gate_gvg_desc:
-      "The GVG Speed Calculator is exclusive to members with Contributor role or higher. Please contact a Guild Admin to unlock access.",
+      "Sign in to your account to use the GVG Speed Calculator for free.",
     role_gate_login_hint:
-      "Already a Contributor or Admin? Sign in with Google to access this calculator.",
+      "Full 4-tower Monte Carlo speed simulation unlocked for all signed-in members.",
     role_gate_checking: "Verifying access permissions...",
     role_gate_save_locked:
       "Only Contributors or Admins can submit new counter strategies. Contact a Guild Admin to upgrade your role.",

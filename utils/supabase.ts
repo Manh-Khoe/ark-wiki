@@ -466,6 +466,66 @@ export interface MasterTagRecord {
   created_at?: string;
 }
 
+function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+  const clean = hex.replace(/^#/, "").trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((ch) => ch + ch)
+          .join("")
+      : clean.slice(0, 6);
+  if (!/^[0-9a-fA-F]{6}$/.test(full)) return null;
+
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  let h = 0;
+  let s = 0;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      default:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+
+  return {
+    h: Math.round(h * 360),
+    s: Math.round(s * 100),
+    l: Math.round(l * 100),
+  };
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  const sNorm = Math.max(0, Math.min(100, s)) / 100;
+  const lNorm = Math.max(0, Math.min(100, l)) / 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = sNorm * Math.min(lNorm, 1 - lNorm);
+  const f = (n: number) =>
+    lNorm - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const toHex = (x: number) =>
+    Math.round(x * 255)
+      .toString(16)
+      .padStart(2, "0")
+      .toUpperCase();
+  return `#${toHex(f(0))}${toHex(f(8))}${toHex(f(4))}`;
+}
+
 export function getTagColorClasses(color: string): {
   bgClass: string;
   textClass: string;
@@ -475,68 +535,122 @@ export function getTagColorClasses(color: string): {
   customActiveStyle?: React.CSSProperties;
 } {
   if (color && color.startsWith("#")) {
-    const hex = color.trim();
+    const rawHex = color.trim();
+    const hsl = hexToHsl(rawHex);
+
+    if (!hsl) {
+      return {
+        bgClass: "bg-cyan-500/10",
+        textClass: "text-cyan-700 dark:text-cyan-300",
+        borderClass: "border-cyan-500/35 dark:border-cyan-400/50",
+        activeClass: "bg-cyan-600 text-white border-cyan-500 shadow-xs",
+      };
+    }
+
+    // Light Mode: đảm bảo không quá nhạt trên nền trắng và không đen đặc
+    const isAchromatic = hsl.s < 14;
+    const lightTextHex = isAchromatic
+      ? "#334155"
+      : hslToHex(hsl.h, Math.max(hsl.s, 65), Math.min(Math.max(hsl.l, 28), 44));
+    const lightActiveHex = isAchromatic
+      ? "#334155"
+      : hslToHex(hsl.h, Math.max(hsl.s, 68), Math.min(Math.max(hsl.l, 36), 48));
+
+    // Dark Mode: nâng độ sáng chữ & viền cho các màu tối/xám (VD: tag "Khắc Chế") để nổi bật ngang các tag sáng
+    const darkTextHex = isAchromatic
+      ? "#E2E8F0"
+      : hslToHex(hsl.h, Math.max(hsl.s, 78), Math.max(hsl.l, 72));
+    const darkBorderBase = isAchromatic
+      ? "#94A3B8"
+      : hslToHex(hsl.h, Math.max(hsl.s, 75), Math.max(hsl.l, 66));
+    const darkActiveBgHex = isAchromatic
+      ? "#475569"
+      : hslToHex(hsl.h, Math.max(hsl.s, 72), Math.min(Math.max(hsl.l, 46), 56));
+
     return {
-      bgClass: "",
+      bgClass: "ark-tag-dynamic",
       textClass: "",
       borderClass: "",
-      activeClass: "",
+      activeClass: "ark-tag-dynamic-active",
       customStyle: {
-        backgroundColor: `${hex}1A`,
-        color: hex,
-        borderColor: `${hex}4D`,
-      },
+        "--ark-tag-bg": `${lightTextHex}16`,
+        "--ark-tag-text": lightTextHex,
+        "--ark-tag-border": `${lightTextHex}4D`,
+        "--ark-tag-dark-bg": `${darkBorderBase}24`,
+        "--ark-tag-dark-text": darkTextHex,
+        "--ark-tag-dark-border": `${darkBorderBase}7A`,
+      } as React.CSSProperties,
       customActiveStyle: {
-        backgroundColor: hex,
-        color: "#ffffff",
-        borderColor: hex,
-        boxShadow: `0 1px 3px 0 ${hex}4D`,
-      },
+        "--ark-tag-active-bg": lightActiveHex,
+        "--ark-tag-active-border": lightActiveHex,
+        "--ark-tag-active-shadow": `${lightActiveHex}4D`,
+        "--ark-tag-dark-active-bg": darkActiveBgHex,
+        "--ark-tag-dark-active-text": "#ffffff",
+        "--ark-tag-dark-active-border": darkTextHex,
+        "--ark-tag-dark-active-shadow": `${darkBorderBase}55`,
+      } as React.CSSProperties,
     };
   }
 
   switch (color) {
     case "rose":
       return {
-        bgClass: "bg-rose-500/10",
-        textClass: "text-rose-600 dark:text-rose-400",
-        borderClass: "border-rose-500/30",
+        bgClass: "bg-rose-500/10 dark:bg-rose-500/15",
+        textClass: "text-rose-600 dark:text-rose-300",
+        borderClass: "border-rose-500/30 dark:border-rose-400/45",
         activeClass: "bg-rose-500 text-white border-rose-600 shadow-xs shadow-rose-500/30",
       };
     case "amber":
       return {
-        bgClass: "bg-amber-500/10",
-        textClass: "text-amber-600 dark:text-amber-400",
-        borderClass: "border-amber-500/30",
+        bgClass: "bg-amber-500/10 dark:bg-amber-500/15",
+        textClass: "text-amber-600 dark:text-amber-300",
+        borderClass: "border-amber-500/30 dark:border-amber-400/45",
         activeClass: "bg-amber-500 text-white border-amber-600 shadow-xs shadow-amber-500/30",
       };
     case "emerald":
       return {
-        bgClass: "bg-emerald-500/10",
-        textClass: "text-emerald-600 dark:text-emerald-400",
-        borderClass: "border-emerald-500/30",
+        bgClass: "bg-emerald-500/10 dark:bg-emerald-500/15",
+        textClass: "text-emerald-600 dark:text-emerald-300",
+        borderClass: "border-emerald-500/30 dark:border-emerald-400/45",
         activeClass: "bg-emerald-500 text-white border-emerald-600 shadow-xs shadow-emerald-500/30",
       };
     case "purple":
       return {
-        bgClass: "bg-purple-500/10",
-        textClass: "text-purple-600 dark:text-purple-400",
-        borderClass: "border-purple-500/30",
+        bgClass: "bg-purple-500/10 dark:bg-purple-500/15",
+        textClass: "text-purple-600 dark:text-purple-300",
+        borderClass: "border-purple-500/30 dark:border-purple-400/45",
         activeClass: "bg-purple-600 text-white border-purple-700 shadow-xs shadow-purple-500/30",
       };
     case "sky":
+    case "cyan":
+    case "blue":
       return {
-        bgClass: "bg-sky-500/10",
-        textClass: "text-sky-600 dark:text-sky-400",
-        borderClass: "border-sky-500/30",
+        bgClass: "bg-sky-500/10 dark:bg-sky-500/15",
+        textClass: "text-sky-600 dark:text-sky-300",
+        borderClass: "border-sky-500/30 dark:border-sky-400/45",
         activeClass: "bg-sky-500 text-white border-sky-600 shadow-xs shadow-sky-500/30",
+      };
+    case "indigo":
+      return {
+        bgClass: "bg-indigo-500/10 dark:bg-indigo-500/15",
+        textClass: "text-indigo-600 dark:text-indigo-300",
+        borderClass: "border-indigo-500/30 dark:border-indigo-400/45",
+        activeClass: "bg-indigo-500 text-white border-indigo-600 shadow-xs shadow-indigo-500/30",
+      };
+    case "slate":
+    case "gray":
+      return {
+        bgClass: "bg-slate-500/10 dark:bg-slate-400/15",
+        textClass: "text-slate-700 dark:text-slate-200",
+        borderClass: "border-slate-400/40 dark:border-slate-400/50",
+        activeClass: "bg-slate-700 dark:bg-slate-600 text-white border-slate-500 shadow-xs",
       };
     case "orange":
     default:
       return {
-        bgClass: "bg-orange-500/10",
-        textClass: "text-orange-600 dark:text-orange-400",
-        borderClass: "border-orange-500/30",
+        bgClass: "bg-orange-500/10 dark:bg-orange-500/15",
+        textClass: "text-orange-600 dark:text-orange-300",
+        borderClass: "border-orange-500/30 dark:border-orange-400/45",
         activeClass: "bg-orange-500 text-white border-orange-600 shadow-xs shadow-orange-500/30",
       };
   }

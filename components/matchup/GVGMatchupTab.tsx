@@ -3,7 +3,12 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
-import { Character, EquippedCharacter, SlotCharacter } from "@/data/mockCharacters";
+import {
+  Character,
+  EquippedCharacter,
+  SlotCharacter,
+  findCharacterByName,
+} from "@/data/mockCharacters";
 import DroppableSlot from "./DroppableSlot";
 import CounterList from "./CounterList";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -36,6 +41,8 @@ import {
   Tag,
   MoreHorizontal,
   Zap,
+  Edit3,
+  X,
 } from "lucide-react";
 
 interface GVGMatchupTabProps {
@@ -52,6 +59,13 @@ interface GVGMatchupTabProps {
   onApplyCounterTeam: (counterTeam: (string | SlotCharacter)[]) => void;
   onSelectSlot?: (slotId: string, teamType: "enemy" | "ally" | "neutral", slotIndex: number) => void;
   selectedSlotId?: string | null;
+  editCounterId?: string | null;
+  onEditingStateChange?: (isEditing: boolean) => void;
+  onLoadEditMatchup?: (
+    defenseTeam: (EquippedCharacter | null)[],
+    offenseTeam: (EquippedCharacter | null)[],
+    targetMode: "gvg" | "arena"
+  ) => void;
 }
 
 export default function GVGMatchupTab({
@@ -68,12 +82,30 @@ export default function GVGMatchupTab({
   onApplyCounterTeam,
   onSelectSlot,
   selectedSlotId,
+  editCounterId,
+  onEditingStateChange,
+  onLoadEditMatchup,
 }: GVGMatchupTabProps) {
   const router = useRouter();
-  const { language, t, user, userRole } = useLanguage();
+  const { language, t, user, userRole, isAuthLoading } = useLanguage();
   const isVi = language === "vi";
   const canContribute =
     Boolean(user) && (userRole === "contributor" || userRole === "admin");
+
+  const [editingCounter, setEditingCounter] = useState<{
+    id: string;
+    matchupId: string;
+    authorId: string | null;
+    votes: number;
+  } | null>(null);
+  const [isLoadingEdit, setIsLoadingEdit] = useState(false);
+  const loadedEditIdRef = useRef<string | null>(null);
+  const [gvgLoginPromptUrl, setGvgLoginPromptUrl] = useState<string | null>(null);
+
+  const isEditing = Boolean(editingCounter);
+  const canSaveOrUpdate = isEditing
+    ? Boolean(user && (editingCounter?.authorId === user.id || userRole === "admin"))
+    : canContribute;
 
   const [strategyNote, setStrategyNote] = useState("");
   const [showNote, setShowNote] = useState(false);
@@ -288,6 +320,227 @@ export default function GVGMatchupTab({
     fetchCounters(false);
   }, [fetchCounters]);
 
+  // Hủy chế độ sửa bài giải mã và xóa query ?edit khỏi URL
+  const handleCancelEdit = useCallback(() => {
+    loadedEditIdRef.current = null;
+    setEditingCounter(null);
+    onEditingStateChange?.(false);
+    setStrategyNote("");
+    setShowNote(false);
+    setSelectedTags([]);
+    router.replace("/", { scroll: false });
+  }, [onEditingStateChange, router]);
+
+  // Tải ngược dữ liệu bài giải mã khi URL có ?edit=<counterId>
+  useEffect(() => {
+    if (!editCounterId) {
+      loadedEditIdRef.current = null;
+      if (editingCounter) {
+        setEditingCounter(null);
+        onEditingStateChange?.(false);
+      }
+      return;
+    }
+
+    if (isAuthLoading) return;
+    if (loadedEditIdRef.current === editCounterId) return;
+
+    if (!isSupabaseConfigured) {
+      loadedEditIdRef.current = editCounterId;
+      return;
+    }
+
+    if (!user) {
+      loadedEditIdRef.current = editCounterId;
+      setSaveStatus({
+        type: "warning",
+        message: isVi
+          ? "Vui lòng đăng nhập tài khoản tác giả để chỉnh sửa bài giải mã!"
+          : "Please sign in to edit your counter solution!",
+      });
+      router.replace("/", { scroll: false });
+      return;
+    }
+
+    let cancelled = false;
+    loadedEditIdRef.current = editCounterId;
+    setIsLoadingEdit(true);
+
+    (async () => {
+      try {
+        const { data: counterRow, error: counterErr } = await supabase
+          .from("counters")
+          .select("id, matchup_id, author_id, note, tags, votes, matchups(id, mode)")
+          .eq("id", editCounterId)
+          .maybeSingle();
+
+        if (cancelled) return;
+
+        if (counterErr || !counterRow) {
+          setSaveStatus({
+            type: "error",
+            message: isVi
+              ? "Không tìm thấy bài giải mã cần chỉnh sửa!"
+              : "Counter solution not found!",
+          });
+          loadedEditIdRef.current = null;
+          router.replace("/", { scroll: false });
+          return;
+        }
+
+        const isAllowed =
+          counterRow.author_id === user.id || userRole === "admin";
+        if (!isAllowed) {
+          setSaveStatus({
+            type: "error",
+            message: isVi
+              ? "Bạn chỉ có thể chỉnh sửa bài giải mã do chính bạn đăng!"
+              : "You can only edit counter solutions authored by you!",
+          });
+          loadedEditIdRef.current = null;
+          router.replace("/", { scroll: false });
+          return;
+        }
+
+        const parentIds = [counterRow.matchup_id, counterRow.id].filter(Boolean);
+        const { data: memberRows } = await supabase
+          .from("team_members")
+          .select("*")
+          .in("parent_id", parentIds)
+          .order("slot_index", { ascending: true });
+
+        if (cancelled) return;
+
+        const allMembers = (memberRows as TeamMemberRecord[]) || [];
+        const defMembers = allMembers.filter(
+          (m) => m.parent_id === counterRow.matchup_id && m.team_type === "defense"
+        );
+        const offMembers = allMembers.filter(
+          (m) => m.parent_id === counterRow.id && m.team_type === "offense"
+        );
+
+        // Hỗ trợ cả tướng mới thêm từ master_characters chưa có trong static JSON
+        const missingNames = allMembers
+          .map((m) => m.character_name)
+          .filter((n) => n && !findCharacterByName(n));
+
+        const dbCharMap = new Map<string, Character>();
+        if (missingNames.length > 0) {
+          const { data: dbChars } = await supabase
+            .from("master_characters")
+            .select("id, name, element, role, avatar_url, rarity")
+            .in("name", missingNames);
+          (dbChars || []).forEach((dc: any) => {
+            dbCharMap.set(dc.name.trim().toLowerCase(), {
+              id: dc.id,
+              name: dc.name,
+              element: (dc.element || "fire") as any,
+              role: (dc.role || "Warrior") as any,
+              rarity: dc.rarity || 5,
+              stars: dc.rarity || 5,
+              avatarUrl: dc.avatar_url || "",
+            });
+          });
+        }
+
+        const resolveChar = (name: string): Character | null => {
+          if (!name) return null;
+          return (
+            findCharacterByName(name) ||
+            dbCharMap.get(name.trim().toLowerCase()) || {
+              id: name.toLowerCase().replace(/\s+/g, "-"),
+              name,
+              element: "fire" as any,
+              role: "Warrior" as any,
+              rarity: 5,
+              stars: 5,
+              avatarUrl: "",
+            }
+          );
+        };
+
+        const matchupRel = Array.isArray(counterRow.matchups)
+          ? counterRow.matchups[0]
+          : counterRow.matchups;
+        const targetMode: "gvg" | "arena" =
+          matchupRel?.mode === "arena" ||
+          defMembers.length > 3 ||
+          offMembers.length > 3
+            ? "arena"
+            : "gvg";
+        const slotLimit = targetMode === "gvg" ? 3 : 4;
+
+        const reconstructedDef = reconstructTeamFromMembers(defMembers);
+        const defSlots: (EquippedCharacter | null)[] = Array.from(
+          { length: slotLimit },
+          (_, idx) => {
+            const item = reconstructedDef[idx];
+            if (!item) return null;
+            const base = resolveChar(item.name);
+            if (!base) return null;
+            return { ...base, bond: null, gears: [] };
+          }
+        );
+
+        const reconstructedOff = reconstructTeamFromMembers(offMembers);
+        const offSlots: (EquippedCharacter | null)[] = Array.from(
+          { length: slotLimit },
+          (_, idx) => {
+            const item = reconstructedOff[idx];
+            if (!item) return null;
+            const base = resolveChar(item.name);
+            if (!base) return null;
+            return {
+              ...base,
+              bond: item.bond || null,
+              gears: item.gears || [],
+            };
+          }
+        );
+
+        onLoadEditMatchup?.(defSlots, offSlots, targetMode);
+        setSelectedTags(Array.isArray(counterRow.tags) ? counterRow.tags : []);
+        const noteVal = counterRow.note || "";
+        setStrategyNote(noteVal);
+        setShowNote(Boolean(noteVal.trim()));
+        setEditingCounter({
+          id: counterRow.id,
+          matchupId: counterRow.matchup_id,
+          authorId: counterRow.author_id || null,
+          votes: counterRow.votes || 0,
+        });
+        onEditingStateChange?.(true);
+      } catch (err: any) {
+        console.error("Lỗi khi nạp bài giải mã để sửa:", err);
+        setSaveStatus({
+          type: "error",
+          message:
+            err?.message ||
+            (isVi
+              ? "Không thể tải dữ liệu bài giải mã!"
+              : "Failed to load counter solution!"),
+        });
+        loadedEditIdRef.current = null;
+        router.replace("/", { scroll: false });
+      } finally {
+        if (!cancelled) setIsLoadingEdit(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    editCounterId,
+    isAuthLoading,
+    user,
+    userRole,
+    isVi,
+    onEditingStateChange,
+    onLoadEditMatchup,
+    router,
+  ]);
+
   const handleCopyStrategy = () => {
     const emptyStr = isVi ? "[Trống]" : "[Empty]";
     const enemyNames = enemyTeam.map((c) => c?.name || emptyStr).join(", ");
@@ -352,19 +605,23 @@ export default function GVGMatchupTab({
       return;
     }
 
-    if (!canContribute) {
+    if (!canSaveOrUpdate) {
       setSaveStatus({
         type: "warning",
-        message: t(
-          "role_gate_save_locked",
-          "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới."
-        ),
+        message: isEditing
+          ? isVi
+            ? "Bạn không có quyền cập nhật bài giải mã này!"
+            : "You do not have permission to update this solution!"
+          : t(
+              "role_gate_save_locked",
+              "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới."
+            ),
       });
       setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4000);
       return;
     }
 
-    if (currentEnemyCount < requiredEnemyCount) {
+    if (!isEditing && currentEnemyCount < requiredEnemyCount) {
       setSaveStatus({
         type: "warning",
         message: isVi
@@ -386,10 +643,12 @@ export default function GVGMatchupTab({
       return;
     }
 
-    // Kiểm tra trùng lặp nhanh trong danh sách giải pháp đã tải của trận này
+    // Kiểm tra trùng lặp nhanh trong danh sách giải pháp đã tải của trận này (bỏ qua chính bài đang sửa)
     const currentAllyHash = generateMatchupHash(counterTeamData);
     const duplicateLocal = counters.find(
-      (c) => generateMatchupHash(c.counter_team) === currentAllyHash
+      (c) =>
+        (!editingCounter || c.id !== editingCounter.id) &&
+        generateMatchupHash(c.counter_team) === currentAllyHash
     );
     if (duplicateLocal) {
       setSaveStatus({
@@ -417,6 +676,125 @@ export default function GVGMatchupTab({
     setSaveStatus({ type: "idle", message: "" });
 
     try {
+      const safeNote = showNote ? sanitizeTextInput(strategyNote, 1000) : "";
+
+      // LUỒNG CẬP NHẬT BÀI GIẢI MÃ HIỆN CÓ (GIỮ NGUYÊN ID, VOTES & ĐIỂM CỐNG HIẾN)
+      if (editingCounter) {
+        // Kiểm tra trùng với các bài khác cùng matchup trên DB (loại trừ chính editingCounter.id)
+        const { data: otherCounters } = await supabase
+          .from("counters")
+          .select("id")
+          .eq("matchup_id", editingCounter.matchupId)
+          .neq("id", editingCounter.id);
+
+        if (otherCounters && otherCounters.length > 0) {
+          const otherIds = otherCounters.map((c) => c.id);
+          const { data: otherMembers } = await supabase
+            .from("team_members")
+            .select("parent_id, character_name")
+            .in("parent_id", otherIds)
+            .eq("team_type", "offense");
+
+          if (otherMembers && otherMembers.length > 0) {
+            const grouped = new Map<string, string[]>();
+            otherMembers.forEach((m) => {
+              const list = grouped.get(m.parent_id) || [];
+              list.push(m.character_name);
+              grouped.set(m.parent_id, list);
+            });
+            for (const [_, chars] of grouped.entries()) {
+              if (generateMatchupHash(chars) === currentAllyHash) {
+                setIsSaving(false);
+                setSaveStatus({
+                  type: "warning",
+                  message: isVi
+                    ? "Đội hình giải mã này đã trùng với một bài khác của trận đấu!"
+                    : "This counter formation already matches another solution!",
+                });
+                setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4000);
+                return;
+              }
+            }
+          }
+        }
+
+        // 1. UPDATE trực tiếp bảng counters (TUYỆT ĐỐI KHÔNG xóa/tạo lại để bảo toàn votes & điểm)
+        let updateQuery = supabase
+          .from("counters")
+          .update({
+            note: safeNote,
+            tags: selectedTags,
+          })
+          .eq("id", editingCounter.id);
+
+        if (userRole !== "admin") {
+          updateQuery = updateQuery.eq("author_id", user.id);
+        }
+
+        const { data: updatedRow, error: updateCounterErr } = await updateQuery
+          .select("id")
+          .maybeSingle();
+
+        if (updateCounterErr) throw updateCounterErr;
+        if (!updatedRow) {
+          throw new Error(
+            isVi
+              ? "Không thể cập nhật bài giải mã. Vui lòng kiểm tra quyền sở hữu hoặc RLS!"
+              : "Could not update counter solution. Please check ownership or RLS!"
+          );
+        }
+
+        // 2. Làm mới danh sách phe công trong team_members cho đúng counter_id này
+        const { error: delMembersErr } = await supabase
+          .from("team_members")
+          .delete()
+          .eq("parent_id", editingCounter.id)
+          .eq("team_type", "offense");
+
+        if (delMembersErr) throw delMembersErr;
+
+        const updatedOffenseMembers: TeamMemberRecord[] = [];
+        counterTeamData.forEach((slotChar, idx) => {
+          if (slotChar && typeof slotChar === "object") {
+            updatedOffenseMembers.push({
+              parent_id: editingCounter.id,
+              team_type: "offense",
+              slot_index: idx + 1,
+              character_name: slotChar.name,
+              bond_id: slotChar.bond || null,
+              gears: slotChar.gears || [],
+            });
+          }
+        });
+
+        if (updatedOffenseMembers.length > 0) {
+          const { error: insMembersErr } = await supabase
+            .from("team_members")
+            .insert(updatedOffenseMembers);
+          if (insMembersErr) throw insMembersErr;
+        }
+
+        // 3. Thoát chế độ sửa, xóa ?edit và nạp lại danh sách giải pháp ngay lập tức
+        loadedEditIdRef.current = null;
+        setEditingCounter(null);
+        onEditingStateChange?.(false);
+        setStrategyNote("");
+        setShowNote(false);
+        setSelectedTags([]);
+        router.replace("/", { scroll: false });
+
+        setSaveStatus({
+          type: "success",
+          message: isVi
+            ? "Đã cập nhật bài giải mã thành công (giữ nguyên toàn bộ lượt thích & điểm)!"
+            : "Solution updated successfully (all votes & points preserved)!",
+        });
+        setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4000);
+
+        await fetchCounters(true);
+        return;
+      }
+
       let matchupId: string | null = null;
       const matchupHash = generateMatchupHash(defenseTeamData);
 
@@ -538,8 +916,6 @@ export default function GVGMatchupTab({
         }
       }
 
-      const safeNote = showNote ? sanitizeTextInput(strategyNote, 1000) : "";
-
       // 2. Trực tiếp insert đáp án vào bảng counters với matchupId thu được
       const { data: newCounter, error: insertCounterError } = await supabase
         .from("counters")
@@ -622,21 +998,67 @@ export default function GVGMatchupTab({
           isGvg ? "p-3 sm:p-4" : "p-2.5 sm:p-4"
         }`}
       >
+        {/* Banner trạng thái đang nạp hoặc đang chỉnh sửa bài giải mã */}
+        {isLoadingEdit && (
+          <div className="mb-2.5 flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+            <span>
+              {isVi
+                ? "Đang tải dữ liệu bài giải mã để chỉnh sửa..."
+                : "Loading counter solution for editing..."}
+            </span>
+          </div>
+        )}
+
+        {isEditing && !isLoadingEdit && (
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 dark:bg-amber-950/35 px-3 py-2 text-xs">
+            <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 font-semibold min-w-0">
+              <Edit3 className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <span>
+                {isVi
+                  ? "Đang chỉnh sửa bài giải mã — Đội hình phòng thủ được khóa để giữ nguyên lượt thích"
+                  : "Editing counter solution — Defense team is locked to preserve votes"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCancelEdit}
+              className="min-h-[28px] inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-white dark:bg-slate-900 hover:bg-amber-500 hover:text-white px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 transition shrink-0 whitespace-nowrap"
+            >
+              <X className="h-3 w-3 shrink-0" />
+              <span>{isVi ? "Hủy sửa" : "Cancel Edit"}</span>
+            </button>
+          </div>
+        )}
+
         {/* Top Header: Mode Switcher & Controls (Thu gọn menu thao tác trên Mobile) */}
         <div className="flex flex-col gap-2 pb-2.5 sm:pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
           {/* Row 1 on Mobile: Mode Switcher (co giãn động bên nhiều bên ít) + Menu Thao tác ▾ + Ghi chú */}
           <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
             {/* Mode Switcher Toggle: GVG vs Arena */}
-            <div className="flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 min-w-0 sm:flex-none sm:inline-flex sm:w-auto">
+            <div
+              className={`flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 min-w-0 sm:flex-none sm:inline-flex sm:w-auto ${
+                isEditing ? "opacity-65" : ""
+              }`}
+            >
               <button
                 type="button"
+                disabled={isEditing}
                 onClick={() => onModeChange("gvg")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden ${
+                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
                   isGvg
                     ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-cyan-500 text-white shadow-xs"
                     : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
-                title={isVi ? "Chế độ GVG: Tối đa 3 tướng mỗi bên" : "GVG Mode: Up to 3 heroes per side"}
+                title={
+                  isEditing
+                    ? isVi
+                      ? "Không thể đổi chế độ khi đang sửa bài giải mã"
+                      : "Cannot switch mode while editing"
+                    : isVi
+                    ? "Chế độ GVG: Tối đa 3 tướng mỗi bên"
+                    : "GVG Mode: Up to 3 heroes per side"
+                }
               >
                 <Swords className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">{isGvg ? "GVG 3v3" : "GVG"}</span>
@@ -645,13 +1067,22 @@ export default function GVGMatchupTab({
 
               <button
                 type="button"
+                disabled={isEditing}
                 onClick={() => onModeChange("arena")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden ${
+                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
                   !isGvg
                     ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-purple-600 text-white shadow-xs"
                     : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
-                title={isVi ? "Chế độ Arena: Tối đa 4 tướng mỗi bên" : "Arena Mode: Up to 4 heroes per side"}
+                title={
+                  isEditing
+                    ? isVi
+                      ? "Không thể đổi chế độ khi đang sửa bài giải mã"
+                      : "Cannot switch mode while editing"
+                    : isVi
+                    ? "Chế độ Arena: Tối đa 4 tướng mỗi bên"
+                    : "Arena Mode: Up to 4 heroes per side"
+                }
               >
                 <Trophy className="h-3.5 w-3.5 shrink-0" />
                 <span className="sm:hidden">{!isGvg ? "Arena 4v4" : "Arena"}</span>
@@ -692,22 +1123,24 @@ export default function GVGMatchupTab({
                 <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                   <button
                     type="button"
+                    disabled={isEditing}
                     onClick={() => {
                       onSwapTeams();
                       setMobileActionsOpen(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <ArrowUpDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
                     <span>{isVi ? "Đổi phe" : "Swap teams"}</span>
                   </button>
                   <button
                     type="button"
+                    disabled={isEditing}
                     onClick={() => {
                       onClearEnemy();
                       setMobileActionsOpen(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Trash2 className="h-3.5 w-3.5 shrink-0" />
                     <span>{isVi ? "Xóa Thủ" : "Clear Def"}</span>
@@ -741,13 +1174,14 @@ export default function GVGMatchupTab({
                   <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                   <button
                     type="button"
+                    disabled={isEditing}
                     onClick={() => {
                       setStrategyNote("");
                       setShowNote(false);
                       onClearAll();
                       setMobileActionsOpen(false);
                     }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Trash2 className="h-3.5 w-3.5 shrink-0" />
                     <span>{isVi ? "Làm trống tất cả" : "Reset All"}</span>
@@ -761,8 +1195,9 @@ export default function GVGMatchupTab({
           <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
             <button
               type="button"
+              disabled={isEditing}
               onClick={onSwapTeams}
-              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
               title={isVi ? "Đổi phe Phòng thủ và Tấn công" : "Swap Defense and Offense teams"}
             >
               <ArrowUpDown className="h-3 w-3 text-cyan-500 shrink-0" />
@@ -771,8 +1206,9 @@ export default function GVGMatchupTab({
 
             <button
               type="button"
+              disabled={isEditing}
               onClick={onClearEnemy}
-              className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 transition whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
               title={isVi ? "Xóa tướng phòng thủ" : "Clear defense heroes"}
             >
               {isVi ? "Xóa Thủ" : "Clear Def"}
@@ -791,12 +1227,13 @@ export default function GVGMatchupTab({
           <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
             <button
               type="button"
+              disabled={isEditing}
               onClick={() => {
                 setStrategyNote("");
                 setShowNote(false);
                 onClearAll();
               }}
-              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
               title={isVi ? "Làm trống tất cả ô" : "Clear all slots"}
             >
               <Trash2 className="h-3 w-3 shrink-0" />
@@ -824,7 +1261,7 @@ export default function GVGMatchupTab({
             </button>
           </div>
 
-          {/* Hàng nút hành động chính: Tính tốc GVG & Lưu Chiến Thuật */}
+          {/* Hàng nút hành động chính: Tính tốc GVG & Lưu Chiến Thuật / Cập Nhật Bài */}
           <div className="grid grid-cols-2 gap-2 w-full">
             <button
               type="button"
@@ -840,7 +1277,12 @@ export default function GVGMatchupTab({
                   .filter(Boolean);
                 const defParam = encodeURIComponent(defNames.join(","));
                 const offParam = encodeURIComponent(offNames.join(","));
-                router.push(`/gvg?def=${defParam}&off=${offParam}`);
+                const targetUrl = `/gvg?def=${defParam}&off=${offParam}`;
+                if (!user) {
+                  setGvgLoginPromptUrl(targetUrl);
+                  return;
+                }
+                router.push(targetUrl);
               }}
               className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white disabled:opacity-40 disabled:cursor-not-allowed"
               title={
@@ -859,11 +1301,13 @@ export default function GVGMatchupTab({
 
             <button
               type="button"
-              disabled={isSaving || !canContribute}
+              disabled={isSaving || isLoadingEdit || !canSaveOrUpdate}
               onClick={handleSaveStrategy}
               className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap ${
-                !canContribute
+                !canSaveOrUpdate
                   ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 opacity-75 cursor-not-allowed"
+                  : isEditing
+                  ? "bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white shadow-xs"
                   : "bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] text-white"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
               title={
@@ -871,11 +1315,15 @@ export default function GVGMatchupTab({
                   ? isVi
                     ? "Bạn cần đăng nhập Google để đóng góp đội hình"
                     : "Sign in with Google to submit formations"
-                  : !canContribute
+                  : !canSaveOrUpdate
                   ? t(
                       "role_gate_save_locked",
                       "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới."
                     )
+                  : isEditing
+                  ? isVi
+                    ? "Cập nhật đội hình công, Bond/Gear, Tag và Ghi chú (giữ nguyên lượt thích)"
+                    : "Update offense team, equipment, tags & note (preserves votes)"
                   : isVi
                   ? "Lưu và chia sẻ đội hình giải mã này lên cộng đồng"
                   : "Save and share this counter strategy with the community"
@@ -883,16 +1331,26 @@ export default function GVGMatchupTab({
             >
               {isSaving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-              ) : !canContribute ? (
+              ) : !canSaveOrUpdate ? (
                 <Lock className="h-3.5 w-3.5 shrink-0" />
+              ) : isEditing ? (
+                <Edit3 className="h-3.5 w-3.5 shrink-0" />
               ) : (
                 <CloudUpload className="h-3.5 w-3.5 shrink-0" />
               )}
               <span className="truncate">
                 {isSaving
-                  ? isVi
+                  ? isEditing
+                    ? isVi
+                      ? "Đang cập nhật..."
+                      : "Updating..."
+                    : isVi
                     ? "Đang lưu..."
                     : "Saving..."
+                  : isEditing
+                  ? isVi
+                    ? "Cập Nhật Bài"
+                    : "Update Solution"
                   : !user
                   ? isVi
                     ? "Đăng nhập để Lưu"
@@ -907,8 +1365,8 @@ export default function GVGMatchupTab({
           </div>
         </div>
 
-        {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer */}
-        {user && !canContribute && (
+        {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer (ẩn nếu đang sửa bài hợp lệ) */}
+        {user && !canContribute && !isEditing && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
             <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
             <span>
@@ -988,6 +1446,12 @@ export default function GVGMatchupTab({
             <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
               <Swords className="h-3.5 w-3.5" />
               <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
+              {isEditing && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30 normal-case tracking-normal">
+                  <Lock className="h-2.5 w-2.5" />
+                  {isVi ? "Đã khóa" : "Locked"}
+                </span>
+              )}
             </div>
 
             <div
@@ -1002,6 +1466,7 @@ export default function GVGMatchupTab({
                   slotIndex={idx}
                   label={isVi ? `Thủ ${idx + 1}` : `Def ${idx + 1}`}
                   hideLabelOnMobile={!isGvg}
+                  disabled={isEditing}
                   teamType="enemy"
                   character={char}
                   bond={null}
@@ -1090,6 +1555,68 @@ export default function GVGMatchupTab({
           onRefresh={() => fetchCounters(true)}
         />
       </div>
+
+      {/* Modal mời đăng nhập cho khách vãng lai khi bấm nút Tính tốc GVG */}
+      {gvgLoginPromptUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => setGvgLoginPromptUrl(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4 text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400 font-bold text-sm">
+                <Zap className="h-4 w-4 fill-current text-amber-500" />
+                <span>{t("vote_login_title", "Yêu Cầu Đăng Nhập")}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setGvgLoginPromptUrl(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {isVi
+                ? "Đăng nhập tài khoản để sử dụng công cụ Tính Tốc GVG miễn phí."
+                : "Sign in to your account to use the GVG Speed Calculator for free."}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2 pt-1">
+              {isSupabaseConfigured && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = gvgLoginPromptUrl;
+                    setGvgLoginPromptUrl(null);
+                    supabase.auth.signInWithOAuth({
+                      provider: "google",
+                      options: {
+                        redirectTo:
+                          typeof window !== "undefined"
+                            ? `${window.location.origin}${target}`
+                            : undefined,
+                      },
+                    });
+                  }}
+                  className="min-h-[40px] flex-1 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-4 py-2 text-xs font-bold text-white shadow-sm transition"
+                >
+                  {t("common_login_google", "Đăng nhập Google")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setGvgLoginPromptUrl(null)}
+                className="min-h-[40px] flex-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
+              >
+                {t("common_close", "Đóng")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

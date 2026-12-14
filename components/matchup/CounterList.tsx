@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
@@ -30,6 +30,7 @@ import {
   Zap,
   Lock,
   X,
+  Edit3,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -61,8 +62,30 @@ export default function CounterList({
   const [votingId, setVotingId] = useState<string | null>(null);
   const [localVoteCounts, setLocalVoteCounts] = useState<Record<string, number>>({});
   const [appliedId, setAppliedId] = useState<string | null>(null);
+  const [sortBy, setSortBy] = useState<"helpful" | "newest">("helpful");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg">("vote");
+  const [pendingGvgPath, setPendingGvgPath] = useState<string | null>(null);
+
+  const sortedCounters = useMemo(() => {
+    const copy = [...counters];
+    if (sortBy === "newest") {
+      return copy.sort((a, b) => {
+        const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+        const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+        if (tB !== tA) return tB - tA;
+        return (b.votes ?? 0) - (a.votes ?? 0);
+      });
+    }
+    return copy.sort((a, b) => {
+      const vDiff = (b.votes ?? 0) - (a.votes ?? 0);
+      if (vDiff !== 0) return vDiff;
+      const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+      const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+      return tB - tA;
+    });
+  }, [counters, sortBy]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -81,6 +104,8 @@ export default function CounterList({
   // Xử lý Toggle Upvote cho counter
   const handleToggleVote = async (counter: CounterRecord) => {
     if (!user) {
+      setLoginPromptReason("vote");
+      setPendingGvgPath(null);
       setLoginPromptOpen(true);
       showToast(
         t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")
@@ -137,6 +162,8 @@ export default function CounterList({
         }));
 
         if (res.error === "AUTH_REQUIRED") {
+          setLoginPromptReason("vote");
+          setPendingGvgPath(null);
           setLoginPromptOpen(true);
           showToast(
             t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")
@@ -197,11 +224,11 @@ export default function CounterList({
     <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3.5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-2">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 shrink-0">
             <ShieldCheck className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
               <span>{isVi ? "Đội Hình Giải Mã Cộng Đồng" : "Community Counter Solutions"}</span>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
@@ -216,17 +243,53 @@ export default function CounterList({
                 : isVi
                 ? "Chế độ Arena (Thủ 4 tướng)"
                 : "Arena Mode (4 defense heroes)"}{" "}
-              • {isVi ? "Sắp xếp theo số lượt bình chọn" : "Sorted by votes"}
+              •{" "}
+              {sortBy === "newest"
+                ? isVi
+                  ? "Sắp xếp mới nhất"
+                  : "Sorted by newest"
+                : isVi
+                ? "Sắp xếp theo độ hữu ích"
+                : "Sorted by helpfulness"}
             </p>
           </div>
         </div>
 
-        {isLoading && (
-          <div className="flex items-center gap-1.5 text-xs text-cyan-600 dark:text-cyan-400 font-semibold animate-pulse">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>{isVi ? "Đang tìm kiếm giải pháp..." : "Searching for counters..."}</span>
-          </div>
-        )}
+        <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+          {isLoading && (
+            <div className="flex items-center gap-1.5 text-xs text-cyan-600 dark:text-cyan-400 font-semibold animate-pulse">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span className="hidden sm:inline">{isVi ? "Đang tìm..." : "Searching..."}</span>
+            </div>
+          )}
+
+          {counters.length > 1 && (
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSortBy("helpful")}
+                className={`min-h-[28px] px-2.5 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap ${
+                  sortBy === "helpful"
+                    ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-2xs"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                {isVi ? "Hữu ích nhất" : "Most Helpful"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSortBy("newest")}
+                className={`min-h-[28px] px-2.5 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap ${
+                  sortBy === "newest"
+                    ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-2xs"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                }`}
+              >
+                {isVi ? "Mới nhất" : "Newest"}
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Case 1: Chưa xếp đủ số tướng địch quy định */}
@@ -278,9 +341,9 @@ export default function CounterList({
           </p>
         </div>
       ) : (
-        /* Case 4: Hiển thị danh sách giải pháp sắp xếp theo votes DESC */
+        /* Case 4: Hiển thị danh sách giải pháp theo lựa chọn sắp xếp */
         <div className="space-y-3">
-          {counters.map((item, index) => {
+          {sortedCounters.map((item, index) => {
             const hasVoted = votedIds.includes(item.id);
             const isVotingThis = votingId === item.id;
             const currentVotes = localVoteCounts[item.id] ?? item.votes ?? 0;
@@ -331,19 +394,40 @@ export default function CounterList({
 
                       if (isSelf) {
                         return (
-                          <span
-                            className="min-h-[30px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-default select-none shadow-2xs whitespace-nowrap"
-                            title={
-                              isVi
-                                ? "Bạn là tác giả của giải pháp này (không thể tự bình chọn)"
-                                : "You authored this strategy (self-voting disabled)"
-                            }
-                          >
-                            <span>{isVi ? "Bài của bạn" : "Yours"}</span>
-                            <span className="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-black">
-                              {currentVotes} 👍
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                router.push(`/?edit=${encodeURIComponent(item.id)}`);
+                                document
+                                  .getElementById("tactical-board-top")
+                                  ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                              }}
+                              className="min-h-[30px] inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold bg-cyan-500/10 hover:bg-cyan-500 text-cyan-700 hover:text-white dark:text-cyan-300 dark:hover:text-white border border-cyan-500/30 transition active:scale-95 whitespace-nowrap"
+                              title={
+                                isVi
+                                  ? "Nạp bài giải mã này lên Bàn Chiến Thuật để chỉnh sửa (giữ nguyên lượt thích)"
+                                  : "Edit this solution on the Tactical Board (keeps votes)"
+                              }
+                            >
+                              <Edit3 className="h-3 w-3 shrink-0" />
+                              <span>{isVi ? "Sửa" : "Edit"}</span>
+                            </button>
+
+                            <span
+                              className="min-h-[30px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-default select-none shadow-2xs whitespace-nowrap"
+                              title={
+                                isVi
+                                  ? "Bạn là tác giả của giải pháp này (không thể tự bình chọn)"
+                                  : "You authored this strategy (self-voting disabled)"
+                              }
+                            >
+                              <span>{isVi ? "Bài của bạn" : "Yours"}</span>
+                              <span className="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-black">
+                                {currentVotes} 👍
+                              </span>
                             </span>
-                          </span>
+                          </div>
                         );
                       }
 
@@ -442,9 +526,14 @@ export default function CounterList({
                           .filter(Boolean)
                           .slice(0, 3);
                         const offStr = offList.join(",");
-                        router.push(
-                          `/gvg?def=${encodeURIComponent(defStr)}&off=${encodeURIComponent(offStr)}`
-                        );
+                        const gvgUrl = `/gvg?def=${encodeURIComponent(defStr)}&off=${encodeURIComponent(offStr)}`;
+                        if (!user) {
+                          setLoginPromptReason("gvg");
+                          setPendingGvgPath(gvgUrl);
+                          setLoginPromptOpen(true);
+                          return;
+                        }
+                        router.push(gvgUrl);
                       }}
                       className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-bold transition-all bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/20 active:scale-95 select-none whitespace-nowrap"
                       title={
@@ -587,7 +676,11 @@ export default function CounterList({
               </button>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")}
+              {loginPromptReason === "gvg"
+                ? isVi
+                  ? "Đăng nhập tài khoản để sử dụng công cụ Tính Tốc GVG miễn phí."
+                  : "Sign in to your account to use the GVG Speed Calculator for free."
+                : t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 pt-1">
               {isSupabaseConfigured && (
@@ -595,11 +688,16 @@ export default function CounterList({
                   type="button"
                   onClick={() => {
                     setLoginPromptOpen(false);
+                    const redirectTarget =
+                      typeof window !== "undefined"
+                        ? pendingGvgPath
+                          ? `${window.location.origin}${pendingGvgPath}`
+                          : window.location.href
+                        : undefined;
                     supabase.auth.signInWithOAuth({
                       provider: "google",
                       options: {
-                        redirectTo:
-                          typeof window !== "undefined" ? window.location.href : undefined,
+                        redirectTo: redirectTarget,
                       },
                     });
                   }}

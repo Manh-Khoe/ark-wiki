@@ -158,25 +158,60 @@ ON public.team_members FOR SELECT
 TO anon, authenticated
 USING (true);
 
--- Policy INSERT: Chỉ Contributor hoặc Admin mới được insert các slot thành viên,
--- và parent_id phải tương ứng với matchup hoặc counter hợp lệ
+-- Policy INSERT: Contributor/Admin tạo đề bài & giải pháp mới, hoặc Tác giả/Admin cập nhật lại tướng phe công khi sửa bài giải mã
 DROP POLICY IF EXISTS "Cho phep authenticated insert team_members" ON public.team_members;
 CREATE POLICY "Cho phep authenticated insert team_members"
 ON public.team_members FOR INSERT
 TO authenticated
 WITH CHECK (
-    public.is_contributor_or_admin()
-    AND (
-        EXISTS (
+    (
+        team_type = 'defense'
+        AND public.is_contributor_or_admin()
+        AND EXISTS (
             SELECT 1 FROM public.matchups m
             WHERE m.id = team_members.parent_id
-            AND (m.author_id IS NULL OR m.author_id = auth.uid())
+            AND (m.author_id IS NULL OR m.author_id = auth.uid() OR public.is_admin())
         )
-        OR
-        EXISTS (
+    )
+    OR
+    (
+        team_type = 'offense'
+        AND EXISTS (
             SELECT 1 FROM public.counters c
             WHERE c.id = team_members.parent_id
-            AND (c.author_id IS NULL OR c.author_id = auth.uid())
+            AND (
+                c.author_id = auth.uid()
+                OR public.is_admin()
+                OR (public.is_contributor_or_admin() AND c.author_id IS NULL)
+            )
+        )
+    )
+);
+
+-- Policy UPDATE: Cho phép Tác giả hoặc Admin cập nhật các slot tướng phe công thuộc bài giải mã của mình
+DROP POLICY IF EXISTS "Cho phep tac gia hoac admin update team_members" ON public.team_members;
+CREATE POLICY "Cho phep tac gia hoac admin update team_members"
+ON public.team_members FOR UPDATE
+TO authenticated
+USING (
+    team_type = 'offense'
+    AND (
+        public.is_admin()
+        OR EXISTS (
+            SELECT 1 FROM public.counters c
+            WHERE c.id = team_members.parent_id
+            AND c.author_id = auth.uid()
+        )
+    )
+)
+WITH CHECK (
+    team_type = 'offense'
+    AND (
+        public.is_admin()
+        OR EXISTS (
+            SELECT 1 FROM public.counters c
+            WHERE c.id = team_members.parent_id
+            AND c.author_id = auth.uid()
         )
     )
 );
@@ -411,17 +446,20 @@ USING (
     OR public.is_admin()
 );
 
--- 4b. Cho phép Tác giả hoặc Admin xóa team_members thuộc bài giải mã của mình
+-- 4b. Cho phép Tác giả hoặc Admin xóa team_members phe công thuộc bài giải mã của mình (phục vụ xóa bài hoặc cập nhật đội hình công)
 DROP POLICY IF EXISTS "Cho phep tac gia hoac admin xoa team_members" ON public.team_members;
 CREATE POLICY "Cho phep tac gia hoac admin xoa team_members"
 ON public.team_members FOR DELETE
 TO authenticated
 USING (
     public.is_admin()
-    OR EXISTS (
-        SELECT 1 FROM public.counters c
-        WHERE c.id = team_members.parent_id
-        AND c.author_id = auth.uid()
+    OR (
+        team_type = 'offense'
+        AND EXISTS (
+            SELECT 1 FROM public.counters c
+            WHERE c.id = team_members.parent_id
+            AND c.author_id = auth.uid()
+        )
     )
 );
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
@@ -31,18 +32,29 @@ import {
   AlertCircle,
   ArrowDown,
   ArrowUp,
+  Loader2,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 type TabMode = "gvg" | "single" | "meta";
 type GameMode = "gvg" | "arena";
 
-export default function MatchupPage() {
+function MatchupPageContent() {
+  const searchParams = useSearchParams();
+  const editCounterId = searchParams.get("edit");
   const { language, t } = useLanguage();
   const isVi = language === "vi";
   const [activeTab, setActiveTab] = useState<TabMode>("gvg");
   const [mode, setMode] = useState<GameMode>("gvg");
+  const [isEditingCounter, setIsEditingCounter] = useState(false);
   const [isViewingSolutions, setIsViewingSolutions] = useState(false);
+
+  // Tự động mở Tab Bàn Chiến Thuật khi có tham số ?edit=<counterId>
+  useEffect(() => {
+    if (editCounterId) {
+      setActiveTab("gvg");
+    }
+  }, [editCounterId]);
 
   useEffect(() => {
     if (activeTab !== "gvg") {
@@ -122,13 +134,35 @@ export default function MatchupPage() {
     .filter(Boolean)
     .map((c) => c!.id);
   const currentDesktopSide: "enemy" | "ally" =
-    selectedEnemyIds.length < maxSlots ? "enemy" : "ally";
+    isEditingCounter || selectedEnemyIds.length >= maxSlots ? "ally" : "enemy";
+
+  const handleLoadEditMatchup = useCallback(
+    (
+      defSlots: (EquippedCharacter | null)[],
+      offSlots: (EquippedCharacter | null)[],
+      targetMode: GameMode
+    ) => {
+      setMode(targetMode);
+      setEnemyTeam(defSlots);
+      setAllyTeam(offSlots);
+      setActiveTab("gvg");
+    },
+    []
+  );
 
   const handleMobileSelectSlot = (
     slotId: string,
     teamType: "enemy" | "ally" | "neutral",
     slotIndex: number
   ) => {
+    if (isEditingCounter && teamType === "enemy") {
+      showBoardToast(
+        isVi
+          ? "Đội hình phòng thủ được khóa khi chỉnh sửa bài giải mã!"
+          : "Defense team is locked while editing a solution!"
+      );
+      return;
+    }
     if (teamType === "enemy" || teamType === "ally") {
       setMobileSelectingSlot({ slotId, teamType, slotIndex });
     }
@@ -246,15 +280,28 @@ export default function MatchupPage() {
     const character: Character = activeData.character;
     const fromSlotId: string | undefined = activeData.fromSlotId;
 
-    // Kéo ra ngoài vùng hợp lệ -> gỡ khỏi slot nếu kéo từ slot ra
+    // Kéo ra ngoài vùng hợp lệ -> gỡ khỏi slot nếu kéo từ slot ra (trừ khi ô Thủ đang khóa sửa bài)
     if (!over) {
       if (fromSlotId) {
+        if (isEditingCounter && fromSlotId.startsWith("enemy-")) return;
         removeSlot(fromSlotId);
       }
       return;
     }
 
     const overId = String(over.id);
+
+    if (
+      isEditingCounter &&
+      (overId.startsWith("enemy-") || (fromSlotId && fromSlotId.startsWith("enemy-")))
+    ) {
+      showBoardToast(
+        isVi
+          ? "Đội hình phòng thủ được khóa để giữ nguyên lượt thích!"
+          : "Defense team is locked to preserve votes!"
+      );
+      return;
+    }
 
     // Tab 1: Thả vào ô Đội Phòng Thủ (enemy-) — Khóa Bond/Gear trên Thủ
     if (overId.startsWith("enemy-")) {
@@ -386,6 +433,7 @@ export default function MatchupPage() {
   // Helper xóa một ô theo ID
   const removeSlot = (slotId: string) => {
     if (slotId.startsWith("enemy-")) {
+      if (isEditingCounter) return;
       const idx = parseInt(slotId.replace("enemy-", ""), 10);
       setEnemyTeam((prev) => {
         const next = [...prev];
@@ -420,6 +468,7 @@ export default function MatchupPage() {
 
   // Xử lý chuyển đổi Mode GVG vs Arena: tự động cắt giảm (3) hoặc mở rộng (4)
   const handleModeChange = (newMode: GameMode) => {
+    if (isEditingCounter) return;
     setMode(newMode);
     const targetLength = newMode === "gvg" ? 3 : 4;
     setEnemyTeam((prev) => {
@@ -445,6 +494,7 @@ export default function MatchupPage() {
   };
 
   const handleClearEnemy = () => {
+    if (isEditingCounter) return;
     const maxSlots = mode === "gvg" ? 3 : 4;
     setEnemyTeam(new Array(maxSlots).fill(null));
   };
@@ -455,6 +505,7 @@ export default function MatchupPage() {
   };
 
   const handleSwapTeams = () => {
+    if (isEditingCounter) return;
     const newEnemy = allyTeam.map((c) => (c ? { ...c, bond: null, gears: [] } : null));
     const newAlly = [...enemyTeam];
     setEnemyTeam(newEnemy);
@@ -463,7 +514,9 @@ export default function MatchupPage() {
 
   const handleClearAll = () => {
     const maxSlots = mode === "gvg" ? 3 : 4;
-    setEnemyTeam(new Array(maxSlots).fill(null));
+    if (!isEditingCounter) {
+      setEnemyTeam(new Array(maxSlots).fill(null));
+    }
     setAllyTeam(new Array(maxSlots).fill(null));
   };
 
@@ -519,8 +572,8 @@ export default function MatchupPage() {
       const currentEnemyCount = enemyTeam.slice(0, maxSlots).filter(Boolean).length;
       const emptyEnemyIdx = enemyTeam.slice(0, maxSlots).findIndex((c) => c === null);
 
-      // Nếu đội địch chưa đủ số tướng cho phép, ưu tiên điền vào slot địch (không Bond/Gear, không trùng)
-      if (currentEnemyCount < maxSlots && emptyEnemyIdx !== -1) {
+      // Nếu đội địch chưa đủ số tướng cho phép (và không đang khóa sửa bài), ưu tiên điền vào slot địch
+      if (!isEditingCounter && currentEnemyCount < maxSlots && emptyEnemyIdx !== -1) {
         if (enemyTeam.slice(0, maxSlots).some((c) => isSameHero(c, char))) {
           showBoardToast(
             isVi
@@ -716,6 +769,9 @@ export default function MatchupPage() {
                     onApplyCounterTeam={handleApplyCounterTeam}
                     onSelectSlot={handleMobileSelectSlot}
                     selectedSlotId={mobileSelectingSlot?.slotId || null}
+                    editCounterId={editCounterId}
+                    onEditingStateChange={setIsEditingCounter}
+                    onLoadEditMatchup={handleLoadEditMatchup}
                   />
                 )}
 
@@ -877,5 +933,20 @@ export default function MatchupPage() {
         </div>
       )}
     </DndContext>
+  );
+}
+
+export default function MatchupPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[60vh] flex items-center justify-center p-8 text-slate-500 dark:text-slate-400 text-xs gap-2">
+          <Loader2 className="h-4 w-4 animate-spin text-cyan-500" />
+          <span>Loading Tactical Board...</span>
+        </div>
+      }
+    >
+      <MatchupPageContent />
+    </Suspense>
   );
 }

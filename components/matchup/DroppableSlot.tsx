@@ -4,7 +4,7 @@ import React from "react";
 import { useDroppable } from "@dnd-kit/core";
 import { Character } from "@/data/mockCharacters";
 import CharacterCard from "./CharacterCard";
-import { Plus } from "lucide-react";
+import { Plus, Lock } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface DroppableSlotProps {
@@ -37,12 +37,14 @@ export default function DroppableSlot({
   onSelectSlot,
   isSelected,
   size = "md",
+  disabled = false,
   hideLabelOnMobile = false,
 }: DroppableSlotProps) {
   const { language } = useLanguage();
   const isVi = language === "vi";
   const { isOver, setNodeRef } = useDroppable({
     id: slotId,
+    disabled,
     data: {
       slotId,
       teamType,
@@ -59,6 +61,9 @@ export default function DroppableSlot({
       }[size];
 
   const getBorderColor = () => {
+    if (disabled) {
+      return "border-slate-300/60 dark:border-slate-800 bg-slate-100/50 dark:bg-slate-900/50 opacity-75 cursor-not-allowed";
+    }
     if (isOver) {
       return "border-cyan-400 bg-cyan-500/15 ring-2 ring-cyan-400/50";
     }
@@ -75,26 +80,27 @@ export default function DroppableSlot({
     <div className={`flex flex-col items-center ${sizeClasses}`}>
       {/* Slot Label (ẩn trên Mobile ở chế độ Arena 4v4 để 4 ô thoáng đãng) */}
       <span
-        className={`text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 truncate max-w-full ${
-          hideLabelOnMobile ? "hidden sm:inline" : ""
+        className={`text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 truncate max-w-full inline-flex items-center gap-0.5 ${
+          hideLabelOnMobile ? "hidden sm:inline-flex" : ""
         }`}
       >
-        {label || `#${slotIndex + 1}`}
+        <span>{label || `#${slotIndex + 1}`}</span>
+        {disabled && <Lock className="h-2.5 w-2.5 text-amber-500 shrink-0" />}
       </span>
 
-      <div ref={setNodeRef} className="w-full">
+      <div ref={setNodeRef} className={`w-full relative ${disabled ? "opacity-85" : ""}`}>
         {character ? (
           <CharacterCard
             character={character}
             bond={teamType === "enemy" ? null : bond}
             gears={teamType === "enemy" ? [] : gears}
-            onRemove={() => onRemove(slotId)}
+            onRemove={disabled ? undefined : () => onRemove(slotId)}
             onOpenEquipment={
-              teamType === "ally" && onOpenEquipment
+              !disabled && teamType === "ally" && onOpenEquipment
                 ? () => onOpenEquipment(slotId)
                 : undefined
             }
-            isDraggable={true}
+            isDraggable={!disabled}
             isSelected={isSelected}
             dragIdPrefix="slot"
             source="slot"
@@ -104,19 +110,32 @@ export default function DroppableSlot({
         ) : (
           <div className="flex flex-col items-center">
             <div
-              onClick={() => onSelectSlot?.(slotId, teamType, slotIndex)}
-              className={`aspect-square w-full rounded-md border-2 border-dashed flex flex-col items-center justify-center transition-all cursor-pointer ${getBorderColor()}`}
+              onClick={() => {
+                if (disabled) return;
+                onSelectSlot?.(slotId, teamType, slotIndex);
+              }}
+              className={`aspect-square w-full rounded-md border-2 border-dashed flex flex-col items-center justify-center transition-all ${
+                disabled ? "cursor-not-allowed" : "cursor-pointer"
+              } ${getBorderColor()}`}
               title={
-                isVi
+                disabled
+                  ? isVi
+                    ? "Đội hình phòng thủ đang được khóa khi sửa bài"
+                    : "Defense team is locked while editing"
+                  : isVi
                   ? "Bấm để chọn nhanh tướng vào ô này"
                   : "Tap to quickly pick a hero for this slot"
               }
             >
-              <Plus
-                className={`h-4 w-4 stroke-[2.5] ${
-                  isSelected ? "text-cyan-500" : "text-slate-400 dark:text-slate-500"
-                }`}
-              />
+              {disabled ? (
+                <Lock className="h-3.5 w-3.5 text-amber-500/80" />
+              ) : (
+                <Plus
+                  className={`h-4 w-4 stroke-[2.5] ${
+                    isSelected ? "text-cyan-500" : "text-slate-400 dark:text-slate-500"
+                  }`}
+                />
+              )}
               <span
                 className={`text-[9.5px] font-bold mt-0.5 ${
                   isSelected

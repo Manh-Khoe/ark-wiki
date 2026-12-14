@@ -402,16 +402,18 @@ export default function CharacterCard({
           )}
         </div>
 
-        {/* Character Name centered below */}
+        {/* Character Name centered below (bỏ truncate để không cắt 2 đầu chuỗi đã rút gọn từ formatShortCharName) */}
         <span
           title={character.name}
-          className={`mt-1 w-full text-center truncate text-xs px-1 font-medium transition-colors block ${
+          className={`mt-1 w-full text-center whitespace-nowrap leading-tight tracking-tight font-medium transition-colors block ${
+            size === "sm" ? "text-[10px] sm:text-[10.5px]" : "text-[11px] sm:text-xs"
+          } ${
             isSelected
               ? "text-cyan-700 dark:text-cyan-300 font-bold"
               : "text-slate-800 dark:text-slate-200 group-hover:text-cyan-600 dark:group-hover:text-cyan-400"
           }`}
         >
-          {formatShortCharName(character.name)}
+          {formatShortCharName(character.name, size === "sm" ? 11 : 12)}
         </span>
       </div>
 

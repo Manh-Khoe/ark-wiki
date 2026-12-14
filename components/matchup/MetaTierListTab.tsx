@@ -23,6 +23,7 @@ import {
   getUserAvatar,
   fetchMasterTags,
   TacticalTag,
+  matchesVietnameseSearch,
 } from "@/utils/supabase";
 import {
   Trophy,
@@ -40,6 +41,8 @@ import {
   Lock,
   X,
   Zap,
+  ArrowUpDown,
+  Edit3,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -78,6 +81,7 @@ interface MetaTeamItem {
   sample_matches?: number | null;
   counterCount: number;
   totalVotes: number;
+  updatedAt: number;
   isDynamic?: boolean;
 }
 
@@ -98,6 +102,9 @@ export default function MetaTierListTab({
   const [selectedModeTab, setSelectedModeTab] = useState<"gvg" | "arena">("gvg");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>("all");
+  const [metaSortBy, setMetaSortBy] = useState<
+    "popular" | "most_votes" | "recent" | "least_solutions"
+  >("popular");
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [dynamicTeams, setDynamicTeams] = useState<MetaTeamItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -106,6 +113,8 @@ export default function MetaTierListTab({
   const [votingId, setVotingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg">("vote");
+  const [pendingGvgPath, setPendingGvgPath] = useState<string | null>(null);
 
   // Tải danh sách Tag động từ master_tags
   useEffect(() => {
@@ -128,6 +137,8 @@ export default function MetaTierListTab({
     authorId?: string | null
   ) => {
     if (!user) {
+      setLoginPromptReason("vote");
+      setPendingGvgPath(null);
       setLoginPromptOpen(true);
       setToastMessage(
         t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")
@@ -492,6 +503,12 @@ export default function MetaTierListTab({
               mode: (item.mode as "gvg" | "arena") || selectedModeTab,
               counterCount: counterList.length,
               totalVotes,
+              updatedAt: Math.max(
+                item.created_at ? new Date(item.created_at).getTime() : 0,
+                ...counterList.map((cnt: any) =>
+                  cnt?.created_at ? new Date(cnt.created_at).getTime() : 0
+                )
+              ),
               isDynamic: true,
             };
           });
@@ -526,20 +543,43 @@ export default function MetaTierListTab({
       );
     }
 
-    // Lọc theo từ khóa tìm kiếm
+    // Lọc theo từ khóa tìm kiếm (hỗ trợ tiếng Việt không dấu)
     if (searchQuery.trim()) {
-      const query = searchQuery.trim().toLowerCase();
       list = list.filter((item) => {
         const matchDefenseChar = item.defenseTeam.some(
-          (c) => c && c.name.toLowerCase().includes(query)
+          (c) => c && matchesVietnameseSearch(c.name, searchQuery)
         );
-        const matchTitle = item.name.toLowerCase().includes(query);
+        const matchTitle = matchesVietnameseSearch(item.name, searchQuery);
         return matchDefenseChar || matchTitle;
       });
     }
 
-    return list;
-  }, [dynamicTeams, searchQuery, selectedTagFilter]);
+    // Sắp xếp phía User theo tiêu chí đã chọn
+    const sorted = [...list];
+    if (metaSortBy === "most_votes") {
+      sorted.sort(
+        (a, b) =>
+          (b.totalVotes || 0) - (a.totalVotes || 0) ||
+          (b.counterCount || 0) - (a.counterCount || 0)
+      );
+    } else if (metaSortBy === "recent") {
+      sorted.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    } else if (metaSortBy === "least_solutions") {
+      sorted.sort(
+        (a, b) =>
+          (a.counterCount || 0) - (b.counterCount || 0) ||
+          (b.updatedAt || 0) - (a.updatedAt || 0)
+      );
+    } else {
+      sorted.sort(
+        (a, b) =>
+          (b.counterCount || 0) - (a.counterCount || 0) ||
+          (b.totalVotes || 0) - (a.totalVotes || 0)
+      );
+    }
+
+    return sorted;
+  }, [dynamicTeams, searchQuery, selectedTagFilter, metaSortBy]);
 
   const toggleExpand = (id: string) => {
     setExpandedTeamId(expandedTeamId === id ? null : id);
@@ -576,17 +616,50 @@ export default function MetaTierListTab({
           </button>
         </div>
 
-        <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-          {isVi ? (
-            <>
-              Đang hiển thị: <b className="text-cyan-600 dark:text-cyan-400">{filteredTeams.length}</b> đội hình {selectedModeTab === "gvg" ? "GVG" : "Arena"}
-            </>
-          ) : (
-            <>
-              Showing <b className="text-cyan-600 dark:text-cyan-400">{filteredTeams.length}</b> {selectedModeTab === "gvg" ? "GVG" : "Arena"} team(s)
-            </>
-          )}
-        </span>
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
+          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
+            {isVi ? (
+              <>
+                Đang hiển thị: <b className="text-cyan-600 dark:text-cyan-400">{filteredTeams.length}</b> đội hình {selectedModeTab === "gvg" ? "GVG" : "Arena"}
+              </>
+            ) : (
+              <>
+                Showing <b className="text-cyan-600 dark:text-cyan-400">{filteredTeams.length}</b> {selectedModeTab === "gvg" ? "GVG" : "Arena"} team(s)
+              </>
+            )}
+          </span>
+
+          <div className="inline-flex items-center gap-1.5">
+            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 shrink-0 hidden sm:inline" />
+            <select
+              value={metaSortBy}
+              onChange={(e) =>
+                setMetaSortBy(
+                  e.target.value as
+                    | "popular"
+                    | "most_votes"
+                    | "recent"
+                    | "least_solutions"
+                )
+              }
+              aria-label={isVi ? "Sắp xếp Meta Tier List" : "Sort Meta Tier List"}
+              className="min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-cyan-500 dark:focus:border-cyan-400 transition"
+            >
+              <option value="popular">
+                {isVi ? "Phổ biến nhất (Nhiều giải pháp)" : "Most Popular (Most solutions)"}
+              </option>
+              <option value="most_votes">
+                {isVi ? "Nhiều vote nhất" : "Most Votes"}
+              </option>
+              <option value="recent">
+                {isVi ? "Mới cập nhật" : "Recently Updated"}
+              </option>
+              <option value="least_solutions">
+                {isVi ? "Ít giải pháp nhất" : "Fewest Solutions (Hardest)"}
+              </option>
+            </select>
+          </div>
+        </div>
       </div>
 
       {/* Tìm kiếm linh hoạt theo Tên tướng */}
@@ -923,9 +996,14 @@ export default function MetaTierListTab({
                                     .filter(Boolean)
                                     .slice(0, 3)
                                     .join(",");
-                                  router.push(
-                                    `/gvg?def=${encodeURIComponent(defStr)}&off=${encodeURIComponent(offStr)}`
-                                  );
+                                  const gvgUrl = `/gvg?def=${encodeURIComponent(defStr)}&off=${encodeURIComponent(offStr)}`;
+                                  if (!user) {
+                                    setLoginPromptReason("gvg");
+                                    setPendingGvgPath(gvgUrl);
+                                    setLoginPromptOpen(true);
+                                    return;
+                                  }
+                                  router.push(gvgUrl);
                                 }}
                                 className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white dark:text-amber-400 dark:hover:text-white border border-amber-500/30 px-2.5 py-1.5 text-xs font-bold transition active:scale-95 shrink-0"
                                 title={
@@ -1031,19 +1109,33 @@ export default function MetaTierListTab({
 
                               if (isSelf) {
                                 return (
-                                  <span
-                                    className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-default select-none shadow-2xs"
-                                    title={
-                                      isVi
-                                        ? "Bạn là tác giả của giải pháp này (không thể tự bình chọn)"
-                                        : "You authored this strategy (self-voting disabled)"
-                                    }
-                                  >
-                                    <span>{isVi ? "Bài của bạn" : "Yours"}</span>
-                                    <span className="font-bold">
-                                      {sol.votes || 0} 👍
+                                  <div className="inline-flex items-center gap-1.5">
+                                    <Link
+                                      href={`/?edit=${encodeURIComponent(sol.id)}`}
+                                      className="min-h-[34px] inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500 text-cyan-700 hover:text-white dark:text-cyan-300 dark:hover:text-white border border-cyan-500/30 transition active:scale-95 whitespace-nowrap"
+                                      title={
+                                        isVi
+                                          ? "Nạp bài giải mã này lên Bàn Chiến Thuật để sửa (giữ nguyên lượt thích)"
+                                          : "Edit this solution on Tactical Board (keeps votes)"
+                                      }
+                                    >
+                                      <Edit3 className="h-3.5 w-3.5 shrink-0" />
+                                      <span>{isVi ? "Sửa" : "Edit"}</span>
+                                    </Link>
+                                    <span
+                                      className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 cursor-default select-none shadow-2xs whitespace-nowrap"
+                                      title={
+                                        isVi
+                                          ? "Bạn là tác giả của giải pháp này (không thể tự bình chọn)"
+                                          : "You authored this strategy (self-voting disabled)"
+                                      }
+                                    >
+                                      <span>{isVi ? "Bài của bạn" : "Yours"}</span>
+                                      <span className="font-bold">
+                                        {sol.votes || 0} 👍
+                                      </span>
                                     </span>
-                                  </span>
+                                  </div>
                                 );
                               }
 
@@ -1145,7 +1237,11 @@ export default function MetaTierListTab({
               </button>
             </div>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")}
+              {loginPromptReason === "gvg"
+                ? isVi
+                  ? "Đăng nhập tài khoản để sử dụng công cụ Tính Tốc GVG miễn phí."
+                  : "Sign in to your account to use the GVG Speed Calculator for free."
+                : t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 pt-1">
               {isSupabaseConfigured && (
@@ -1153,11 +1249,16 @@ export default function MetaTierListTab({
                   type="button"
                   onClick={() => {
                     setLoginPromptOpen(false);
+                    const redirectTarget =
+                      typeof window !== "undefined"
+                        ? pendingGvgPath
+                          ? `${window.location.origin}${pendingGvgPath}`
+                          : window.location.href
+                        : undefined;
                     supabase.auth.signInWithOAuth({
                       provider: "google",
                       options: {
-                        redirectTo:
-                          typeof window !== "undefined" ? window.location.href : undefined,
+                        redirectTo: redirectTarget,
                       },
                     });
                   }}

@@ -654,7 +654,13 @@ function TowerCard({
       );
       onRefreshTelemetry();
     } catch (err: any) {
-      showToast(err.message || (isVi ? "Lỗi lưu chỉ số thực chiến" : "Error saving telemetry"), "error");
+      const msg =
+        err?.code === "42501"
+          ? isVi
+            ? "Chỉ thành viên Contributor trở lên mới được tải chỉ số thực chiến lên máy chủ!"
+            : "Only Contributors or Admins can upload telemetry to the server!"
+          : err?.message || (isVi ? "Lỗi lưu chỉ số thực chiến" : "Error saving telemetry");
+      showToast(msg, "error");
     } finally {
       setIsSavingTelemetry(false);
     }
@@ -1702,8 +1708,8 @@ export default function GVGCalculator() {
       );
   };
 
-  const canAccessGvg =
-    Boolean(currentUser) && (userRole === "contributor" || userRole === "admin");
+  // Mở khóa Tính Tốc GVG cho mọi tài khoản đã đăng nhập (Viewer, Contributor, Admin)
+  const canAccessGvg = Boolean(currentUser);
 
   if (isAuthLoading) {
     return (
@@ -1718,32 +1724,30 @@ export default function GVGCalculator() {
     return (
       <div className="max-w-xl mx-auto px-4 py-14 sm:py-20">
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-8 text-center shadow-lg space-y-5">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-500">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-500">
             <Lock className="h-7 w-7" />
           </div>
 
           <div className="space-y-2">
             <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
-              {t("role_gate_gvg_title", "Khu Vực Dành Riêng Cho Contributor")}
+              {t("role_gate_gvg_title", "Đăng Nhập Để Sử Dụng Tính Tốc GVG")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {t(
                 "role_gate_gvg_desc",
-                "Tính năng Tính Tốc GVG chỉ dành cho thành viên được cấp quyền Contributor trở lên. Liên hệ Admin Guild để mở khóa."
+                "Đăng nhập tài khoản để sử dụng công cụ Tính Tốc GVG miễn phí."
               )}
             </p>
-            {!currentUser && (
-              <p className="text-xs text-slate-400 dark:text-slate-500">
-                {t(
-                  "role_gate_login_hint",
-                  "Nếu bạn đã có tài khoản Contributor/Admin, hãy đăng nhập bằng Google để tiếp tục."
-                )}
-              </p>
-            )}
+            <p className="text-xs text-slate-400 dark:text-slate-500">
+              {t(
+                "role_gate_login_hint",
+                "Hỗ trợ đầy đủ 4 cụm Tháp và mô phỏng Monte Carlo cho mọi thành viên đã đăng nhập Google."
+              )}
+            </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 pt-2">
-            {!currentUser && isSupabaseConfigured && (
+            {isSupabaseConfigured && (
               <button
                 type="button"
                 onClick={() => {
@@ -1757,7 +1761,7 @@ export default function GVGCalculator() {
                 }}
                 className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition active:scale-95"
               >
-                <ShieldAlert className="h-4 w-4" />
+                <Zap className="h-4 w-4 fill-current" />
                 <span>{t("common_login_google", "Đăng nhập Google")}</span>
               </button>
             )}

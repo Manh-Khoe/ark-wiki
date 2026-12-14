@@ -350,6 +350,33 @@
     color: #67e8f9;
     border-color: rgba(34, 211, 238, 0.55);
   }
+
+  /* Dynamic Tactical Tag Pills — đảm bảo chữ & viền sáng rõ ở cả Light Mode và Dark Mode */
+  .ark-tag-dynamic {
+    background-color: var(--ark-tag-bg);
+    color: var(--ark-tag-text);
+    border-color: var(--ark-tag-border);
+  }
+
+  .dark .ark-tag-dynamic {
+    background-color: var(--ark-tag-dark-bg);
+    color: var(--ark-tag-dark-text);
+    border-color: var(--ark-tag-dark-border);
+  }
+
+  .ark-tag-dynamic-active {
+    background-color: var(--ark-tag-active-bg);
+    color: #ffffff;
+    border-color: var(--ark-tag-active-border);
+    box-shadow: 0 1px 3px 0 var(--ark-tag-active-shadow);
+  }
+
+  .dark .ark-tag-dynamic-active {
+    background-color: var(--ark-tag-dark-active-bg);
+    color: var(--ark-tag-dark-active-text, #ffffff);
+    border-color: var(--ark-tag-dark-active-border);
+    box-shadow: 0 1px 3px 0 var(--ark-tag-dark-active-shadow);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

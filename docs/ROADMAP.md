@@ -145,4 +145,10 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Ép `fetchCounters(true)` sau khi lưu bài mới trên `GVGMatchupTab.tsx` để danh sách giải mã cập nhật ngay lập tức không cần tải lại trang.
   - Sắp xếp ghim Bond `Top cộng đồng` và `Meta` lên đầu danh sách trong `EquipmentModal.tsx`, cho phép bấm chọn trực tiếp pill Build Meta và thu gọn phần đầu modal trên Mobile.
   - Gỡ cuộn lồng nhau ở `CounterList.tsx` & `app/page.tsx`, đặt `CharacterPicker` sticky trên Desktop, gom nút phụ trên Mobile thành menu `Thao tác ▾`, ẩn nhãn `Thủ/Công` trên Arena 4v4 Mobile (`DroppableSlot.tsx`), gọn hóa chân thẻ giải mã và thêm nút nhảy nhanh `Bàn đấu` / `Giải mã`.
+- [x] **Giai đoạn 4.22 (Sửa Bài Giải Mã, Lọc/Sắp Xếp User, Mở Khóa Tính Tốc GVG Cho Viewer & Vá UI Meta Tier List — Gói 3):**
+  - Bổ sung luồng `/?edit=<counterId>` từ `/profile`, `CounterList` và `Meta Tier List` nạp ngược lên Bàn Chiến Thuật, khóa Đội Thủ và `UPDATE` trực tiếp `counters` + `team_members` phe công để bảo toàn 100% lượt thích & điểm xếp hạng; cập nhật RLS `team_members`.
+  - Thêm bộ lọc tìm kiếm & sắp xếp phía User tại `/profile` (tab *Bài giải mã của tôi*), `Meta Tier List` và `CounterList`.
+  - Mở khóa toàn bộ công cụ **Tính Tốc GVG** (`/gvg`) cho mọi tài khoản đã đăng nhập (`Viewer`, `Contributor`, `Admin`), giữ lời mời đăng nhập miễn phí cho khách vãng lai.
+  - Sửa lỗi cắt 2 đầu tên tướng (`...Lily Julia`) trên `CharacterCard` và nâng độ sáng chữ/viền Dark Mode cho các Tag chiến thuật mã màu tối/xám (`Khắc Chế`).
+- [ ] **Tính năng Cộng đồng "Thử Thách":** Chế độ đăng bài thách đấu đội hình phòng thủ hóc búa và trao thưởng vinh danh cộng đồng giải mã.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

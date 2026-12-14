@@ -723,3 +723,23 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 - **Đại tu Layout Bàn Chiến Thuật & Đội Hình Giải Mã (`app/page.tsx`, `GVGMatchupTab.tsx`, `CounterList.tsx`, `DroppableSlot.tsx`):**
   - Xóa bỏ scroll trap (`max-h-[420px] overflow-y-auto` ở `CounterList.tsx` và `lg:h-[calc(100vh-100px)] lg:overflow-hidden` ở `app/page.tsx`); cột `CharacterPicker` bên phải trên Desktop dùng `lg:sticky lg:top-20 lg:self-start`.
   - Trên Mobile (`< md`): thu nhỏ tiêu đề trang + ẩn mô tả phụ, gom các nút phụ trên Bàn Chiến Thuật vào menu `Thao tác ▾` + nút `Ghi chú` gọn gàng, tối ưu khoảng cách Arena 4v4 với `hideLabelOnMobile`, sắp xếp lại footer thẻ Giải Mã (1 hàng `Tính tốc` + `Dùng đội hình này`, đưa `Bài của bạn` & vote lên hàng trên), và thêm nút nổi góc dưới bên phải nhảy nhanh giữa `#tactical-board-top` và `#counter-solutions-section`.
+
+
+---
+
+## 🛠️ 28. SỬA BÀI GIẢI MÃ, BỘ LỌC/SẮP XẾP USER & MỞ KHÓA TÍNH TỐC GVG CHO VIEWER (PHASE 4.22 - GÓI 3)
+
+1. **Luồng Sửa Đội Hình Giải Mã Giữ Nguyên Lượt Thích & Điểm (`/?edit=<counterId>`)**:
+   - **Điểm vào**: Nút `✎ Sửa` trên thẻ bài ở `/profile` (tab *Bài giải mã của tôi*, tinh gọn header Mobile gồm Mode + Ngày đăng + Vote bên trái và `Sửa` + `Xóa` bên phải), trên `CounterList.tsx` và `MetaTierListTab.tsx` (cạnh badge `Bài của bạn`).
+   - **Nạp ngược & Khóa Đội Thủ (`app/page.tsx`, `GVGMatchupTab.tsx`, `DroppableSlot.tsx`)**: Bọc `MatchupPage` trong `<Suspense>`, đọc `?edit=<counterId>`, tự chuyển chế độ `GVG`/`Arena`, nạp đầy đủ Đội Thủ, Đội Công (kèm Bond & Gear), Tag và Ghi chú (tự mở nếu có nội dung). Khóa toàn bộ thao tác thay đổi Đội Thủ trong lúc sửa kèm banner thông báo và nút `Hủy sửa`.
+   - **Cập nhật bảo toàn dữ liệu**: Đổi nút thành `Cập Nhật Bài`, thực thi `UPDATE` trực tiếp trên `public.counters` (`note`, `tags`) và làm mới các slot `team_type = 'offense'` trong `public.team_members` cho đúng `counter_id` — tuyệt đối không xóa/tạo lại `counters` để giữ nguyên `id`, `votes`/`user_votes` và điểm xếp hạng. Cập nhật RLS `team_members` (`INSERT`/`UPDATE`/`DELETE`) trong `database/supabase_rls_policies.sql`.
+2. **Hệ Thống Lọc & Sắp Xếp Phía User**:
+   - `/profile` (*Bài giải mã của tôi*): Tìm kiếm theo tên tướng (thủ/công) hoặc ghi chú/tag không dấu (`matchesVietnameseSearch`), lọc chế độ (`Tất cả`, `GVG`, `Arena`) và sắp xếp (`Mới nhất`, `Cũ nhất`, `Nhiều lượt thích nhất`, `Ít lượt thích nhất`).
+   - `MetaTierListTab.tsx`: Dropdown sắp xếp (`Phổ biến nhất (Nhiều giải pháp)`, `Nhiều vote nhất`, `Mới cập nhật`, `Ít giải pháp nhất`).
+   - `CounterList.tsx`: Chuyển đổi nhanh `Hữu ích nhất` (mặc định) và `Mới nhất`.
+3. **Mở Khóa `Tính Tốc GVG` Cho `Viewer` (Chỉ Yêu Cầu Đăng Nhập)**:
+   - Cho phép mọi tài khoản đã đăng nhập (`Viewer`, `Contributor`, `Admin`) truy cập và sử dụng đầy đủ `/gvg` (`GVGCalculator.tsx`); gỡ icon khóa trên `Navbar.tsx` đối với người dùng đã đăng nhập.
+   - Khách chưa đăng nhập truy cập `/gvg` hoặc bấm nút `Tính tốc` trên Bàn Chiến Thuật / CounterList / Meta Tier List sẽ nhận hộp thoại mời đăng nhập Google miễn phí thay vì thông báo thiếu quyền Contributor.
+4. **Vá Hiển Thị Trên `Meta Tier List` (`CharacterCard.tsx`, `utils/supabase.ts`, `app/globals.css`)**:
+   - Bỏ `truncate` đè lên chuỗi đã rút gọn từ `formatShortCharName` trên `CharacterCard.tsx` để tên tướng dài hiển thị gọn phần đuôi (`...Lily Julia`), không bị cắt hai đầu (`...Lily J...`).
+   - Chuẩn hóa HSL & biến CSS `.ark-tag-dynamic` cho Tag chiến thuật (như tag `Khắc Chế` có mã màu tối/xám) để chữ và viền luôn sáng rõ trên Dark Mode.

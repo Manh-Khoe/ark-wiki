@@ -295,12 +295,9 @@ export default function Navbar() {
                     }`}
                   />
                   <span>{t(item.nameKey, item.fallbackName)}</span>
-                  {item.href === "/gvg" &&
-                    !authLoading &&
-                    userRole !== "contributor" &&
-                    userRole !== "admin" && (
-                      <Lock className="h-3 w-3 text-slate-400 opacity-75 shrink-0" />
-                    )}
+                  {item.href === "/gvg" && !authLoading && !user && (
+                    <Lock className="h-3 w-3 text-slate-400 opacity-75 shrink-0" />
+                  )}
                   {isActive && (
                     <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" />
                   )}
@@ -506,12 +503,9 @@ export default function Navbar() {
                       }`}
                     />
                     <span>{t(item.nameKey, item.fallbackName)}</span>
-                    {item.href === "/gvg" &&
-                      !authLoading &&
-                      userRole !== "contributor" &&
-                      userRole !== "admin" && (
-                        <Lock className="h-3.5 w-3.5 text-slate-400 opacity-75 shrink-0" />
-                      )}
+                    {item.href === "/gvg" && !authLoading && !user && (
+                      <Lock className="h-3.5 w-3.5 text-slate-400 opacity-75 shrink-0" />
+                    )}
                   </div>
                   <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
                 </Link>
