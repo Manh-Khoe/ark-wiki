@@ -103,6 +103,7 @@ export default function GVGMatchupTab({
   const [gvgLoginPromptUrl, setGvgLoginPromptUrl] = useState<string | null>(null);
 
   const isEditing = Boolean(editingCounter);
+  const currentUserId = user?.id ?? null;
   const canSaveOrUpdate = isEditing
     ? Boolean(user && (editingCounter?.authorId === user.id || userRole === "admin"))
     : canContribute;
@@ -533,7 +534,7 @@ export default function GVGMatchupTab({
   }, [
     editCounterId,
     isAuthLoading,
-    user,
+    currentUserId,
     userRole,
     isVi,
     onEditingStateChange,

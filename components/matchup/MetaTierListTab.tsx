@@ -11,6 +11,7 @@ import {
 } from "@/data/mockCharacters";
 import CharacterCard from "./CharacterCard";
 import UserAvatar from "@/components/ui/UserAvatar";
+import CustomSelect from "@/components/ui/CustomSelect";
 import {
   supabase,
   isSupabaseConfigured,
@@ -122,13 +123,14 @@ export default function MetaTierListTab({
   }, []);
 
   // Đồng bộ danh sách counter user đã vote
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!isSupabaseConfigured || !user) {
+    if (!isSupabaseConfigured || !userId) {
       setVotedIds(new Set());
       return;
     }
-    fetchUserVotedCounterIds(user.id).then((ids) => setVotedIds(new Set(ids)));
-  }, [user]);
+    fetchUserVotedCounterIds(userId).then((ids) => setVotedIds(new Set(ids)));
+  }, [userId]);
 
   // Xử lý Toggle Upvote cho counter trong Meta Tier List
   const handleToggleVote = async (
@@ -629,36 +631,31 @@ export default function MetaTierListTab({
             )}
           </span>
 
-          <div className="inline-flex items-center gap-1.5">
-            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 shrink-0 hidden sm:inline" />
-            <select
-              value={metaSortBy}
-              onChange={(e) =>
-                setMetaSortBy(
-                  e.target.value as
-                    | "popular"
-                    | "most_votes"
-                    | "recent"
-                    | "least_solutions"
-                )
-              }
-              aria-label={isVi ? "Sắp xếp Meta Tier List" : "Sort Meta Tier List"}
-              className="min-h-[36px] rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none focus:border-cyan-500 dark:focus:border-cyan-400 transition"
-            >
-              <option value="popular">
-                {isVi ? "Phổ biến nhất (Nhiều giải pháp)" : "Most Popular (Most solutions)"}
-              </option>
-              <option value="most_votes">
-                {isVi ? "Nhiều vote nhất" : "Most Votes"}
-              </option>
-              <option value="recent">
-                {isVi ? "Mới cập nhật" : "Recently Updated"}
-              </option>
-              <option value="least_solutions">
-                {isVi ? "Ít giải pháp nhất" : "Fewest Solutions (Hardest)"}
-              </option>
-            </select>
-          </div>
+          <CustomSelect
+            value={metaSortBy}
+            onChange={setMetaSortBy}
+            align="right"
+            icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+            ariaLabel={isVi ? "Sắp xếp Meta Tier List" : "Sort Meta Tier List"}
+            options={[
+              {
+                value: "popular",
+                label: isVi ? "Phổ biến nhất (Nhiều giải pháp)" : "Most Popular (Most solutions)",
+              },
+              {
+                value: "most_votes",
+                label: isVi ? "Nhiều vote nhất" : "Most Votes",
+              },
+              {
+                value: "recent",
+                label: isVi ? "Mới cập nhật" : "Recently Updated",
+              },
+              {
+                value: "least_solutions",
+                label: isVi ? "Ít giải pháp nhất" : "Fewest Solutions (Hardest)",
+              },
+            ]}
+          />
         </div>
       </div>
 

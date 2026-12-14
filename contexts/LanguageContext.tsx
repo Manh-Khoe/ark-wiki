@@ -355,14 +355,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [userRole, setUserRole] = useState<UserRole>(null);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const lastSyncedThemeUserIdRef = useRef<string | null>(null);
+  const loadedProfileUserIdRef = useRef<string | null>(null);
 
-  const loadProfileForUser = useCallback(async (targetUser: User | null) => {
+  const loadProfileForUser = useCallback(async (targetUser: User | null, force = false) => {
     if (!targetUser || !isSupabaseConfigured) {
       lastSyncedThemeUserIdRef.current = null;
+      loadedProfileUserIdRef.current = null;
       setUserRole(null);
       setIsAuthLoading(false);
       return;
     }
+
+    if (!force && loadedProfileUserIdRef.current === targetUser.id) {
+      setIsAuthLoading(false);
+      return;
+    }
+    loadedProfileUserIdRef.current = targetUser.id;
 
     try {
       const { data } = await supabase
@@ -418,7 +426,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [setNextTheme]);
 
   const refreshUserProfile = useCallback(async () => {
-    await loadProfileForUser(user);
+    await loadProfileForUser(user, true);
   }, [user, loadProfileForUser]);
 
   // Khởi tạo language & SFW mode từ localStorage & đồng bộ auth + role từ Supabase
@@ -443,16 +451,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       .getSession()
       .then(({ data: { session } }) => {
         const currentUser = session?.user ?? null;
-        setUser(currentUser);
+        setUser((prev) => (prev?.id === currentUser?.id ? prev : currentUser));
         loadProfileForUser(currentUser);
       })
       .catch(() => {
         setIsAuthLoading(false);
       });
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
-      setUser(nextUser);
+      setUser((prev) => {
+        if (prev?.id === nextUser?.id) return prev;
+        return nextUser;
+      });
+      if (event === "TOKEN_REFRESHED" && nextUser && loadedProfileUserIdRef.current === nextUser.id) {
+        return;
+      }
       loadProfileForUser(nextUser);
     });
 

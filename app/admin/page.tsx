@@ -84,14 +84,19 @@ export default function AdminPage() {
       return;
     }
 
+    let verifiedUserId: string | null = null;
     const verifyAdmin = async (user: User | null) => {
       if (!user) {
+        verifiedUserId = null;
         setIsAdmin(false);
         setCurrentUser(null);
         router.replace("/");
         return;
       }
-      setCurrentUser(user);
+      setCurrentUser((prev) => (prev?.id === user.id ? prev : user));
+      if (verifiedUserId === user.id) {
+        return;
+      }
       const { data: profile, error } = await supabase
         .from("profiles")
         .select("role")
@@ -99,10 +104,12 @@ export default function AdminPage() {
         .maybeSingle();
 
       if (error || !profile || profile.role !== "admin") {
+        verifiedUserId = null;
         setIsAdmin(false);
         router.replace("/");
         return;
       }
+      verifiedUserId = user.id;
       setIsAdmin(true);
       setIsCheckingAuth(false);
     };
@@ -114,7 +121,10 @@ export default function AdminPage() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" && session?.user?.id && verifiedUserId === session.user.id) {
+        return;
+      }
       verifyAdmin(session?.user ?? null);
     });
 

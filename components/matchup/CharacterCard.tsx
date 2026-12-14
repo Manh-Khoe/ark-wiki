@@ -362,6 +362,7 @@ export default function CharacterCard({
                   src={bondData.thumbnailUrl}
                   alt={bondData.name}
                   className="h-full w-full object-cover"
+                  loading="lazy"
                   onError={(e) => {
                     (e.target as HTMLElement).style.display = "none";
                   }}

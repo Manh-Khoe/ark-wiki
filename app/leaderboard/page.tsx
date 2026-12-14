@@ -179,13 +179,15 @@ export default function LeaderboardPage() {
 
     if (isSupabaseConfigured) {
       supabase.auth.getSession().then(({ data: { session } }) => {
-        setCurrentUser(session?.user ?? null);
+        const nextUser = session?.user ?? null;
+        setCurrentUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
       });
 
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event, session) => {
-        setCurrentUser(session?.user ?? null);
+        const nextUser = session?.user ?? null;
+        setCurrentUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
       });
 
       return () => {

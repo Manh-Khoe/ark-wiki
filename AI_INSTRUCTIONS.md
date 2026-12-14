@@ -743,3 +743,19 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 4. **Vá Hiển Thị Trên `Meta Tier List` (`CharacterCard.tsx`, `utils/supabase.ts`, `app/globals.css`)**:
    - Bỏ `truncate` đè lên chuỗi đã rút gọn từ `formatShortCharName` trên `CharacterCard.tsx` để tên tướng dài hiển thị gọn phần đuôi (`...Lily Julia`), không bị cắt hai đầu (`...Lily J...`).
    - Chuẩn hóa HSL & biến CSS `.ark-tag-dynamic` cho Tag chiến thuật (như tag `Khắc Chế` có mã màu tối/xám) để chữ và viền luôn sáng rõ trên Dark Mode.
+
+
+---
+
+## 🎨 29. `CustomSelect` DÙNG CHUNG, TRANG HỒ SƠ GỌN & CHỐNG GIẬT KHI CHUYỂN TAB (PHASE 4.23)
+
+1. **Component `components/ui/CustomSelect.tsx` Dùng Chung**:
+   - Thay thế toàn bộ `<select>` sắp xếp (Sort) tại `MetaTierListTab.tsx` và `app/profile/page.tsx` bằng `CustomSelect` (hỗ trợ `CustomSelectOption`, icon xoay `ChevronDown`, dấu tick `Check`, đóng bằng click ngoài / `Esc`, tự tính hướng mở trái/phải theo viewport để không tràn mép Mobile, đồng bộ Dark/Light Mode).
+   - **Quy ước mới:** Các bộ lọc/sắp xếp dropdown ở những gói tính năng sau (bao gồm Admin Gói 4) ưu tiên tái sử dụng `components/ui/CustomSelect.tsx` thay cho `<select>` mặc định.
+2. **Thiết Kế Lại Trang Hồ Sơ Cá Nhân (`app/profile/page.tsx`)**:
+   - Thu gọn thẻ thông tin đầu trang (~1/2 chiều cao cũ) với 3 chỉ số gọn (`Bài đã đăng`, `Lượt thích`, `Tổng điểm`), thanh tiến độ đột phá mảnh (`h-1.5`), bỏ thanh 2 tab và tiêu đề trùng lặp.
+   - Đưa toàn bộ form chỉnh sửa Avatar/IGN/Guild/UID/Bio vào **Modal Sửa Hồ Sơ** mở từ nút `✎ Sửa hồ sơ` cạnh `Đăng xuất` (đóng bằng `X` / backdrop / `Esc`).
+   - Hiển thị bộ đếm động theo bộ lọc (`Đang hiển thị X bài` hoặc `Hiển thị Y / X bài` khi lọc/tìm kiếm), giới hạn mặc định **15 bài đầu** kèm nút `Xem thêm (... bài còn lại)` (reset về 15 khi đổi bộ lọc/sort) và `loading="lazy"` cho ảnh nhân vật/bond (`CharacterCard.tsx`).
+3. **Chống Giật / Nháy Loading Khi Chuyển Tab Trình Duyệt**:
+   - Tại `contexts/LanguageContext.tsx`, `components/Navbar.tsx`, `app/leaderboard/page.tsx`, `app/admin/page.tsx`: giữ nguyên reference `user` cũ nếu `prev?.id === nextUser?.id`, đồng thời bỏ qua reload profile trùng lặp khi nhận `TOKEN_REFRESHED` cho cùng `user.id`.
+   - Đổi dependency `useEffect` từ `[user]` sang `[user?.id]` tại `app/profile/page.tsx`, `MetaTierListTab.tsx`, `CounterList.tsx`, `Navbar.tsx`, `GVGMatchupTab.tsx`, và chỉ hiện skeleton/spinner ở lần tải đầu khi chưa có dữ liệu (`!hasLoadedCountersRef.current`).

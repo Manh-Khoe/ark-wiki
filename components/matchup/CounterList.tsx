@@ -93,13 +93,14 @@ export default function CounterList({
   };
 
   // Đồng bộ danh sách đã vote khi user thay đổi
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!isSupabaseConfigured || !user) {
+    if (!isSupabaseConfigured || !userId) {
       setVotedIds([]);
       return;
     }
-    fetchUserVotedCounterIds(user.id).then(setVotedIds);
-  }, [user]);
+    fetchUserVotedCounterIds(userId).then(setVotedIds);
+  }, [userId]);
 
   // Xử lý Toggle Upvote cho counter
   const handleToggleVote = async (counter: CounterRecord) => {

@@ -112,7 +112,8 @@ export default function Navbar() {
     supabase.auth
       .getSession()
       .then(({ data: { session } }) => {
-        setUser(session?.user ?? null);
+        const nextUser = session?.user ?? null;
+        setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
         setAuthLoading(false);
       })
       .catch(() => {
@@ -122,7 +123,8 @@ export default function Navbar() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
       setAuthLoading(false);
     });
 
@@ -132,8 +134,9 @@ export default function Navbar() {
   }, []);
 
   // Truy vấn ingame_name, role và custom_avatar_url từ bảng profiles (lắng nghe cập nhật live từ /profile)
+  const currentUserId = user?.id ?? null;
   useEffect(() => {
-    if (!user || !isSupabaseConfigured) {
+    if (!currentUserId || !isSupabaseConfigured) {
       setIngameName(null);
       setNavAvatarUrl(null);
       setUserRole(null);
@@ -144,7 +147,7 @@ export default function Navbar() {
       const { data, error } = await supabase
         .from("profiles")
         .select("ingame_name, role, avatar_url, custom_avatar_url")
-        .eq("id", user.id)
+        .eq("id", currentUserId)
         .maybeSingle();
 
       if (!error && data) {
@@ -158,7 +161,7 @@ export default function Navbar() {
       const { data: fallback } = await supabase
         .from("profiles")
         .select("ingame_name, role, avatar_url")
-        .eq("id", user.id)
+        .eq("id", currentUserId)
         .maybeSingle();
       if (fallback) {
         setIngameName(fallback.ingame_name || null);
@@ -176,7 +179,7 @@ export default function Navbar() {
     return () => {
       window.removeEventListener("ark-profile-updated", handleProfileUpdated);
     };
-  }, [user]);
+  }, [currentUserId]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
