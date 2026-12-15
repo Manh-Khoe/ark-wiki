@@ -41,14 +41,12 @@ import {
   HeartHandshake,
   Clock,
   Check,
+  RotateCcw,
 } from "lucide-react";
+import CustomSelect from "@/components/ui/CustomSelect";
+import BackToTopButton from "@/components/ui/BackToTopButton";
 
-type SortOption =
-  | "newest"
-  | "oldest"
-  | "most_votes"
-  | "least_votes"
-  | "author_asc";
+type SortOption = "newest" | "oldest" | "most_votes" | "least_votes";
 
 export interface TeamMemberDetail {
   character_name: string;
@@ -60,8 +58,10 @@ export interface TeamMemberDetail {
 export interface CounterAdminItem {
   id: string;
   matchup_id: string;
+  mode?: string;
   author_id?: string | null;
   note: string;
+  tags?: string[] | null;
   votes: number;
   created_at?: string;
   profiles?: AuthorProfile | null;
@@ -112,8 +112,12 @@ export default function AdminModerationTab({
   const [countersList, setCountersList] = useState<CounterAdminItem[]>([]);
   const [loadingCounters, setLoadingCounters] = useState(false);
   const [counterSearchTerm, setCounterSearchTerm] = useState("");
+  const [counterModeFilter, setCounterModeFilter] = useState<
+    "all" | "GVG" | "Arena"
+  >("all");
   const [counterSortOption, setCounterSortOption] =
     useState<SortOption>("newest");
+  const [counterVisibleCount, setCounterVisibleCount] = useState<number>(15);
 
   // Empty Matchups (0 giải pháp) state
   const [emptyMatchups, setEmptyMatchups] = useState<EmptyMatchupItem[]>([]);
@@ -123,6 +127,18 @@ export default function AdminModerationTab({
   // Users Moderation state
   const [usersList, setUsersList] = useState<AuthorProfile[]>([]);
   const [userSearch, setUserSearch] = useState("");
+  const [userRoleFilter, setUserRoleFilter] = useState<
+    "all" | "admin" | "contributor" | "viewer"
+  >("all");
+  const [userUidFilter, setUserUidFilter] = useState<
+    "all" | "linked" | "unlinked"
+  >("all");
+  const [userPenaltyFilter, setUserPenaltyFilter] = useState<
+    "all" | "penalized" | "clean"
+  >("all");
+  const [userSortBy, setUserSortBy] = useState<
+    "name_asc" | "role_desc" | "penalty_desc" | "newest" | "oldest"
+  >("newest");
   const [loadingUsers, setLoadingUsers] = useState(false);
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
 
@@ -144,12 +160,13 @@ export default function AdminModerationTab({
           matchup_id,
           author_id,
           note,
+          tags,
           votes,
           created_at,
           profiles:author_id (id, display_name, ingame_name, avatar_url, custom_avatar_url, role, penalty_points)
         `)
         .order("created_at", { ascending: false })
-        .limit(60);
+        .limit(300);
 
       if (!error && countersWithCustom) {
         counters = countersWithCustom;
@@ -161,12 +178,13 @@ export default function AdminModerationTab({
             matchup_id,
             author_id,
             note,
+            tags,
             votes,
             created_at,
             profiles:author_id (id, display_name, ingame_name, avatar_url, role, penalty_points)
           `)
           .order("created_at", { ascending: false })
-          .limit(60);
+          .limit(300);
         if (fallbackErr || !countersFallback) return;
         counters = countersFallback;
       }
@@ -188,15 +206,17 @@ export default function AdminModerationTab({
         .in("parent_id", allParentIds)
         .order("slot_index", { ascending: true });
 
-      // Lấy thêm matchup_hash để dự phòng
+      // Lấy thêm matchup_hash và mode để lọc GVG / Arena và dự phòng
       const { data: matchups } = await supabase
         .from("matchups")
-        .select("id, matchup_hash")
+        .select("id, matchup_hash, mode")
         .in("id", matchupIds);
 
       const hashByMatchupId: Record<string, string> = {};
-      matchups?.forEach((m) => {
+      const modeByMatchupId: Record<string, string> = {};
+      matchups?.forEach((m: any) => {
         hashByMatchupId[m.id] = m.matchup_hash || "";
+        modeByMatchupId[m.id] = m.mode || "GVG";
       });
 
       const defenseMap: Record<string, TeamMemberDetail[]> = {};
@@ -228,6 +248,7 @@ export default function AdminModerationTab({
         }
         return {
           ...c,
+          mode: modeByMatchupId[c.matchup_id] || "GVG",
           defense_team: defTeam,
           counter_team: offenseMap[c.id] || [],
         };
@@ -398,15 +419,27 @@ export default function AdminModerationTab({
     );
   }, [usersList]);
 
+  // Reset phân trang Counter khi đổi bộ lọc / sắp xếp
+  useEffect(() => {
+    setCounterVisibleCount(15);
+  }, [counterSearchTerm, counterModeFilter, counterSortOption]);
+
   // Bộ lọc và sắp xếp counters
   const filteredAndSortedCounters = useMemo(() => {
     let result = [...countersList];
+
+    if (counterModeFilter !== "all") {
+      result = result.filter(
+        (c) => (c.mode || "GVG").toUpperCase() === counterModeFilter.toUpperCase()
+      );
+    }
 
     if (counterSearchTerm.trim()) {
       result = result.filter((c) => {
         const authorName =
           c.profiles?.ingame_name || c.profiles?.display_name || "";
         const note = c.note || "";
+        const tagsStr = Array.isArray(c.tags) ? c.tags.join(" ") : "";
         const defNames =
           c.defense_team?.map((m) => m.character_name).join(" ") || "";
         const offNames =
@@ -415,6 +448,7 @@ export default function AdminModerationTab({
         return (
           matchesVietnameseSearch(authorName, counterSearchTerm) ||
           matchesVietnameseSearch(note, counterSearchTerm) ||
+          matchesVietnameseSearch(tagsStr, counterSearchTerm) ||
           matchesVietnameseSearch(defNames, counterSearchTerm) ||
           matchesVietnameseSearch(offNames, counterSearchTerm)
         );
@@ -440,18 +474,117 @@ export default function AdminModerationTab({
       if (counterSortOption === "least_votes") {
         return (a.votes || 0) - (b.votes || 0);
       }
-      if (counterSortOption === "author_asc") {
-        const nameA =
-          a.profiles?.ingame_name || a.profiles?.display_name || "";
-        const nameB =
-          b.profiles?.ingame_name || b.profiles?.display_name || "";
-        return nameA.localeCompare(nameB);
-      }
       return 0;
     });
 
     return result;
-  }, [countersList, counterSearchTerm, counterSortOption]);
+  }, [countersList, counterSearchTerm, counterModeFilter, counterSortOption]);
+
+  const hasCounterResettableState = Boolean(
+    counterSearchTerm.trim() ||
+      counterModeFilter !== "all" ||
+      counterSortOption !== "newest"
+  );
+
+  // Thống kê cơ cấu phân quyền toàn bộ thành viên
+  const userRoleStats = useMemo(() => {
+    let admin = 0;
+    let contributor = 0;
+    let viewer = 0;
+    usersList.forEach((u) => {
+      const r = (u.role || "viewer").toLowerCase();
+      if (r === "admin") admin += 1;
+      else if (r === "contributor") contributor += 1;
+      else viewer += 1;
+    });
+    return { admin, contributor, viewer };
+  }, [usersList]);
+
+  // Bộ lọc và sắp xếp thành viên
+  const filteredAndSortedUsers = useMemo(() => {
+    const filtered = usersList.filter((u) => {
+      if (userSearch.trim()) {
+        const matched =
+          matchesVietnameseSearch(u.display_name, userSearch) ||
+          matchesVietnameseSearch(u.ingame_name, userSearch) ||
+          matchesVietnameseSearch(u.player_id, userSearch) ||
+          matchesVietnameseSearch(u.id, userSearch);
+        if (!matched) return false;
+      }
+
+      if (userRoleFilter !== "all") {
+        const r = (u.role || "viewer").toLowerCase();
+        if (r !== userRoleFilter) return false;
+      }
+
+      if (userUidFilter === "linked" && !u.player_id) return false;
+      if (userUidFilter === "unlinked" && Boolean(u.player_id)) return false;
+
+      const penalty = u.penalty_points || 0;
+      if (userPenaltyFilter === "penalized" && penalty <= 0) return false;
+      if (userPenaltyFilter === "clean" && penalty > 0) return false;
+
+      return true;
+    });
+
+    const roleWeight = (role?: string) => {
+      const r = (role || "viewer").toLowerCase();
+      if (r === "admin") return 3;
+      if (r === "contributor") return 2;
+      return 1;
+    };
+
+    filtered.sort((a, b) => {
+      if (userSortBy === "name_asc") {
+        return getPublicDisplayName(a).localeCompare(
+          getPublicDisplayName(b),
+          "vi"
+        );
+      }
+      if (userSortBy === "role_desc") {
+        return (
+          roleWeight(b.role) - roleWeight(a.role) ||
+          getPublicDisplayName(a).localeCompare(getPublicDisplayName(b), "vi")
+        );
+      }
+      if (userSortBy === "penalty_desc") {
+        return (
+          (b.penalty_points || 0) - (a.penalty_points || 0) ||
+          getPublicDisplayName(a).localeCompare(getPublicDisplayName(b), "vi")
+        );
+      }
+      if (userSortBy === "newest") {
+        return (
+          new Date(b.created_at || 0).getTime() -
+          new Date(a.created_at || 0).getTime()
+        );
+      }
+      if (userSortBy === "oldest") {
+        return (
+          new Date(a.created_at || 0).getTime() -
+          new Date(b.created_at || 0).getTime()
+        );
+      }
+      return 0;
+    });
+
+    return filtered;
+  }, [
+    usersList,
+    userSearch,
+    userRoleFilter,
+    userUidFilter,
+    userPenaltyFilter,
+    userSortBy,
+  ]);
+
+  const hasUserResettableState = Boolean(
+    userSearch.trim() ||
+      userRoleFilter !== "all" ||
+      userUidFilter !== "all" ||
+      userPenaltyFilter !== "all" ||
+      userSortBy !== "newest"
+  );
 
   // Xóa bài counter với Modal xác nhận + Trừ điểm spam
   const handleDeleteCounterPrompt = (counter: CounterAdminItem) => {
@@ -955,6 +1088,7 @@ export default function AdminModerationTab({
               <img
                 src={char.avatar_url}
                 alt={member.character_name}
+                loading="lazy"
                 className="h-8 w-8 rounded-lg object-cover group-hover:ring-2 ring-cyan-500 transition-all shrink-0"
               />
             </div>
@@ -985,6 +1119,7 @@ export default function AdminModerationTab({
                   <img
                     src={bond.thumbnailUrl}
                     alt={bond.name}
+                    loading="lazy"
                     className="h-3 w-3 rounded-full object-cover shrink-0"
                   />
                 ) : (
@@ -1006,6 +1141,7 @@ export default function AdminModerationTab({
                       <img
                         src={gear!.icon}
                         alt={gear!.name}
+                        loading="lazy"
                         className="h-3 w-3 object-contain shrink-0"
                       />
                     ) : (
@@ -1074,49 +1210,37 @@ export default function AdminModerationTab({
 
       {/* Sub-tab 1: Kiểm Duyệt Giải Pháp Counter */}
       {modSubTab === "counters" && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 flex-wrap">
                 <Swords className="h-4 w-4 text-rose-500" />
-                Danh Sách Counter Mới Nhất ({filteredAndSortedCounters.length})
+                <span>Danh Sách Counter Mới Nhất</span>
+                <span className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold">
+                  Hiển thị {filteredAndSortedCounters.length} / {countersList.length} bài
+                </span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Rà soát Đội Thủ vs Đội Công kèm Bond & Trang bị. Xóa bài rác sẽ tự
                 động trừ điểm tác giả.
               </p>
             </div>
 
-            {/* Thanh công cụ Tìm kiếm & Sắp xếp */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Tìm tên tướng, tác giả, ghi chú..."
-                  value={counterSearchTerm}
-                  onChange={(e) => setCounterSearchTerm(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-rose-500 w-52 sm:w-64"
-                />
-              </div>
-
-              <div className="flex items-center gap-1.5 text-xs">
-                <ArrowUpDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                <select
-                  value={counterSortOption}
-                  onChange={(e) =>
-                    setCounterSortOption(e.target.value as SortOption)
-                  }
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white font-medium focus:outline-none"
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              {hasCounterResettableState && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCounterSearchTerm("");
+                    setCounterModeFilter("all");
+                    setCounterSortOption("newest");
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors"
                 >
-                  <option value="newest">Mới nhất</option>
-                  <option value="oldest">Cũ nhất</option>
-                  <option value="most_votes">Nhiều lượt thích nhất</option>
-                  <option value="least_votes">Ít lượt thích nhất</option>
-                  <option value="author_asc">Theo tên tác giả (A-Z)</option>
-                </select>
-              </div>
-
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Đặt lại</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={fetchModerationCounters}
@@ -1131,6 +1255,55 @@ export default function AdminModerationTab({
             </div>
           </div>
 
+          {/* Thanh công cụ Tìm kiếm + Lọc Chế độ + Sắp xếp */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="relative flex-1">
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Tìm tên tướng (thủ/công), tác giả, ghi chú, tag..."
+                value={counterSearchTerm}
+                onChange={(e) => setCounterSearchTerm(e.target.value)}
+                className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
+              {/* Bộ lọc chế độ TẤT CẢ / GVG / ARENA */}
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                {(["all", "GVG", "Arena"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setCounterModeFilter(m)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all ${
+                      counterModeFilter === m
+                        ? "bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-xs"
+                        : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                    }`}
+                  >
+                    {m === "all" ? "Tất cả" : m}
+                  </button>
+                ))}
+              </div>
+
+              <CustomSelect
+                value={counterSortOption}
+                onChange={(val) => setCounterSortOption(val as SortOption)}
+                icon={<ArrowUpDown className="h-3 w-3" />}
+                ariaLabel="Sắp xếp bài counter"
+                size="sm"
+                align="right"
+                options={[
+                  { value: "newest", label: "Mới nhất" },
+                  { value: "oldest", label: "Cũ nhất" },
+                  { value: "most_votes", label: "Nhiều lượt thích nhất" },
+                  { value: "least_votes", label: "Ít lượt thích nhất" },
+                ]}
+              />
+            </div>
+          </div>
+
           {loadingCounters ? (
             <div className="py-12 flex justify-center text-slate-400">
               <Loader2 className="h-6 w-6 animate-spin text-rose-500" />
@@ -1141,7 +1314,9 @@ export default function AdminModerationTab({
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredAndSortedCounters.map((c) => {
+              {filteredAndSortedCounters
+                .slice(0, counterVisibleCount)
+                .map((c) => {
                 const author = c.profiles;
                 const authorName =
                   author?.ingame_name ||
@@ -1180,6 +1355,17 @@ export default function AdminModerationTab({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase border whitespace-nowrap ${
+                            (c.mode || "GVG").toUpperCase() === "ARENA"
+                              ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20"
+                              : "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20"
+                          }`}
+                        >
+                          {(c.mode || "GVG").toUpperCase() === "ARENA"
+                            ? "Arena"
+                            : "GVG"}
+                        </span>
                         <span className="px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-500 font-bold border border-cyan-500/20 text-xs whitespace-nowrap">
                           👍 {c.votes ?? 0} lượt thích
                         </span>
@@ -1241,10 +1427,24 @@ export default function AdminModerationTab({
                     </div>
 
                     {/* Ghi chú chiến thuật */}
-                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80">
-                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block mb-0.5">
-                        Ghi chú chiến thuật:
-                      </span>
+                    <div className="p-2.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 space-y-1">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                          Ghi chú chiến thuật:
+                        </span>
+                        {Array.isArray(c.tags) && c.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {c.tags.map((t) => (
+                              <span
+                                key={t}
+                                className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700"
+                              >
+                                #{t}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                       <p className="text-slate-700 dark:text-slate-300 break-words leading-relaxed">
                         {c.note ? (
                           c.note
@@ -1258,6 +1458,18 @@ export default function AdminModerationTab({
                   </div>
                 );
               })}
+
+              {counterVisibleCount < filteredAndSortedCounters.length && (
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setCounterVisibleCount((prev) => prev + 15)}
+                    className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                  >
+                    Xem thêm ({filteredAndSortedCounters.length - counterVisibleCount} bài còn lại)
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1416,31 +1628,39 @@ export default function AdminModerationTab({
 
       {/* Sub-tab 3: Quản Lý Thành Viên & Vinh Danh (Khóa tự hạ quyền) */}
       {modSubTab === "users" && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 flex-wrap">
                 <Users className="h-4 w-4 text-indigo-500" />
-                Danh Sách Thành Viên ({usersList.length})
+                <span>Danh Sách Thành Viên ({usersList.length})</span>
+                <span className="px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-[11px] font-bold">
+                  Hiển thị {filteredAndSortedUsers.length} / {usersList.length} thành viên
+                </span>
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Phân quyền Admin / Contributor / Viewer và thiết lập danh hiệu
                 vinh danh cá nhân
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Tìm tên, ID in-game, UID..."
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  className="pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white w-52 sm:w-64"
-                />
-              </div>
-
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              {hasUserResettableState && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserSearch("");
+                    setUserRoleFilter("all");
+                    setUserUidFilter("all");
+                    setUserPenaltyFilter("all");
+                    setUserSortBy("newest");
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Đặt lại</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={fetchUsers}
@@ -1455,13 +1675,119 @@ export default function AdminModerationTab({
             </div>
           </div>
 
+          {/* Dải thống kê cơ cấu phân quyền */}
+          <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800">
+            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">
+              Cơ cấu thành viên:
+            </span>
+            <span className="px-2.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold">
+              {userRoleStats.admin} Admin
+            </span>
+            <span className="text-slate-300 dark:text-slate-700">•</span>
+            <span className="px-2.5 py-0.5 rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 text-[11px] font-bold">
+              {userRoleStats.contributor} Contributor
+            </span>
+            <span className="text-slate-300 dark:text-slate-700">•</span>
+            <span className="px-2.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300/70 dark:border-slate-700 text-[11px] font-bold">
+              {userRoleStats.viewer} Viewer
+            </span>
+          </div>
+
+          {/* Thanh Tìm kiếm + Bộ lọc + Sắp xếp Thành viên */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+            <div className="relative col-span-2 sm:col-span-3 lg:col-span-2">
+              <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Tìm tên hiển thị, IGN, UID..."
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                className="w-full h-9 pl-8 pr-3 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <CustomSelect
+              value={userRoleFilter}
+              onChange={(val) =>
+                setUserRoleFilter(
+                  val as "all" | "admin" | "contributor" | "viewer"
+                )
+              }
+              ariaLabel="Lọc theo phân quyền"
+              size="sm"
+              className="w-full"
+              options={[
+                { value: "all", label: "Quyền: Tất cả" },
+                { value: "admin", label: "Admin" },
+                { value: "contributor", label: "Contributor" },
+                { value: "viewer", label: "Viewer" },
+              ]}
+            />
+
+            <CustomSelect
+              value={userUidFilter}
+              onChange={(val) =>
+                setUserUidFilter(val as "all" | "linked" | "unlinked")
+              }
+              ariaLabel="Lọc theo liên kết UID"
+              size="sm"
+              className="w-full"
+              options={[
+                { value: "all", label: "UID: Tất cả" },
+                { value: "linked", label: "Đã liên kết" },
+                { value: "unlinked", label: "Chưa liên kết" },
+              ]}
+            />
+
+            <CustomSelect
+              value={userPenaltyFilter}
+              onChange={(val) =>
+                setUserPenaltyFilter(val as "all" | "penalized" | "clean")
+              }
+              ariaLabel="Lọc theo điểm phạt"
+              size="sm"
+              className="w-full"
+              options={[
+                { value: "all", label: "Phạt: Tất cả" },
+                { value: "penalized", label: "Có điểm phạt (> 0đ)" },
+                { value: "clean", label: "Không bị phạt (0đ)" },
+              ]}
+            />
+
+            <CustomSelect
+              value={userSortBy}
+              onChange={(val) =>
+                setUserSortBy(
+                  val as
+                    | "name_asc"
+                    | "role_desc"
+                    | "penalty_desc"
+                    | "newest"
+                    | "oldest"
+                )
+              }
+              icon={<ArrowUpDown className="h-3 w-3" />}
+              ariaLabel="Sắp xếp thành viên"
+              size="sm"
+              align="right"
+              className="w-full"
+              options={[
+                { value: "name_asc", label: "Tên A → Z" },
+                { value: "role_desc", label: "Quyền (Admin → Viewer)" },
+                { value: "penalty_desc", label: "Điểm phạt cao → thấp" },
+                { value: "newest", label: "Mới tham gia" },
+                { value: "oldest", label: "Tham gia lâu nhất" },
+              ]}
+            />
+          </div>
+
           {loadingUsers ? (
             <div className="py-12 flex justify-center text-slate-400">
               <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
             </div>
-          ) : usersList.length === 0 ? (
+          ) : filteredAndSortedUsers.length === 0 ? (
             <div className="py-12 text-center text-xs text-slate-400 italic">
-              Không có thành viên nào.
+              Không có thành viên nào khớp với bộ lọc hiện tại.
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -1477,19 +1803,10 @@ export default function AdminModerationTab({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {usersList
-                    .filter((u) => {
-                      if (!userSearch.trim()) return true;
-                      return (
-                        matchesVietnameseSearch(u.display_name, userSearch) ||
-                        matchesVietnameseSearch(u.ingame_name, userSearch) ||
-                        matchesVietnameseSearch(u.player_id, userSearch) ||
-                        matchesVietnameseSearch(u.id, userSearch)
+                  {filteredAndSortedUsers.map((userItem) => {
+                      const isCurrentAdmin = Boolean(
+                        currentUser && currentUser.id === userItem.id
                       );
-                    })
-                    .map((userItem) => {
-                      const isCurrentAdmin =
-                        currentUser && currentUser.id === userItem.id;
                       const isSaving = savingUserId === userItem.id;
 
                       return (
@@ -1529,30 +1846,34 @@ export default function AdminModerationTab({
                           </td>
 
                           <td className="py-2.5 px-3">
-                            <select
+                            <CustomSelect
                               value={userItem.role || "viewer"}
                               disabled={isCurrentAdmin || isSaving}
-                              onChange={(e) =>
-                                handleUpdateUserRole(
-                                  userItem.id!,
-                                  e.target.value
-                                )
+                              onChange={(val) =>
+                                handleUpdateUserRole(userItem.id!, val)
                               }
-                              className={`px-2 py-1 rounded-lg border text-xs font-semibold ${
-                                isCurrentAdmin
-                                  ? "bg-slate-100 dark:bg-slate-800 text-rose-500 border-rose-500/30 cursor-not-allowed font-bold"
-                                  : "border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
-                              }`}
+                              ariaLabel={`Phân quyền cho ${userItem.display_name || "thành viên"}`}
+                              size="sm"
+                              className="w-44"
                               title={
                                 isCurrentAdmin
                                   ? "Khóa an toàn: Bạn không thể tự hạ quyền của chính mình"
                                   : undefined
                               }
-                            >
-                              <option value="viewer">Viewer (Thành viên)</option>
-                              <option value="contributor">Contributor (Đóng góp)</option>
-                              <option value="admin">Admin (Quản trị)</option>
-                            </select>
+                              buttonClassName={
+                                isCurrentAdmin
+                                  ? "!bg-slate-100 dark:!bg-slate-800 !text-rose-500 !border-rose-500/30 !font-bold"
+                                  : undefined
+                              }
+                              options={[
+                                { value: "viewer", label: "Viewer (Thành viên)" },
+                                {
+                                  value: "contributor",
+                                  label: "Contributor (Đóng góp)",
+                                },
+                                { value: "admin", label: "Admin (Quản trị)" },
+                              ]}
+                            />
                           </td>
 
                           <td className="py-2.5 px-3">
@@ -1703,23 +2024,28 @@ export default function AdminModerationTab({
                                     </span>
                                   )}
                                 </div>
-                                <select
+                                <CustomSelect
                                   disabled={isBusy}
                                   value={donation.user_id || ""}
-                                  onChange={(e) =>
-                                    handleUpdateDonationUser(donation.id, e.target.value)
+                                  onChange={(val) =>
+                                    handleUpdateDonationUser(donation.id, val)
                                   }
-                                  className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-slate-200 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
-                                >
-                                  <option value="">-- Chưa liên kết thành viên --</option>
-                                  {sortedUsersForDropdown.map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                      {getPublicDisplayName(u)}
-                                      {u.display_name ? ` (${u.display_name})` : ""}
-                                      {u.guild_name ? ` [${u.guild_name}]` : ""}
-                                    </option>
-                                  ))}
-                                </select>
+                                  ariaLabel="Liên kết thành viên cho đơn ủng hộ"
+                                  size="sm"
+                                  className="w-full"
+                                  options={[
+                                    {
+                                      value: "",
+                                      label: "-- Chưa liên kết thành viên --",
+                                    },
+                                    ...sortedUsersForDropdown.map((u) => ({
+                                      value: u.id || "",
+                                      label: `${getPublicDisplayName(u)}${
+                                        u.display_name ? ` (${u.display_name})` : ""
+                                      }${u.guild_name ? ` [${u.guild_name}]` : ""}`,
+                                    })),
+                                  ]}
+                                />
                               </div>
                               {donation.message && (
                                 <p className="text-xs text-slate-600 dark:text-slate-300 italic bg-white/60 dark:bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-200/70 dark:border-slate-800/70">
@@ -1815,23 +2141,28 @@ export default function AdminModerationTab({
                                   </span>
                                 )}
                               </div>
-                              <select
+                              <CustomSelect
                                 disabled={isBusy}
                                 value={donation.user_id || ""}
-                                onChange={(e) =>
-                                  handleUpdateDonationUser(donation.id, e.target.value)
+                                onChange={(val) =>
+                                  handleUpdateDonationUser(donation.id, val)
                                 }
-                                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-700 dark:text-slate-200 focus:border-cyan-500 focus:outline-none disabled:opacity-50"
-                              >
-                                <option value="">-- Chưa liên kết thành viên --</option>
-                                {sortedUsersForDropdown.map((u) => (
-                                  <option key={u.id} value={u.id}>
-                                    {getPublicDisplayName(u)}
-                                    {u.display_name ? ` (${u.display_name})` : ""}
-                                    {u.guild_name ? ` [${u.guild_name}]` : ""}
-                                  </option>
-                                ))}
-                              </select>
+                                ariaLabel="Liên kết thành viên cho đơn đã duyệt"
+                                size="sm"
+                                className="w-full"
+                                options={[
+                                  {
+                                    value: "",
+                                    label: "-- Chưa liên kết thành viên --",
+                                  },
+                                  ...sortedUsersForDropdown.map((u) => ({
+                                    value: u.id || "",
+                                    label: `${getPublicDisplayName(u)}${
+                                      u.display_name ? ` (${u.display_name})` : ""
+                                    }${u.guild_name ? ` [${u.guild_name}]` : ""}`,
+                                  })),
+                                ]}
+                              />
                             </div>
                             {donation.message && (
                               <p className="text-xs text-slate-600 dark:text-slate-300 italic bg-white/60 dark:bg-slate-950/60 px-3 py-2 rounded-lg border border-slate-200/70 dark:border-slate-800/70">
@@ -1861,6 +2192,7 @@ export default function AdminModerationTab({
           )}
         </div>
       )}
+      <BackToTopButton />
     </div>
   );
 }

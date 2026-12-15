@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   supabase,
   isSupabaseConfigured,
@@ -33,8 +33,12 @@ import {
   Check,
   Languages,
   Shield,
+  ArrowUpDown,
+  RotateCcw,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
+import CustomSelect from "@/components/ui/CustomSelect";
+import BackToTopButton from "@/components/ui/BackToTopButton";
 
 const STANDARD_ROLES = [
   "Warrior",
@@ -118,6 +122,14 @@ export default function AdminMasterDataTab({
   // Subtab 1: Tướng (`master_characters`)
   const [editingCharId, setEditingCharId] = useState<string | null>(null);
   const [charMasterSearch, setCharMasterSearch] = useState("");
+  const [charElementFilter, setCharElementFilter] = useState<string>("all");
+  const [charRoleFilter, setCharRoleFilter] = useState<string>("all");
+  const [charRarityFilter, setCharRarityFilter] = useState<string>("all");
+  const [charStatusFilter, setCharStatusFilter] = useState<string>("all");
+  const [charSortBy, setCharSortBy] = useState<
+    "name_asc" | "name_desc" | "rarity_desc" | "rarity_asc" | "element" | "role"
+  >("name_asc");
+  const [charVisibleCount, setCharVisibleCount] = useState<number>(24);
   const [charForm, setCharForm] = useState({
     name: "",
     element: "fire",
@@ -131,6 +143,15 @@ export default function AdminMasterDataTab({
   const [bondsList, setBondsList] = useState<MasterBondRecord[]>([]);
   const [editingBondId, setEditingBondId] = useState<string | null>(null);
   const [bondSearch, setBondSearch] = useState("");
+  const [bondClassFilter, setBondClassFilter] = useState<string>("all");
+  const [bondStatusFilter, setBondStatusFilter] = useState<string>("all");
+  const [bondDataFilter, setBondDataFilter] = useState<
+    "all" | "missing_image" | "missing_vi" | "complete"
+  >("all");
+  const [bondSortBy, setBondSortBy] = useState<
+    "name_asc" | "name_desc" | "class" | "inactive_first" | "active_first"
+  >("name_asc");
+  const [bondVisibleCount, setBondVisibleCount] = useState<number>(24);
   const [bondForm, setBondForm] = useState({
     name: "",
     name_vi: "",
@@ -284,6 +305,200 @@ export default function AdminMasterDataTab({
       console.error("Lỗi khi tải gears:", err);
     }
   };
+
+  // Reset phân trang về 24 khi thay đổi bộ lọc / sắp xếp Tướng
+  useEffect(() => {
+    setCharVisibleCount(24);
+  }, [
+    charMasterSearch,
+    charElementFilter,
+    charRoleFilter,
+    charRarityFilter,
+    charStatusFilter,
+    charSortBy,
+  ]);
+
+  // Reset phân trang về 24 khi thay đổi bộ lọc / sắp xếp Bond
+  useEffect(() => {
+    setBondVisibleCount(24);
+  }, [bondSearch, bondClassFilter, bondStatusFilter, bondDataFilter, bondSortBy]);
+
+  const charRoleFilterOptions = useMemo(() => {
+    const merged = Array.from(new Set([...STANDARD_ROLES, ...dynamicRoles]));
+    return [
+      { value: "all", label: "Class: Tất cả" },
+      ...merged.map((r) => ({ value: r, label: r })),
+    ];
+  }, [dynamicRoles]);
+
+  const filteredAndSortedChars = useMemo(() => {
+    const filtered = characterList.filter((c) => {
+      if (!matchesVietnameseSearch(c.name, charMasterSearch)) return false;
+
+      if (charElementFilter !== "all") {
+        const el = (c.element || "fire").toLowerCase();
+        if (charElementFilter === "wind") {
+          if (el !== "wind" && el !== "nature" && el !== "mộc") return false;
+        } else if (charElementFilter === "fire") {
+          if (el !== "fire" && el !== "flame" && el !== "hỏa") return false;
+        } else if (el !== charElementFilter) {
+          return false;
+        }
+      }
+
+      if (charRoleFilter !== "all") {
+        if ((c.role || "Warrior").toLowerCase() !== charRoleFilter.toLowerCase()) {
+          return false;
+        }
+      }
+
+      if (charRarityFilter !== "all") {
+        if (String(c.rarity ?? 5) !== charRarityFilter) return false;
+      }
+
+      if (charStatusFilter === "active" && c.is_active === false) return false;
+      if (charStatusFilter === "inactive" && c.is_active !== false) return false;
+
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (charSortBy === "name_asc") return a.name.localeCompare(b.name, "vi");
+      if (charSortBy === "name_desc") return b.name.localeCompare(a.name, "vi");
+      if (charSortBy === "rarity_desc") {
+        return (b.rarity ?? 5) - (a.rarity ?? 5) || a.name.localeCompare(b.name, "vi");
+      }
+      if (charSortBy === "rarity_asc") {
+        return (a.rarity ?? 5) - (b.rarity ?? 5) || a.name.localeCompare(b.name, "vi");
+      }
+      if (charSortBy === "element") {
+        return (
+          (a.element || "fire").localeCompare(b.element || "fire") ||
+          a.name.localeCompare(b.name, "vi")
+        );
+      }
+      if (charSortBy === "role") {
+        return (
+          (a.role || "Warrior").localeCompare(b.role || "Warrior") ||
+          a.name.localeCompare(b.name, "vi")
+        );
+      }
+      return 0;
+    });
+
+    return filtered;
+  }, [
+    characterList,
+    charMasterSearch,
+    charElementFilter,
+    charRoleFilter,
+    charRarityFilter,
+    charStatusFilter,
+    charSortBy,
+  ]);
+
+  const hasCharFilterCriteria = Boolean(
+    charMasterSearch.trim() ||
+      charElementFilter !== "all" ||
+      charRoleFilter !== "all" ||
+      charRarityFilter !== "all" ||
+      charStatusFilter !== "all"
+  );
+  const hasCharResettableState = hasCharFilterCriteria || charSortBy !== "name_asc";
+
+  const isBondMissingImage = (bond: MasterBondRecord) => {
+    const url = (bond.thumbnail_url || "").trim().toLowerCase();
+    if (!url) return true;
+    if (
+      url.includes("placeholder") ||
+      url.includes("default-bond") ||
+      url.includes("no-image")
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  const bondClassFilterOptions = useMemo(() => {
+    const merged = Array.from(
+      new Set([...STANDARD_BOND_CLASSES, ...dynamicBondClasses])
+    );
+    return [
+      { value: "all", label: "Class: Tất cả" },
+      ...merged.map((c) => ({ value: c, label: c })),
+    ];
+  }, [dynamicBondClasses]);
+
+  const filteredAndSortedBonds = useMemo(() => {
+    const filtered = bondsList.filter((b) => {
+      if (
+        !matchesVietnameseSearch(b.name, bondSearch) &&
+        !matchesVietnameseSearch(b.name_vi, bondSearch)
+      ) {
+        return false;
+      }
+
+      if (bondClassFilter !== "all") {
+        if ((b.class || "Any").toLowerCase() !== bondClassFilter.toLowerCase()) {
+          return false;
+        }
+      }
+
+      if (bondStatusFilter === "active" && b.is_active === false) return false;
+      if (bondStatusFilter === "inactive" && b.is_active !== false) return false;
+
+      if (bondDataFilter !== "all") {
+        const missingImg = isBondMissingImage(b);
+        const missingVi = !b.name_vi || !b.name_vi.trim();
+        if (bondDataFilter === "missing_image" && !missingImg) return false;
+        if (bondDataFilter === "missing_vi" && !missingVi) return false;
+        if (bondDataFilter === "complete" && (missingImg || missingVi)) return false;
+      }
+
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      if (bondSortBy === "name_asc") return a.name.localeCompare(b.name, "vi");
+      if (bondSortBy === "name_desc") return b.name.localeCompare(a.name, "vi");
+      if (bondSortBy === "class") {
+        return (
+          (a.class || "Any").localeCompare(b.class || "Any") ||
+          a.name.localeCompare(b.name, "vi")
+        );
+      }
+      if (bondSortBy === "inactive_first") {
+        return (
+          Number(a.is_active !== false) - Number(b.is_active !== false) ||
+          a.name.localeCompare(b.name, "vi")
+        );
+      }
+      if (bondSortBy === "active_first") {
+        return (
+          Number(b.is_active !== false) - Number(a.is_active !== false) ||
+          a.name.localeCompare(b.name, "vi")
+        );
+      }
+      return 0;
+    });
+
+    return filtered;
+  }, [
+    bondsList,
+    bondSearch,
+    bondClassFilter,
+    bondStatusFilter,
+    bondDataFilter,
+    bondSortBy,
+  ]);
+
+  const hasBondFilterCriteria = Boolean(
+    bondSearch.trim() ||
+      bondClassFilter !== "all" ||
+      bondStatusFilter !== "all" ||
+      bondDataFilter !== "all"
+  );
+  const hasBondResettableState = hasBondFilterCriteria || bondSortBy !== "name_asc";
 
   const fetchTags = async () => {
     if (!isSupabaseConfigured) return;
@@ -957,58 +1172,59 @@ export default function AdminMasterDataTab({
                   <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Nguyên Tố (Element)
                   </label>
-                  <select
+                  <CustomSelect
                     value={charForm.element}
-                    onChange={(e) =>
-                      setCharForm({ ...charForm, element: e.target.value })
+                    onChange={(val) =>
+                      setCharForm({ ...charForm, element: val })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
-                  >
-                    <option value="fire">Hỏa (Fire)</option>
-                    <option value="water">Thủy (Water)</option>
-                    <option value="wind">Phong / Tự Nhiên (Nature)</option>
-                    <option value="light">Quang (Light)</option>
-                    <option value="dark">Ám (Dark)</option>
-                  </select>
+                    ariaLabel="Chọn nguyên tố tướng"
+                    className="w-full"
+                    buttonClassName="!rounded-xl !py-2 !bg-slate-50 dark:!bg-slate-950 !border-slate-300 dark:!border-slate-700"
+                    options={[
+                      { value: "fire", label: "Hỏa (Fire)" },
+                      { value: "water", label: "Thủy (Water)" },
+                      { value: "wind", label: "Phong / Tự Nhiên (Nature)" },
+                      { value: "light", label: "Quang (Light)" },
+                      { value: "dark", label: "Ám (Dark)" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Vai Trò (Role / Class)
                   </label>
-                  <select
+                  <CustomSelect
                     value={charForm.role}
-                    onChange={(e) =>
-                      setCharForm({ ...charForm, role: e.target.value })
-                    }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
-                  >
-                    {dynamicRoles.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val) => setCharForm({ ...charForm, role: val })}
+                    ariaLabel="Chọn vai trò tướng"
+                    className="w-full"
+                    buttonClassName="!rounded-xl !py-2 !bg-slate-50 dark:!bg-slate-950 !border-slate-300 dark:!border-slate-700"
+                    options={dynamicRoles.map((r) => ({ value: r, label: r }))}
+                  />
                 </div>
 
                 <div>
                   <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Độ hiếm / Số sao (Rarity)
                   </label>
-                  <select
-                    value={charForm.rarity}
-                    onChange={(e) =>
+                  <CustomSelect
+                    value={String(charForm.rarity)}
+                    onChange={(val) =>
                       setCharForm({
                         ...charForm,
-                        rarity: Number(e.target.value) || 5,
+                        rarity: Number(val) || 5,
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white font-bold"
-                  >
-                    <option value={5}>5★ (SSR / Legend)</option>
-                    <option value={4}>4★ (SR / Elite)</option>
-                    <option value={3}>3★ (R / Normal)</option>
-                  </select>
+                    ariaLabel="Chọn độ hiếm tướng"
+                    className="w-full"
+                    buttonClassName="!rounded-xl !py-2 !bg-slate-50 dark:!bg-slate-950 !border-slate-300 dark:!border-slate-700 !font-bold"
+                    options={[
+                      { value: "5", label: "5★ (SSR / Legend)" },
+                      { value: "4", label: "4★ (SR / Elite)" },
+                      { value: "3", label: "3★ (R / Normal)" },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1127,27 +1343,147 @@ export default function AdminMasterDataTab({
           </div>
 
           {/* Danh sách Tướng hiện có */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                Danh Sách Tướng Đã Lưu ({characterList.length})
-              </h3>
-              <div className="relative w-full sm:w-64">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  Danh Sách Tướng Đã Lưu ({characterList.length})
+                </h3>
+                {hasCharFilterCriteria && (
+                  <span className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-[11px] font-bold">
+                    Hiển thị {filteredAndSortedChars.length} / {characterList.length} tướng
+                  </span>
+                )}
+              </div>
+
+              {hasCharResettableState && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCharMasterSearch("");
+                    setCharElementFilter("all");
+                    setCharRoleFilter("all");
+                    setCharRarityFilter("all");
+                    setCharStatusFilter("all");
+                    setCharSortBy("name_asc");
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 self-start sm:self-auto transition-colors"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Đặt lại</span>
+                </button>
+              )}
+            </div>
+
+            {/* Thanh Tìm kiếm + Bộ lọc + Sắp xếp Tướng */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              <div className="relative col-span-2 sm:col-span-3 lg:col-span-2">
                 <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Tìm tướng theo tên..."
+                  placeholder="Tìm tướng theo tên (không dấu)..."
                   value={charMasterSearch}
                   onChange={(e) => setCharMasterSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+                  className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
                 />
               </div>
+
+              <CustomSelect
+                value={charElementFilter}
+                onChange={setCharElementFilter}
+                ariaLabel="Lọc theo hệ"
+                size="sm"
+                className="w-full"
+                options={[
+                  { value: "all", label: "Hệ: Tất cả" },
+                  { value: "fire", label: "Flame" },
+                  { value: "water", label: "Water" },
+                  { value: "wind", label: "Nature" },
+                  { value: "light", label: "Light" },
+                  { value: "dark", label: "Dark" },
+                ]}
+              />
+
+              <CustomSelect
+                value={charRoleFilter}
+                onChange={setCharRoleFilter}
+                ariaLabel="Lọc theo Class"
+                size="sm"
+                className="w-full"
+                options={charRoleFilterOptions}
+              />
+
+              <CustomSelect
+                value={charRarityFilter}
+                onChange={setCharRarityFilter}
+                ariaLabel="Lọc theo số sao"
+                size="sm"
+                className="w-full"
+                options={[
+                  { value: "all", label: "Sao: Tất cả" },
+                  { value: "5", label: "5★" },
+                  { value: "4", label: "4★" },
+                  { value: "3", label: "3★" },
+                ]}
+              />
+
+              <CustomSelect
+                value={charStatusFilter}
+                onChange={setCharStatusFilter}
+                ariaLabel="Lọc theo trạng thái"
+                size="sm"
+                className="w-full"
+                options={[
+                  { value: "all", label: "Trạng thái: Tất cả" },
+                  { value: "active", label: "Đang bật" },
+                  { value: "inactive", label: "Đang ẩn" },
+                ]}
+              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto pr-1 scrollbar-thin">
-              {characterList
-                .filter((c) => matchesVietnameseSearch(c.name, charMasterSearch))
-                .map((char) => {
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+              <span className="text-[11px] text-slate-400">
+                Hiển thị {Math.min(charVisibleCount, filteredAndSortedChars.length)} /{" "}
+                {filteredAndSortedChars.length} tướng
+              </span>
+              <CustomSelect
+                value={charSortBy}
+                onChange={(val) =>
+                  setCharSortBy(
+                    val as
+                      | "name_asc"
+                      | "name_desc"
+                      | "rarity_desc"
+                      | "rarity_asc"
+                      | "element"
+                      | "role"
+                  )
+                }
+                icon={<ArrowUpDown className="h-3 w-3" />}
+                ariaLabel="Sắp xếp tướng"
+                size="sm"
+                align="right"
+                options={[
+                  { value: "name_asc", label: "Tên A → Z" },
+                  { value: "name_desc", label: "Tên Z → A" },
+                  { value: "rarity_desc", label: "Sao cao → thấp" },
+                  { value: "rarity_asc", label: "Sao thấp → cao" },
+                  { value: "element", label: "Theo Hệ" },
+                  { value: "role", label: "Theo Class" },
+                ]}
+              />
+            </div>
+
+            {filteredAndSortedChars.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400 italic">
+                Không tìm thấy tướng nào khớp với bộ lọc hiện tại.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {filteredAndSortedChars
+                    .slice(0, charVisibleCount)
+                    .map((char) => {
                   const isCharActive = char.is_active !== false;
                   const charRarity = [3, 4, 5].includes(Number(char.rarity)) ? Number(char.rarity) : 5;
                   return (
@@ -1172,6 +1508,7 @@ export default function AdminMasterDataTab({
                             <img
                               src={char.avatar_url}
                               alt={char.name}
+                              loading="lazy"
                               className="h-8 w-8 rounded-lg object-cover group-hover:ring-2 ring-cyan-500 transition-all"
                             />
                             <div className="absolute inset-0 bg-black/40 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -1278,7 +1615,21 @@ export default function AdminMasterDataTab({
                   </div>
                   );
                 })}
-            </div>
+                </div>
+
+                {charVisibleCount < filteredAndSortedChars.length && (
+                  <div className="pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setCharVisibleCount((prev) => prev + 24)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                    >
+                      Xem thêm ({filteredAndSortedChars.length - charVisibleCount} tướng còn lại)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1376,16 +1727,14 @@ export default function AdminMasterDataTab({
                   />
                 </div>
 
-                <div className="max-h-[550px] overflow-y-auto space-y-2 pr-1 scrollbar-thin">
+                <div className="space-y-2">
                   {bondsList
                     .filter((b) => {
                       const matchFilter =
                         translateFilter === "all" || !b.name_vi || !b.name_vi.trim();
                       const matchSearch =
-                        !bondSearch.trim() ||
-                        b.name.toLowerCase().includes(bondSearch.toLowerCase().trim()) ||
-                        (b.name_vi &&
-                          b.name_vi.toLowerCase().includes(bondSearch.toLowerCase().trim()));
+                        matchesVietnameseSearch(b.name, bondSearch) ||
+                        matchesVietnameseSearch(b.name_vi, bondSearch);
                       return matchFilter && matchSearch;
                     })
                     .map((bond) => {
@@ -1409,6 +1758,7 @@ export default function AdminMasterDataTab({
                               <img
                                 src={bond.thumbnail_url}
                                 alt={bond.name}
+                                loading="lazy"
                                 className="h-8 w-8 rounded-lg object-cover shrink-0 cursor-pointer"
                                 onClick={() => openImagePreview(bond.thumbnail_url!, bond.name)}
                               />
@@ -1504,19 +1854,19 @@ export default function AdminMasterDataTab({
                   <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     Hệ / Class Tương Thích
                   </label>
-                  <select
+                  <CustomSelect
                     value={bondForm.class}
-                    onChange={(e) =>
-                      setBondForm({ ...bondForm, class: e.target.value })
+                    onChange={(val) =>
+                      setBondForm({ ...bondForm, class: val })
                     }
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
-                  >
-                    {dynamicBondClasses.map((c) => (
-                      <option key={c} value={c}>
-                        {c === "Any" ? "Any (Dùng chung toàn bộ class)" : c}
-                      </option>
-                    ))}
-                  </select>
+                    ariaLabel="Chọn class tương thích cho Bond"
+                    className="w-full"
+                    buttonClassName="!rounded-xl !py-2 !bg-slate-50 dark:!bg-slate-950 !border-slate-300 dark:!border-slate-700"
+                    options={dynamicBondClasses.map((c) => ({
+                      value: c,
+                      label: c === "Any" ? "Any (Dùng chung toàn bộ class)" : c,
+                    }))}
+                  />
                 </div>
 
                 {/* URL Thumbnail + Upload */}
@@ -1632,31 +1982,132 @@ export default function AdminMasterDataTab({
           </div>
 
           {/* Danh sách Bond hiện có */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-              <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                Danh Sách Bond Đã Lưu ({bondsList.length})
-              </h3>
-              <div className="relative w-full sm:w-64">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                  Danh Sách Bond Đã Lưu ({bondsList.length})
+                </h3>
+                {hasBondFilterCriteria && (
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold">
+                    Hiển thị {filteredAndSortedBonds.length} / {bondsList.length} Bond
+                  </span>
+                )}
+              </div>
+
+              {hasBondResettableState && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBondSearch("");
+                    setBondClassFilter("all");
+                    setBondStatusFilter("all");
+                    setBondDataFilter("all");
+                    setBondSortBy("name_asc");
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 self-start sm:self-auto transition-colors"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Đặt lại</span>
+                </button>
+              )}
+            </div>
+
+            {/* Thanh Tìm kiếm + Bộ lọc + Sắp xếp Bond */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              <div className="relative col-span-2 sm:col-span-3 lg:col-span-2">
                 <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  placeholder="Tìm bond theo tên..."
+                  placeholder="Tìm Bond theo tên EN hoặc VI..."
                   value={bondSearch}
                   onChange={(e) => setBondSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
+                  className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
                 />
               </div>
+
+              <CustomSelect
+                value={bondClassFilter}
+                onChange={setBondClassFilter}
+                ariaLabel="Lọc Bond theo Class"
+                size="sm"
+                className="w-full"
+                options={bondClassFilterOptions}
+              />
+
+              <CustomSelect
+                value={bondStatusFilter}
+                onChange={setBondStatusFilter}
+                ariaLabel="Lọc Bond theo trạng thái"
+                size="sm"
+                className="w-full"
+                options={[
+                  { value: "all", label: "Trạng thái: Tất cả" },
+                  { value: "active", label: "Đang bật" },
+                  { value: "inactive", label: "Đang ẩn" },
+                ]}
+              />
+
+              <CustomSelect
+                value={bondDataFilter}
+                onChange={(val) =>
+                  setBondDataFilter(
+                    val as "all" | "missing_image" | "missing_vi" | "complete"
+                  )
+                }
+                ariaLabel="Lọc Bond theo tình trạng dữ liệu"
+                size="sm"
+                className="col-span-2 sm:col-span-1 w-full"
+                options={[
+                  { value: "all", label: "Dữ liệu: Tất cả" },
+                  { value: "missing_image", label: "Thiếu ảnh" },
+                  { value: "missing_vi", label: "Thiếu tên tiếng Việt" },
+                  { value: "complete", label: "Đầy đủ thông tin" },
+                ]}
+              />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto pr-1 scrollbar-thin">
-              {bondsList
-                .filter(
-                  (b) =>
-                    matchesVietnameseSearch(b.name, bondSearch) ||
-                    matchesVietnameseSearch(b.name_vi, bondSearch)
-                )
-                .map((bond) => {
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+              <span className="text-[11px] text-slate-400">
+                Hiển thị {Math.min(bondVisibleCount, filteredAndSortedBonds.length)} /{" "}
+                {filteredAndSortedBonds.length} Bond
+              </span>
+              <CustomSelect
+                value={bondSortBy}
+                onChange={(val) =>
+                  setBondSortBy(
+                    val as
+                      | "name_asc"
+                      | "name_desc"
+                      | "class"
+                      | "inactive_first"
+                      | "active_first"
+                  )
+                }
+                icon={<ArrowUpDown className="h-3 w-3" />}
+                ariaLabel="Sắp xếp Bond"
+                size="sm"
+                align="right"
+                options={[
+                  { value: "name_asc", label: "Tên A → Z" },
+                  { value: "name_desc", label: "Tên Z → A" },
+                  { value: "class", label: "Theo Class" },
+                  { value: "inactive_first", label: "Đang ẩn lên đầu" },
+                  { value: "active_first", label: "Đang bật lên đầu" },
+                ]}
+              />
+            </div>
+
+            {filteredAndSortedBonds.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-400 italic">
+                Không tìm thấy Bond nào khớp với bộ lọc hiện tại.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {filteredAndSortedBonds
+                    .slice(0, bondVisibleCount)
+                    .map((bond) => {
                   const isBondActive = bond.is_active !== false;
                   return (
                   <div
@@ -1686,6 +2137,7 @@ export default function AdminMasterDataTab({
                           <img
                             src={bond.thumbnail_url}
                             alt={bond.name}
+                            loading="lazy"
                             className="h-8 w-8 rounded-lg object-cover group-hover:ring-2 ring-amber-500 transition-all"
                           />
                           <div className="absolute inset-0 bg-black/40 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -1755,7 +2207,21 @@ export default function AdminMasterDataTab({
                   </div>
                   );
                 })}
-            </div>
+                </div>
+
+                {bondVisibleCount < filteredAndSortedBonds.length && (
+                  <div className="pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setBondVisibleCount((prev) => prev + 24)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                    >
+                      Xem thêm ({filteredAndSortedBonds.length - bondVisibleCount} Bond còn lại)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1808,19 +2274,22 @@ export default function AdminMasterDataTab({
                 <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   Số Món Kích Hoạt
                 </label>
-                <select
-                  value={gearForm.requires}
-                  onChange={(e) =>
+                <CustomSelect
+                  value={String(gearForm.requires)}
+                  onChange={(val) =>
                     setGearForm({
                       ...gearForm,
-                      requires: Number(e.target.value),
+                      requires: Number(val) || 4,
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
-                >
-                  <option value={2}>2 Món</option>
-                  <option value={4}>4 Món</option>
-                </select>
+                  ariaLabel="Chọn số món kích hoạt Gear"
+                  className="w-full"
+                  buttonClassName="!rounded-xl !py-2 !bg-slate-50 dark:!bg-slate-950 !border-slate-300 dark:!border-slate-700"
+                  options={[
+                    { value: "2", label: "2 Món" },
+                    { value: "4", label: "4 Món" },
+                  ]}
+                />
               </div>
 
               {/* URL Icon + Upload */}
@@ -2423,6 +2892,7 @@ export default function AdminMasterDataTab({
           </div>
         </div>
       )}
+      <BackToTopButton />
     </div>
   );
 }

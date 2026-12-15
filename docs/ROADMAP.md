@@ -150,5 +150,10 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Thêm bộ lọc tìm kiếm & sắp xếp phía User tại `/profile` (tab *Bài giải mã của tôi*), `Meta Tier List` và `CounterList`.
   - Mở khóa toàn bộ công cụ **Tính Tốc GVG** (`/gvg`) cho mọi tài khoản đã đăng nhập (`Viewer`, `Contributor`, `Admin`), giữ lời mời đăng nhập miễn phí cho khách vãng lai.
   - Sửa lỗi cắt 2 đầu tên tướng (`...Lily Julia`) trên `CharacterCard` và nâng độ sáng chữ/viền Dark Mode cho các Tag chiến thuật mã màu tối/xám (`Khắc Chế`).
+- [x] **Giai đoạn 4.23 & 4.24 (`CustomSelect`, Hồ Sơ Đồng Bộ Gọn & `BackToTopButton` — Gói 3.5):**
+  - Xây dựng `CustomSelect.tsx` và `BackToTopButton.tsx` dùng chung; tách `ProfileOverviewCard` & `ProfileCountersSection` dùng chung cho `/profile` và `/profile/[id]`, chống giật auth khi chuyển tab và phân trang 15 mục cho Meta Tier List & Hồ sơ.
+- [x] **Giai đoạn 4.25 (Bộ Lọc, Sắp Xếp, Phân Trang & Thống Kê Admin Toàn Diện — Gói 4):**
+  - Nâng cấp `CustomSelect.tsx` render qua React Portal (`createPortal`) tự tính hướng mở lên trên khi sát đáy, loại bỏ 100% thẻ `<select>` mặc định ở khu vực Admin.
+  - Bổ sung lọc, sắp xếp đa tiêu chí, bộ đếm động + nút `Đặt lại`, gỡ cuộn lồng cố định, phân trang (`24` Tướng/Bond, `15` Counter), `loading="lazy"` và `BackToTopButton` cho `AdminMasterDataTab` & `AdminModerationTab`, cùng dải thống kê cơ cấu thành viên (`Admin • Contributor • Viewer`).
 - [ ] **Tính năng Cộng đồng "Thử Thách":** Chế độ đăng bài thách đấu đội hình phòng thủ hóc búa và trao thưởng vinh danh cộng đồng giải mã.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

@@ -30,6 +30,7 @@ export interface AuthorProfile {
   custom_title?: string | null;
   penalty_points?: number | null;
   total_donated?: number;
+  created_at?: string | null;
   preferences?: {
     theme?: "light" | "dark" | "system";
     [key: string]: any;

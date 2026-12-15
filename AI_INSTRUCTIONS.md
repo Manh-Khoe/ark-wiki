@@ -774,4 +774,19 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - Hiển thị mặc định **15 đội hình đầu tiên** kèm nút `Xem thêm (... đội hình còn lại)` (+15 mỗi lần bấm), tự động reset về `15` khi đổi chế độ (`GVG`/`Arena`), từ khóa, Tag hoặc tiêu chí sắp xếp (`CustomSelect`). Bổ sung `loading="lazy"` trên `UserAvatar.tsx` (kết hợp `CharacterCard.tsx`).
 3. **Nút Cuộn Nhanh Lên Đầu Trang (`components/ui/BackToTopButton.tsx`):**
    - Viên thuốc nổi gọn đồng bộ với nút `↑ Bàn đấu`, hiển thị mượt khi cuộn quá `350px` trên cả PC lẫn Mobile.
-   - Gắn tại `MetaTierListTab.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx`, và `app/leaderboard/page.tsx` (đặt `bottom-20 md:bottom-6` khi có thanh sticky hạng cá nhân để tuyệt đối không đè lên nhau trên Mobile).
+   - Gắn tại `MetaTierListTab.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx`, `app/leaderboard/page.tsx` (đặt `bottom-20 md:bottom-6` khi có thanh sticky hạng cá nhân để tuyệt đối không đè lên nhau trên Mobile), và `AdminMasterDataTab.tsx` / `AdminModerationTab.tsx`.
+
+
+---
+
+## 🛡️ 31. BỘ LỌC, SẮP XẾP & PHÂN TRANG ADMIN TOÀN DIỆN (PHASE 4.25 — GÓI 4)
+
+1. **Nâng cấp `components/ui/CustomSelect.tsx` Render Qua React Portal**:
+   - Dropdown list render bằng `createPortal(..., document.body)` với `position: fixed`, `zIndex: 99999`, tự động bám tọa độ khi scroll/resize, kẹp ngang không tràn mép viewport và tự động đảo hướng mở lên trên (`openUpward`) khi chạm đáy màn hình — chống cắt xén hoàn toàn bên trong bảng `overflow-x-auto`.
+   - Toàn bộ khu vực Admin (`AdminMasterDataTab.tsx`, `AdminModerationTab.tsx`) không còn thẻ `<select>` mặc định của trình duyệt.
+2. **Quản Lý Tướng & Bond (`components/admin/AdminMasterDataTab.tsx`)**:
+   - **Tab Tướng**: Tìm kiếm không dấu, lọc theo **Hệ** (`Flame`/`Water`/`Nature`/`Light`/`Dark`), **Class**, **Số sao** (`5★`/`4★`/`3★`), **Trạng thái** (`Đang bật`/`Đang ẩn`) và sắp xếp (`Tên A→Z`, `Tên Z→A`, `Sao cao→thấp`, `Sao thấp→cao`, `Theo Hệ`, `Theo Class`) bằng `CustomSelect`; hiển thị bộ đếm động `Hiển thị X / Y tướng` + nút `Đặt lại`; gỡ cuộn lồng cố định (`max-h`), phân trang **24 tướng đầu + `Xem thêm`**, `loading="lazy"` và `BackToTopButton`.
+   - **Tab Bond**: Tìm kiếm song song theo tên EN & `name_vi` không dấu, lọc theo **Class**, **Trạng thái** và **Tình trạng dữ liệu** (`Thiếu ảnh`, `Thiếu tên tiếng Việt`, `Đầy đủ thông tin`), sắp xếp (`Tên A→Z`, `Tên Z→A`, `Theo Class`, `Đang ẩn lên đầu`, `Đang bật lên đầu`) bằng `CustomSelect`; hiển thị bộ đếm động + nút `Đặt lại`; gỡ cuộn lồng, phân trang **24 Bond đầu + `Xem thêm`**, `loading="lazy"` và `BackToTopButton`.
+3. **Quản Lý Thành Viên & Kiểm Duyệt Counter (`components/admin/AdminModerationTab.tsx`)**:
+   - **Tab Thành Viên**: Dải thống kê cơ cấu phân quyền (`X Admin • Y Contributor • Z Viewer`), tìm kiếm không dấu theo tên hiển thị/IGN/UID, lọc theo **Phân quyền**, **Liên kết UID**, **Điểm phạt**, sắp xếp đa tiêu chí (`Tên A→Z`, `Quyền`, `Điểm phạt`, `Mới tham gia`, `Tham gia lâu nhất`), bộ đếm động + nút `Đặt lại`, và đổi cột phân quyền + liên kết Donate sang `CustomSelect` Portal.
+   - **Tab Kiểm Duyệt Counter**: Fetch kèm `counters.tags` và `matchups.mode`; thanh công cụ tìm kiếm (tên tướng thủ/công, tác giả, ghi chú, tag), lọc chế độ (`Tất cả`, `GVG`, `Arena`), sắp xếp (`Mới nhất`, `Cũ nhất`, `Nhiều lượt thích nhất`, `Ít lượt thích nhất`) qua `CustomSelect`, bộ đếm động + nút `Đặt lại`, phân trang **15 bài đầu + `Xem thêm`**, `loading="lazy"` và `BackToTopButton`.
