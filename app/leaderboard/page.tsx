@@ -33,6 +33,7 @@ import {
 } from "@/utils/supabase";
 import { useLanguage } from "@/contexts/LanguageContext";
 import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
+import BackToTopButton from "@/components/ui/BackToTopButton";
 
 export default function LeaderboardPage() {
   const { language, t } = useLanguage();
@@ -205,6 +206,8 @@ export default function LeaderboardPage() {
   const top3 = leaderboard.slice(0, 3);
   const restOfLeaderboard = leaderboard.slice(3);
   const isSearching = searchQuery.trim().length > 0;
+  const getProfileHref = (targetId: string) =>
+    currentUser?.id && targetId === currentUser.id ? "/profile" : `/profile/${targetId}`;
 
   const filteredSearchResults = useMemo(() => {
     if (!isSearching) return [];
@@ -403,7 +406,7 @@ export default function LeaderboardPage() {
                   return (
                     <Link
                       key={item.id}
-                      href={`/profile/${item.id}`}
+                      href={getProfileHref(item.id)}
                       className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
@@ -479,7 +482,7 @@ export default function LeaderboardPage() {
                   {/* Rank 2 (Bên trái) */}
                   {top3[1] && (
                     <Link
-                      href={`/profile/${top3[1].id}`}
+                      href={getProfileHref(top3[1].id)}
                       className="ark-border-flow-silver flex-1 max-w-[115px] rounded-xl p-[1.5px] transition active:scale-[0.98]"
                     >
                       <div className="ark-card-shimmer relative z-10 h-full rounded-[10.5px] bg-gradient-to-b from-cyan-50/75 via-white to-slate-50 dark:from-slate-900 dark:via-slate-900 dark:to-cyan-950/20 p-2.5 pt-5 flex flex-col items-center text-center">
@@ -547,7 +550,7 @@ export default function LeaderboardPage() {
                   {/* Rank 1 (Ở giữa - Nhô cao hơn với viền sáng chạy vòng quanh + Foil Shimmer) */}
                   {top3[0] && (
                     <Link
-                      href={`/profile/${top3[0].id}`}
+                      href={getProfileHref(top3[0].id)}
                       className="ark-border-flow flex-1 max-w-[132px] -translate-y-2 rounded-xl p-[2px] shadow-sm transition active:scale-[0.98]"
                     >
                       <div className="ark-card-shimmer relative z-10 h-full rounded-[10px] bg-gradient-to-b from-amber-50 via-white to-orange-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-2.5 pt-6 flex flex-col items-center text-center">
@@ -613,7 +616,7 @@ export default function LeaderboardPage() {
                   {/* Rank 3 (Bên phải) */}
                   {top3[2] && (
                     <Link
-                      href={`/profile/${top3[2].id}`}
+                      href={getProfileHref(top3[2].id)}
                       className="ark-border-flow-bronze flex-1 max-w-[115px] rounded-xl p-[1.5px] transition active:scale-[0.98]"
                     >
                       <div className="ark-card-shimmer relative z-10 h-full rounded-[10.5px] bg-gradient-to-b from-amber-50/60 via-white to-orange-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/20 p-2.5 pt-5 flex flex-col items-center text-center">
@@ -752,7 +755,7 @@ export default function LeaderboardPage() {
 
                             {/* User Profile (chừa đủ đệm cho khung 45° + vương miện) */}
                             <Link
-                              href={`/profile/${item.id}`}
+                              href={getProfileHref(item.id)}
                               className="flex items-center gap-5 pt-3 pb-2 pl-2 pr-1 mb-3 group hover:opacity-90 transition"
                             >
                               <div className="shrink-0">
@@ -890,7 +893,7 @@ export default function LeaderboardPage() {
                               {/* Contributor Profile */}
                               <td className="py-3.5 px-4">
                                 <Link
-                                  href={`/profile/${item.id}`}
+                                  href={getProfileHref(item.id)}
                                   className="flex items-center gap-2.5 group hover:opacity-85 transition"
                                 >
                                   <DecoratedAvatar
@@ -978,7 +981,7 @@ export default function LeaderboardPage() {
                       return (
                         <Link
                           key={item.id}
-                          href={`/profile/${item.id}`}
+                          href={getProfileHref(item.id)}
                           className="p-3.5 flex items-center justify-between gap-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors"
                         >
                           {/* Left: Rank + Avatar + Name/IGN + Badges */}
@@ -1119,6 +1122,15 @@ export default function LeaderboardPage() {
           </div>
         </div>
       )}
+
+      {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn thanh sticky cá nhân trên Mobile để không đè nhau) */}
+      <BackToTopButton
+        bottomClassName={
+          currentUser
+            ? "bottom-20 right-3 md:bottom-6 md:right-6"
+            : "bottom-4 right-3 sm:bottom-6 sm:right-6"
+        }
+      />
     </main>
   );
 }

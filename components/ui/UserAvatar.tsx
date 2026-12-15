@@ -31,6 +31,7 @@ export default function UserAvatar({
       <img
         src={cleanSrc}
         alt={label}
+        loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
         className={`${sizeClass} rounded-full object-cover shrink-0 ${className}`}

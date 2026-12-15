@@ -759,3 +759,19 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 3. **Chống Giật / Nháy Loading Khi Chuyển Tab Trình Duyệt**:
    - Tại `contexts/LanguageContext.tsx`, `components/Navbar.tsx`, `app/leaderboard/page.tsx`, `app/admin/page.tsx`: giữ nguyên reference `user` cũ nếu `prev?.id === nextUser?.id`, đồng thời bỏ qua reload profile trùng lặp khi nhận `TOKEN_REFRESHED` cho cùng `user.id`.
    - Đổi dependency `useEffect` từ `[user]` sang `[user?.id]` tại `app/profile/page.tsx`, `MetaTierListTab.tsx`, `CounterList.tsx`, `Navbar.tsx`, `GVGMatchupTab.tsx`, và chỉ hiện skeleton/spinner ở lần tải đầu khi chưa có dữ liệu (`!hasLoadedCountersRef.current`).
+
+
+---
+
+## 🧩 30. ĐỒNG BỘ HỒ SƠ CÔNG KHAI, PHÂN TRANG META & `BackToTopButton` (PHASE 4.24 — GÓI 3.5)
+
+1. **Component Hồ Sơ Dùng Chung (`components/profile/`):**
+   - `ProfileOverviewCard.tsx`: Thẻ thông tin hồ sơ thu gọn dùng chung giữa `/profile` và `/profile/[id]`, hỗ trợ `metaLine` và `actionsSlot` (truyền nút `Sửa hồ sơ` + `Đăng xuất` ở trang cá nhân).
+   - `ProfileCountersSection.tsx`: Khối danh sách bài giải mã dùng chung, tích hợp tìm kiếm không dấu (`matchesVietnameseSearch`), lọc `Tất cả / GVG / Arena`, sắp xếp qua `CustomSelect`, bộ đếm động (`Đang hiển thị X bài` / `Hiển thị Y / X bài`), phân trang 15 bài + nút `Xem thêm (... bài còn lại)`, và ẩn nút `Sửa / Xóa` khi không phải bài của chính mình (`currentUserId === author_id`).
+   - Điều hướng thông minh ở `app/leaderboard/page.tsx` & `app/profile/[id]/page.tsx`: Nếu bấm vào chính mình (`profileId === currentUser.id`) thì tự động chuyển thẳng sang `/profile`.
+   - `app/profile/[id]/page.tsx` dùng `loadedTargetIdRef` theo `[userId]` (không phụ thuộc `[user]`) để chống nháy loading khi chuyển tab trình duyệt.
+2. **Phân Trang & Lazy Loading `Meta Tier List` (`components/matchup/MetaTierListTab.tsx`, `UserAvatar.tsx`):**
+   - Hiển thị mặc định **15 đội hình đầu tiên** kèm nút `Xem thêm (... đội hình còn lại)` (+15 mỗi lần bấm), tự động reset về `15` khi đổi chế độ (`GVG`/`Arena`), từ khóa, Tag hoặc tiêu chí sắp xếp (`CustomSelect`). Bổ sung `loading="lazy"` trên `UserAvatar.tsx` (kết hợp `CharacterCard.tsx`).
+3. **Nút Cuộn Nhanh Lên Đầu Trang (`components/ui/BackToTopButton.tsx`):**
+   - Viên thuốc nổi gọn đồng bộ với nút `↑ Bàn đấu`, hiển thị mượt khi cuộn quá `350px` trên cả PC lẫn Mobile.
+   - Gắn tại `MetaTierListTab.tsx`, `app/profile/page.tsx`, `app/profile/[id]/page.tsx`, và `app/leaderboard/page.tsx` (đặt `bottom-20 md:bottom-6` khi có thanh sticky hạng cá nhân để tuyệt đối không đè lên nhau trên Mobile).

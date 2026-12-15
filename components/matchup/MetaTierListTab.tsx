@@ -12,6 +12,7 @@ import {
 import CharacterCard from "./CharacterCard";
 import UserAvatar from "@/components/ui/UserAvatar";
 import CustomSelect from "@/components/ui/CustomSelect";
+import BackToTopButton from "@/components/ui/BackToTopButton";
 import {
   supabase,
   isSupabaseConfigured,
@@ -106,6 +107,8 @@ export default function MetaTierListTab({
   const [metaSortBy, setMetaSortBy] = useState<
     "popular" | "most_votes" | "recent" | "least_solutions"
   >("popular");
+  const INITIAL_VISIBLE_META = 15;
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_META);
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [dynamicTeams, setDynamicTeams] = useState<MetaTeamItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -583,6 +586,17 @@ export default function MetaTierListTab({
     return sorted;
   }, [dynamicTeams, searchQuery, selectedTagFilter, metaSortBy]);
 
+  // Reset phân trang về 15 mỗi khi đổi chế độ, từ khóa tìm kiếm, tag hoặc sắp xếp
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE_META);
+  }, [selectedModeTab, searchQuery, selectedTagFilter, metaSortBy]);
+
+  const visibleTeams = useMemo(
+    () => filteredTeams.slice(0, visibleCount),
+    [filteredTeams, visibleCount]
+  );
+  const remainingTeamsCount = Math.max(0, filteredTeams.length - visibleCount);
+
   const toggleExpand = (id: string) => {
     setExpandedTeamId(expandedTeamId === id ? null : id);
   };
@@ -750,7 +764,7 @@ export default function MetaTierListTab({
         </div>
       ) : (
         <div className="space-y-4">
-          {filteredTeams.map((meta, index) => {
+          {visibleTeams.map((meta, index) => {
             const isExpanded = expandedTeamId === meta.id;
 
             return (
@@ -1199,6 +1213,23 @@ export default function MetaTierListTab({
               </div>
             );
           })}
+
+          {remainingTeamsCount > 0 && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((prev) => prev + INITIAL_VISIBLE_META)}
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition active:scale-95"
+              >
+                <ChevronDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+                <span>
+                  {isVi
+                    ? `Xem thêm (${remainingTeamsCount} đội hình còn lại)`
+                    : `Show more (${remainingTeamsCount} remaining)`}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1275,6 +1306,9 @@ export default function MetaTierListTab({
           </div>
         </div>
       )}
+
+      {/* Nút cuộn nhanh lên đầu trang cho cả PC & Mobile */}
+      <BackToTopButton />
     </div>
   );
 }

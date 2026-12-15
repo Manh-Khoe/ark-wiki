@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   supabase,
@@ -12,29 +12,24 @@ import {
   getUserAvatar,
   calculateContributorPoints,
   getSupporterBadge,
-  formatShortCharName,
   sanitizeTextInput,
   sanitizeSafeUrl,
   reconstructTeamFromMembers,
   TeamMemberRecord,
   fetchMasterTags,
   TacticalTag,
-  getTacticalTag,
-  matchesVietnameseSearch,
 } from "@/utils/supabase";
-import { findCharacterByName, SlotCharacter } from "@/data/mockCharacters";
-import CharacterCard from "@/components/matchup/CharacterCard";
 import { ConfirmModal } from "@/components/admin/AdminModals";
 import BackButton from "@/components/ui/BackButton";
-import PlayerIdBadge from "@/components/ui/PlayerIdBadge";
-import CustomSelect from "@/components/ui/CustomSelect";
-import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
+import BackToTopButton from "@/components/ui/BackToTopButton";
+import ProfileOverviewCard from "@/components/profile/ProfileOverviewCard";
+import ProfileCountersSection, {
+  ProfileCounterItem,
+} from "@/components/profile/ProfileCountersSection";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   User as UserIcon,
-  ThumbsUp,
-  Share2,
   Calendar,
   Settings,
   ArrowRight,
@@ -42,39 +37,12 @@ import {
   Edit3,
   Check,
   Loader2,
-  Sparkles,
   AlertCircle,
   Save,
-  Swords,
-  Trash2,
-  Clock,
-  Quote,
   Upload,
   RotateCcw,
-  Search,
   X,
-  ArrowUpDown,
-  ChevronDown,
 } from "lucide-react";
-
-interface MyCounterItem {
-  id: string;
-  matchup_id: string;
-  author_id: string;
-  note?: string;
-  votes: number;
-  tags?: string[];
-  created_at?: string;
-  matchup?: {
-    id: string;
-    mode: "gvg" | "arena";
-    season_id?: string;
-  } | null;
-  defenseTeam: SlotCharacter[];
-  counterTeam: SlotCharacter[];
-}
-
-const INITIAL_VISIBLE_COUNTERS = 15;
 
 export default function ProfilePage() {
   const { language, t, user, isAuthLoading } = useLanguage();
@@ -98,72 +66,14 @@ export default function ProfilePage() {
   const avatarFileInputRef = useRef<HTMLInputElement>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // My Counters State, Filters & Pagination
-  const [myCounters, setMyCounters] = useState<MyCounterItem[]>([]);
+  // My Counters State
+  const [myCounters, setMyCounters] = useState<ProfileCounterItem[]>([]);
   const [loadingCounters, setLoadingCounters] = useState(false);
-  const [myCounterSearch, setMyCounterSearch] = useState("");
-  const [myCounterModeFilter, setMyCounterModeFilter] = useState<"all" | "gvg" | "arena">("all");
-  const [myCounterSort, setMyCounterSort] = useState<
-    "newest" | "oldest" | "most_votes" | "least_votes"
-  >("newest");
-  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNTERS);
   const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
 
   // Refs tránh bật skeleton/spinner khi reload ngầm hoặc quay lại tab trình duyệt
   const loadedUserIdRef = useRef<string | null>(null);
   const hasLoadedCountersRef = useRef(false);
-
-  const filteredMyCounters = useMemo(() => {
-    let list = [...myCounters];
-
-    if (myCounterModeFilter !== "all") {
-      list = list.filter((c) => (c.matchup?.mode || "gvg") === myCounterModeFilter);
-    }
-
-    if (myCounterSearch.trim()) {
-      list = list.filter((c) => {
-        const matchDef = c.defenseTeam.some((s) =>
-          matchesVietnameseSearch(s.name, myCounterSearch)
-        );
-        const matchOff = c.counterTeam.some((s) =>
-          matchesVietnameseSearch(s.name, myCounterSearch)
-        );
-        const matchNote = matchesVietnameseSearch(c.note || "", myCounterSearch);
-        const matchTag = (c.tags || []).some((tg) =>
-          matchesVietnameseSearch(tg, myCounterSearch)
-        );
-        return matchDef || matchOff || matchNote || matchTag;
-      });
-    }
-
-    list.sort((a, b) => {
-      const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
-      const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
-      if (myCounterSort === "oldest") return timeA - timeB;
-      if (myCounterSort === "most_votes") {
-        return (b.votes || 0) - (a.votes || 0) || timeB - timeA;
-      }
-      if (myCounterSort === "least_votes") {
-        return (a.votes || 0) - (b.votes || 0) || timeB - timeA;
-      }
-      return timeB - timeA;
-    });
-
-    return list;
-  }, [myCounters, myCounterModeFilter, myCounterSearch, myCounterSort]);
-
-  // Reset số lượng hiển thị về 15 mỗi khi người dùng thay đổi bộ lọc/sắp xếp
-  useEffect(() => {
-    setVisibleCount(INITIAL_VISIBLE_COUNTERS);
-  }, [myCounterSearch, myCounterModeFilter, myCounterSort]);
-
-  const visibleCounters = useMemo(
-    () => filteredMyCounters.slice(0, visibleCount),
-    [filteredMyCounters, visibleCount]
-  );
-  const remainingCount = Math.max(0, filteredMyCounters.length - visibleCount);
-  const hasActiveFilter =
-    myCounterSearch.trim().length > 0 || myCounterModeFilter !== "all";
 
   // Đóng Modal Sửa Hồ Sơ khi nhấn phím Escape
   useEffect(() => {
@@ -176,6 +86,7 @@ export default function ProfilePage() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isEditModalOpen]);
+
   const [deleteModalState, setDeleteModalState] = useState<{
     isOpen: boolean;
     counterId: string | null;
@@ -264,7 +175,7 @@ export default function ProfilePage() {
             .in("parent_id", parentIds);
 
           const members = (membersData as TeamMemberRecord[]) || [];
-          const enriched: MyCounterItem[] = rawCounters.map((c) => {
+          const enriched: ProfileCounterItem[] = rawCounters.map((c) => {
             const defMembers = members.filter(
               (m) => m.parent_id === c.matchup_id && m.team_type === "defense"
             );
@@ -676,85 +587,50 @@ export default function ProfilePage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {/* Compact Profile Overview Card (~1/2 chiều cao cũ) */}
-            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3">
-              {/* Top Row: Avatar + Identity + Actions [✎ Sửa hồ sơ] [Đăng xuất] */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <DecoratedAvatar
-                    src={userAvatar}
-                    alt={userName}
-                    size="lg"
-                    totalDonated={totalDonated}
-                    points={totalPoints}
-                  />
-
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <h2
-                        className={`text-sm sm:text-base font-black truncate max-w-full ${
-                          supporterBadge?.tier === "diamond"
-                            ? "ark-text-shine-diamond"
-                            : supporterBadge
-                            ? "ark-text-shine"
-                            : "text-slate-900 dark:text-white"
-                        }`}
-                      >
-                        {userName}
-                      </h2>
-                      <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border whitespace-nowrap ${rankBadgeClass}`}>
-                        {rankTitle}
+            {/* Compact Profile Overview Card (Dùng chung với /profile/[id]) */}
+            <ProfileOverviewCard
+              avatarUrl={userAvatar}
+              displayName={userName}
+              rankTitle={rankTitle}
+              rankBadgeClass={rankBadgeClass}
+              rankInfo={rankInfo}
+              supporterBadge={supporterBadge}
+              guildName={profileData?.guild_name}
+              playerId={profileData?.player_id}
+              bio={profileData?.bio}
+              totalDonated={totalDonated}
+              totalCounters={totalCounters}
+              totalUpvotes={totalUpvotes}
+              totalPoints={totalPoints}
+              isVi={isVi}
+              metaLine={
+                <>
+                  {profileData?.ingame_name ? (
+                    <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
+                      IGN: {profileData.ingame_name}
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditModalOpen(true)}
+                      className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold hover:underline"
+                    >
+                      <AlertCircle className="h-3 w-3 shrink-0" />
+                      <span>
+                        {isVi
+                          ? "Chưa đặt IGN — bấm Sửa hồ sơ để cập nhật"
+                          : "No IGN set — click Edit Profile"}
                       </span>
-                      {supporterBadge && (
-                        <SupporterBadgePill
-                          tier={supporterBadge.tier}
-                          label={supporterBadge.label}
-                        />
-                      )}
-                      {profileData?.guild_name && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 whitespace-nowrap">
-                          Guild: {profileData.guild_name}
-                        </span>
-                      )}
-                      {profileData?.player_id && (
-                        <PlayerIdBadge playerId={profileData.player_id} size="sm" />
-                      )}
-                    </div>
-
-                    <div className="flex items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-400 flex-wrap">
-                      {profileData?.ingame_name ? (
-                        <span className="text-cyan-600 dark:text-cyan-400 font-semibold">
-                          IGN: {profileData.ingame_name}
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => setIsEditModalOpen(true)}
-                          className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold hover:underline"
-                        >
-                          <AlertCircle className="h-3 w-3 shrink-0" />
-                          <span>
-                            {isVi
-                              ? "Chưa đặt IGN — bấm Sửa hồ sơ để cập nhật"
-                              : "No IGN set — click Edit Profile"}
-                          </span>
-                        </button>
-                      )}
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {new Date(user.created_at).toLocaleDateString(isVi ? "vi-VN" : "en-US")}
-                      </span>
-                      {profileData?.bio && (
-                        <span className="italic text-slate-500 dark:text-slate-400 truncate max-w-full sm:max-w-xs">
-                          &quot;{profileData.bio}&quot;
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Action Buttons: [✎ Sửa hồ sơ] + [Đăng xuất] */}
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+                    </button>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="h-3 w-3" />
+                    {new Date(user.created_at).toLocaleDateString(isVi ? "vi-VN" : "en-US")}
+                  </span>
+                </>
+              }
+              actionsSlot={
+                <>
                   <button
                     type="button"
                     onClick={() => setIsEditModalOpen(true)}
@@ -772,432 +648,26 @@ export default function ProfilePage() {
                     <LogOut className="h-3.5 w-3.5 shrink-0" />
                     <span>{t("nav_logout", "Đăng xuất")}</span>
                   </button>
-                </div>
-              </div>
+                </>
+              }
+            />
 
-              {/* Compact 3-Stat Bar (bài đã đăng • lượt thích • tổng điểm) */}
-              <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-                  <span className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-                    <Share2 className="h-3 w-3 text-cyan-500 shrink-0" />
-                    <span className="truncate">{isVi ? "Bài đã đăng" : "Solutions"}</span>
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-cyan-600 dark:text-cyan-400 tabular-nums">
-                    {totalCounters}
-                  </span>
-                </div>
-
-                <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-                  <span className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-                    <ThumbsUp className="h-3 w-3 text-amber-500 shrink-0" />
-                    <span className="truncate">{isVi ? "Lượt thích" : "Votes"}</span>
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-amber-500 tabular-nums">
-                    {totalUpvotes}
-                  </span>
-                </div>
-
-                <div className="px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
-                  <span className="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate">
-                    <Sparkles className="h-3 w-3 text-indigo-400 shrink-0" />
-                    <span className="truncate">{isVi ? "Tổng điểm" : "Points"}</span>
-                  </span>
-                  <span className="text-sm sm:text-base font-black text-slate-900 dark:text-white tabular-nums">
-                    {totalPoints.toLocaleString()}
-                  </span>
-                </div>
-              </div>
-
-              {/* Thinner Cultivation Realm Progress Bar */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                  <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
-                    <Sparkles className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                    <span>{rankTitle}</span>
-                    <span className="text-slate-400">({rankInfo.progressPercent}%)</span>
-                  </div>
-                  {rankInfo.nextRankName ? (
-                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                      {isVi ? "Kế tiếp: " : "Next: "}
-                      <strong className="text-cyan-600 dark:text-cyan-400">{rankInfo.nextRankName}</strong>
-                      {" • "}
-                      {isVi
-                        ? `cần +${rankInfo.pointsToNext.toLocaleString()}đ`
-                        : `+${rankInfo.pointsToNext.toLocaleString()} pts`}
-                    </span>
-                  ) : (
-                    <span className="text-[10.5px] font-bold text-amber-500">
-                      {isVi ? "Đạt cảnh giới tối đa" : "Max Realm Reached"}
-                    </span>
-                  )}
-                </div>
-
-                <div className="relative w-full h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                  <div
-                    className="h-full bg-gradient-to-r from-cyan-500 via-indigo-500 to-amber-500 transition-all duration-500 rounded-full"
-                    style={{ width: `${rankInfo.progressPercent}%` }}
-                  />
-                </div>
-
-                <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                  {isVi
-                    ? "Quy đổi: 1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ"
-                    : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts • 1,000 VND donated = +50 pts"}
-                </p>
-              </div>
-            </div>
-
-            {/* Danh sách bài giải mã của tôi (hiển thị trực tiếp, bỏ thanh 2 tab & tiêu đề lặp) */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-slate-800">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Swords className="h-4 w-4 text-cyan-500 shrink-0" />
-                  <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
-                    {hasActiveFilter
-                      ? isVi
-                        ? `Hiển thị ${filteredMyCounters.length} / ${myCounters.length} bài`
-                        : `Showing ${filteredMyCounters.length} / ${myCounters.length} solutions`
-                      : isVi
-                      ? `Đang hiển thị ${myCounters.length} bài`
-                      : `Showing ${myCounters.length} solutions`}
-                  </h2>
-                </div>
-                <Link
-                  href="/"
-                  className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
-                >
-                  <span>{isVi ? "+ Đóng góp thêm" : "+ Contribute more"}</span>
-                  <ArrowRight className="h-3 w-3" />
-                </Link>
-              </div>
-
-              {loadingCounters && myCounters.length === 0 ? (
-                <div className="flex items-center justify-center py-12 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                  <Loader2 className="h-6 w-6 animate-spin text-cyan-500" />
-                </div>
-              ) : myCounters.length === 0 ? (
-                <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-3">
-                  <div className="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
-                    <Swords className="h-6 w-6" />
-                  </div>
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                    {isVi
-                      ? "Bạn chưa chia sẻ bài giải mã nào."
-                      : "You haven't shared any counter solutions yet."}
-                  </p>
-                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                    {isVi
-                      ? "Hãy vào Bàn Chiến Thuật xếp đội hình phá tháp và lưu giải pháp đầu tiên để nhận điểm cống hiến!"
-                      : "Head to the Tactical Board and save your first counter strategy to earn contribution points!"}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {/* Thanh Công Cụ Tìm Kiếm, Lọc Chế Độ & Sắp Xếp Bài Giải Mã */}
-                  <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                    {/* Ô tìm kiếm theo tướng hoặc ghi chú */}
-                    <div className="relative flex-1 min-w-0">
-                      <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400 pointer-events-none" />
-                      <input
-                        type="text"
-                        value={myCounterSearch}
-                        onChange={(e) => setMyCounterSearch(e.target.value)}
-                        placeholder={
-                          isVi
-                            ? "Tìm theo tên tướng (thủ/công) hoặc ghi chú..."
-                            : "Search by hero name (def/atk) or note..."
-                        }
-                        className="h-9 w-full rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 pl-8.5 pr-8 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-cyan-500 dark:focus:border-cyan-400 transition"
-                      />
-                      {myCounterSearch && (
-                        <button
-                          type="button"
-                          onClick={() => setMyCounterSearch("")}
-                          className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Bộ lọc Chế độ + CustomSelect Sắp xếp */}
-                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
-                      <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                        {(
-                          [
-                            { id: "all", labelVi: "Tất cả", labelEn: "All" },
-                            { id: "gvg", labelVi: "GVG", labelEn: "GVG" },
-                            { id: "arena", labelVi: "Arena", labelEn: "Arena" },
-                          ] as const
-                        ).map((opt) => (
-                          <button
-                            key={opt.id}
-                            type="button"
-                            onClick={() => setMyCounterModeFilter(opt.id)}
-                            className={`min-h-[30px] px-2.5 py-1 rounded-md text-[11px] font-bold transition whitespace-nowrap ${
-                              myCounterModeFilter === opt.id
-                                ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-2xs"
-                                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                            }`}
-                          >
-                            {isVi ? opt.labelVi : opt.labelEn}
-                          </button>
-                        ))}
-                      </div>
-
-                      <CustomSelect
-                        value={myCounterSort}
-                        onChange={setMyCounterSort}
-                        align="right"
-                        icon={<ArrowUpDown className="h-3.5 w-3.5" />}
-                        ariaLabel={isVi ? "Sắp xếp bài giải mã" : "Sort solutions"}
-                        buttonClassName="bg-slate-50 dark:bg-slate-950"
-                        options={[
-                          { value: "newest", label: isVi ? "Mới nhất" : "Newest" },
-                          { value: "oldest", label: isVi ? "Cũ nhất" : "Oldest" },
-                          {
-                            value: "most_votes",
-                            label: isVi ? "Nhiều lượt thích nhất" : "Most Votes",
-                          },
-                          {
-                            value: "least_votes",
-                            label: isVi ? "Ít lượt thích nhất" : "Fewest Votes",
-                          },
-                        ]}
-                      />
-                    </div>
-                  </div>
-
-                  {filteredMyCounters.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center space-y-2">
-                      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                        {isVi
-                          ? "Không có bài giải mã nào khớp với bộ lọc hiện tại."
-                          : "No counter solutions match your current filter."}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMyCounterSearch("");
-                          setMyCounterModeFilter("all");
-                          setMyCounterSort("newest");
-                        }}
-                        className="text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline"
-                      >
-                        {isVi ? "Đặt lại bộ lọc" : "Reset filters"}
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="grid grid-cols-1 gap-3.5">
-                        {visibleCounters.map((c, idx) => {
-                          const mode = c.matchup?.mode || "gvg";
-                          const isGvg = mode === "gvg";
-
-                          return (
-                            <div
-                              key={c.id || idx}
-                              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 space-y-3 hover:border-slate-300 dark:hover:border-slate-700 transition"
-                            >
-                              {/* Header gọn trên Mobile: Mode + Ngày đăng + Vote bên trái, Cụm nút [✎ Sửa] & [🗑 Xóa] gọn bên phải */}
-                              <div className="space-y-2 pb-2.5 border-b border-slate-100 dark:border-slate-800 text-xs">
-                                <div className="flex items-center justify-between gap-2 min-w-0">
-                                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
-                                    <span
-                                      className={`px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider whitespace-nowrap ${
-                                        isGvg
-                                          ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
-                                          : "bg-indigo-500/10 text-indigo-400 border border-indigo-500/20"
-                                      }`}
-                                    >
-                                      {isGvg ? "GVG 3v3" : "Arena 4v4"}
-                                    </span>
-
-                                    {c.created_at && (
-                                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-400 whitespace-nowrap">
-                                        <Clock className="h-3 w-3 shrink-0" />
-                                        {new Date(c.created_at).toLocaleDateString(
-                                          isVi ? "vi-VN" : "en-US"
-                                        )}
-                                      </span>
-                                    )}
-
-                                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] text-amber-500 font-bold border border-amber-500/20 whitespace-nowrap">
-                                      <ThumbsUp className="h-3 w-3 shrink-0" />
-                                      <span>{c.votes}</span>
-                                    </span>
-                                  </div>
-
-                                  <div className="flex items-center gap-1.5 shrink-0">
-                                    <Link
-                                      href={`/?edit=${encodeURIComponent(c.id)}`}
-                                      className="min-h-[32px] inline-flex items-center gap-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500 text-cyan-700 hover:text-white dark:text-cyan-400 dark:hover:text-white border border-cyan-500/30 px-2.5 py-1 text-[11px] font-bold transition-colors whitespace-nowrap"
-                                      title={
-                                        isVi
-                                          ? "Nạp bài giải mã lên Bàn Chiến Thuật để chỉnh sửa (giữ nguyên lượt thích)"
-                                          : "Edit this solution on Tactical Board (keeps votes)"
-                                      }
-                                    >
-                                      <Edit3 className="h-3 w-3 shrink-0" />
-                                      <span>{isVi ? "Sửa" : "Edit"}</span>
-                                    </Link>
-
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setDeleteModalState({
-                                          isOpen: true,
-                                          counterId: c.id,
-                                          isLoading: false,
-                                        })
-                                      }
-                                      className="min-h-[32px] inline-flex items-center gap-1 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white dark:text-rose-400 dark:hover:text-white border border-rose-500/30 px-2.5 py-1 text-[11px] font-bold transition-colors whitespace-nowrap"
-                                      title={isVi ? "Xóa bài giải mã này" : "Delete this solution"}
-                                    >
-                                      <Trash2 className="h-3 w-3 shrink-0" />
-                                      <span>{isVi ? "Xóa" : "Delete"}</span>
-                                    </button>
-                                  </div>
-                                </div>
-
-                                {c.tags && c.tags.length > 0 && (
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    {c.tags.map((tId) => {
-                                      const tagCfg = getTacticalTag(tId, tacticalTags);
-                                      return (
-                                        <span
-                                          key={tId}
-                                          style={tagCfg?.customStyle}
-                                          className={`px-1.5 py-0.2 rounded text-[10px] font-semibold border ${
-                                            tagCfg
-                                              ? `${tagCfg.bgClass} ${tagCfg.textClass} ${tagCfg.borderClass}`
-                                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700"
-                                          }`}
-                                        >
-                                          {tagCfg?.label || tId}
-                                        </span>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Matchup Teams Row */}
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                                {/* Defense Team */}
-                                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/60 space-y-2">
-                                  <span className="text-[11px] font-bold uppercase tracking-wider text-rose-500 flex items-center gap-1">
-                                    <span>🎯</span> {isVi ? "Đội Thủ Mục Tiêu:" : "Target Defense:"}
-                                  </span>
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    {c.defenseTeam.length > 0 ? (
-                                      c.defenseTeam.map((slot, sIdx) => {
-                                        const char = findCharacterByName(slot.name);
-                                        if (!char) {
-                                          return (
-                                            <div
-                                              key={sIdx}
-                                              title={slot.name}
-                                              className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                                            >
-                                              {formatShortCharName(slot.name)}
-                                            </div>
-                                          );
-                                        }
-                                        return (
-                                          <div key={sIdx} className="scale-90 origin-left">
-                                            <CharacterCard
-                                              character={char}
-                                              bond={slot.bond}
-                                              gears={slot.gears}
-                                              isDraggable={false}
-                                              size="sm"
-                                            />
-                                          </div>
-                                        );
-                                      })
-                                    ) : (
-                                      <span className="text-xs text-slate-400 italic">
-                                        {isVi ? "Không có dữ liệu tướng thủ" : "No defense hero data"}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-
-                                {/* Offense Team */}
-                                <div className="p-3 rounded-xl bg-cyan-50/40 dark:bg-cyan-950/20 border border-cyan-100 dark:border-cyan-900/30 space-y-2">
-                                  <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400 flex items-center gap-1">
-                                    <span>⚡</span> {isVi ? "Đội Hình Khắc Chế:" : "Counter Team:"}
-                                  </span>
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    {c.counterTeam.length > 0 ? (
-                                      c.counterTeam.map((slot, sIdx) => {
-                                        const char = findCharacterByName(slot.name);
-                                        if (!char) {
-                                          return (
-                                            <div
-                                              key={sIdx}
-                                              title={slot.name}
-                                              className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300"
-                                            >
-                                              {formatShortCharName(slot.name)}
-                                            </div>
-                                          );
-                                        }
-                                        return (
-                                          <div key={sIdx} className="scale-90 origin-left">
-                                            <CharacterCard
-                                              character={char}
-                                              bond={slot.bond}
-                                              gears={slot.gears}
-                                              isDraggable={false}
-                                              size="sm"
-                                            />
-                                          </div>
-                                        );
-                                      })
-                                    ) : (
-                                      <span className="text-xs text-slate-400 italic">
-                                        {isVi ? "Không có dữ liệu tướng công" : "No offense hero data"}
-                                      </span>
-                                    )}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Strategy Note */}
-                              {c.note && (
-                                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-2">
-                                  <Quote className="h-3.5 w-3.5 text-cyan-500 shrink-0 mt-0.5" />
-                                  <p className="leading-relaxed">&quot;{c.note}&quot;</p>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {remainingCount > 0 && (
-                        <div className="flex justify-center pt-1">
-                          <button
-                            type="button"
-                            onClick={() => setVisibleCount((prev) => prev + INITIAL_VISIBLE_COUNTERS)}
-                            className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 px-4 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 shadow-2xs transition active:scale-95"
-                          >
-                            <ChevronDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                            <span>
-                              {isVi
-                                ? `Xem thêm (${remainingCount} bài còn lại)`
-                                : `Show more (${remainingCount} remaining)`}
-                            </span>
-                          </button>
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
+            {/* Danh sách bài giải mã của tôi (Component dùng chung với /profile/[id]) */}
+            <ProfileCountersSection
+              counters={myCounters}
+              isLoading={loadingCounters}
+              tacticalTags={tacticalTags}
+              isVi={isVi}
+              isOwnProfile={true}
+              currentUserId={currentUserId}
+              onRequestDelete={(counterId) =>
+                setDeleteModalState({
+                  isOpen: true,
+                  counterId,
+                  isLoading: false,
+                })
+              }
+            />
 
             {/* Quick Actions */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1513,6 +983,8 @@ export default function ProfilePage() {
           <span>{toastMessage.text}</span>
         </div>
       )}
+      {/* Nút cuộn nhanh lên đầu trang cho cả PC & Mobile */}
+      <BackToTopButton />
     </main>
   );
 }
