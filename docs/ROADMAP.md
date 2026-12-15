@@ -156,5 +156,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
   - Nâng cấp `CustomSelect.tsx` render qua React Portal (`createPortal`) tự tính hướng mở lên trên khi sát đáy, loại bỏ 100% thẻ `<select>` mặc định ở khu vực Admin.
   - Bổ sung lọc, sắp xếp đa tiêu chí, bộ đếm động + nút `Đặt lại`, gỡ cuộn lồng cố định, phân trang (`24` Tướng/Bond, `15` Counter), `loading="lazy"` và `BackToTopButton` cho `AdminMasterDataTab` & `AdminModerationTab`, cùng dải thống kê cơ cấu thành viên (`Admin • Contributor • Viewer`).
   - Hoàn thiện UX/UI `/admin`: thu gọn header & form thêm mới (Tướng/Bond/Gear/Tag), sửa Tag card không vỡ chữ, nâng cấp `AdminTelemetryTab` (`formatShortCharName`, sort `CustomSelect`, phân trang 15 mục), lưới Arena 4 cột cho Counter Moderation, Thẻ thành viên dọc trên Mobile và phân tầng cảnh báo mở trên điện thoại cho 2 tab nhập liệu nặng.
-- [ ] **Tính năng Cộng đồng "Thử Thách":** Chế độ đăng bài thách đấu đội hình phòng thủ hóc búa và trao thưởng vinh danh cộng đồng giải mã.
+- [x] **Tính năng Cộng đồng "Thử Thách" — Giai đoạn 5A (Nền Tảng DB, Trang `/challenges`, Tạo Kèo & `+1 Cần Giải`):**
+  - Tạo bảng `system_settings` (`challenge_config`), `challenges`, `challenge_boosts` và 2 RPC `create_challenge` / `close_own_challenge` (`database/migration_challenges_5a.sql`).
+  - Ra mắt trang `/challenges`, tích hợp badge đếm mở trên `Navbar`, thanh nhắc & Modal Đăng Thử Thách trên Bàn Chiến Thuật (`GVGMatchupTab`, `CounterList`), `ScoringRulesModal` dùng chung, tối ưu Mobile Bảng Xếp Hạng và vá lỗi dấu `+` ở Admin.
+- [ ] **Tính năng Cộng đồng "Thử Thách" — Giai đoạn 5B:** Luồng nhận & hoàn tất phá giải (`/?challenge=<id>`), cộng điểm thưởng x2–x3 & vinh danh người phá giải đầu tiên.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

@@ -1,10 +1,11 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
 import PlayerIdBadge from "@/components/ui/PlayerIdBadge";
+import ScoringRulesModal from "@/components/ui/ScoringRulesModal";
 import { SupporterBadge, UserRankProgress } from "@/utils/supabase";
-import { Share2, ThumbsUp, Sparkles } from "lucide-react";
+import { Share2, ThumbsUp, Sparkles, Info } from "lucide-react";
 
 interface ProfileOverviewCardProps {
   avatarUrl: string;
@@ -43,6 +44,8 @@ export default function ProfileOverviewCard({
   metaLine,
   actionsSlot,
 }: ProfileOverviewCardProps) {
+  const [scoringModalOpen, setScoringModalOpen] = useState(false);
+
   return (
     <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3">
       {/* Top Row: Avatar + Identity + Optional Actions Slot */}
@@ -141,11 +144,19 @@ export default function ProfileOverviewCard({
 
       {/* Thinner Cultivation Realm Progress Bar */}
       <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-        <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
-          <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-300 flex-wrap">
             <Sparkles className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
             <span>{rankTitle}</span>
             <span className="text-slate-400">({rankInfo.progressPercent}%)</span>
+            <button
+              type="button"
+              onClick={() => setScoringModalOpen(true)}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:border-cyan-500/50 text-[10px] font-bold text-cyan-600 dark:text-cyan-400 transition-colors"
+            >
+              <Info className="h-3 w-3 shrink-0" />
+              <span>{isVi ? "Cách tính điểm" : "Scoring Rules"}</span>
+            </button>
           </div>
           {rankInfo.nextRankName ? (
             <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
@@ -169,13 +180,12 @@ export default function ProfileOverviewCard({
             style={{ width: `${rankInfo.progressPercent}%` }}
           />
         </div>
-
-        <p className="text-[10px] text-slate-400 dark:text-slate-500">
-          {isVi
-            ? "Quy đổi: 1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ"
-            : "Scoring: 1 solution = +20 pts • 1 vote = +100 pts • 1,000 VND donated = +50 pts"}
-        </p>
       </div>
+
+      <ScoringRulesModal
+        isOpen={scoringModalOpen}
+        onClose={() => setScoringModalOpen(false)}
+      />
     </div>
   );
 }

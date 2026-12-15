@@ -610,6 +610,71 @@ USING (
 
 
 -- ==============================================================================
+-- 12. POLICIES CHO HỆ THỐNG THỬ THÁCH & CẤU HÌNH ĐỘNG (GÓI 5A)
+-- ==============================================================================
+
+ALTER TABLE IF EXISTS public.system_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Cho phep doc cong khai system_settings" ON public.system_settings;
+CREATE POLICY "Cho phep doc cong khai system_settings"
+ON public.system_settings FOR SELECT
+TO anon, authenticated
+USING (true);
+
+DROP POLICY IF EXISTS "Cho phep admin quan ly system_settings" ON public.system_settings;
+CREATE POLICY "Cho phep admin quan ly system_settings"
+ON public.system_settings FOR ALL
+TO authenticated
+USING (public.is_admin())
+WITH CHECK (public.is_admin());
+
+ALTER TABLE IF EXISTS public.challenges ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Cho phep doc cong khai challenges" ON public.challenges;
+CREATE POLICY "Cho phep doc cong khai challenges"
+ON public.challenges FOR SELECT
+TO anon, authenticated
+USING (true);
+
+DROP POLICY IF EXISTS "Cho phep admin xoa challenges" ON public.challenges;
+CREATE POLICY "Cho phep admin xoa challenges"
+ON public.challenges FOR DELETE
+TO authenticated
+USING (public.is_admin());
+
+ALTER TABLE IF EXISTS public.challenge_boosts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Cho phep doc cong khai challenge_boosts" ON public.challenge_boosts;
+CREATE POLICY "Cho phep doc cong khai challenge_boosts"
+ON public.challenge_boosts FOR SELECT
+TO anon, authenticated
+USING (true);
+
+DROP POLICY IF EXISTS "Cho phep authenticated insert challenge_boosts" ON public.challenge_boosts;
+CREATE POLICY "Cho phep authenticated insert challenge_boosts"
+ON public.challenge_boosts FOR INSERT
+TO authenticated
+WITH CHECK (
+  user_id = auth.uid()
+  AND EXISTS (
+    SELECT 1 FROM public.challenges c
+    WHERE c.id = challenge_boosts.challenge_id
+      AND c.status = 'open'
+      AND c.author_id <> auth.uid()
+  )
+);
+
+DROP POLICY IF EXISTS "Cho phep user hoac admin delete challenge_boosts" ON public.challenge_boosts;
+CREATE POLICY "Cho phep user hoac admin delete challenge_boosts"
+ON public.challenge_boosts FOR DELETE
+TO authenticated
+USING (
+  user_id = auth.uid()
+  OR public.is_admin()
+);
+
+
+-- ==============================================================================
 -- HOÀN TẤT: KIỂM TRA TRẠNG THÁI RLS
 -- ==============================================================================
 -- Bạn có thể chạy query sau để kiểm tra xem RLS đã bật cho toàn bộ các bảng chưa:

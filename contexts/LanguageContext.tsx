@@ -41,6 +41,7 @@ export const translations = {
 
     // Navbar
     nav_matchup: "Khắc Chế & Meta",
+    nav_challenges: "Thử Thách",
     nav_gvg: "Tính Tốc GVG",
     nav_codes: "Kho Code",
     nav_leaderboard: "Bảng Xếp Hạng",
@@ -183,6 +184,7 @@ export const translations = {
 
     // Navbar
     nav_matchup: "Matchup & Meta",
+    nav_challenges: "Challenges",
     nav_gvg: "GVG Calculator",
     nav_codes: "Giftcodes",
     nav_leaderboard: "Leaderboard",

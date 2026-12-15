@@ -1,11 +1,15 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import {
   CounterRecord,
+  ChallengeRecord,
+  ChallengeConfig,
+  DEFAULT_CHALLENGE_CONFIG,
+  UserChallengeQuota,
   supabase,
   isSupabaseConfigured,
   toggleCounterVote,
@@ -13,8 +17,16 @@ import {
   getTacticalTag,
   getPublicDisplayName,
   getUserAvatar,
+  generateMatchupHash,
+  fetchOpenChallengeForHash,
+  fetchUserChallengeQuota,
+  toggleChallengeBoost,
 } from "@/utils/supabase";
-import { findCharacterByName, SlotCharacter } from "@/data/mockCharacters";
+import {
+  findCharacterByName,
+  SlotCharacter,
+  EquippedCharacter,
+} from "@/data/mockCharacters";
 import CharacterCard from "./CharacterCard";
 import UserAvatar from "@/components/ui/UserAvatar";
 import {
@@ -31,6 +43,8 @@ import {
   Lock,
   X,
   Edit3,
+  Flame,
+  Plus,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -41,6 +55,7 @@ interface CounterListProps {
   mode: "gvg" | "arena";
   enemyCount: number;
   defenseTeamNames?: string[];
+  defenseTeamSlots?: (EquippedCharacter | null)[];
   onApplyCounter: (counterTeam: (string | SlotCharacter)[]) => void;
   onRefresh?: () => void;
 }
@@ -52,6 +67,7 @@ export default function CounterList({
   mode,
   enemyCount,
   defenseTeamNames,
+  defenseTeamSlots,
   onApplyCounter,
   onRefresh,
 }: CounterListProps) {
@@ -65,8 +81,19 @@ export default function CounterList({
   const [sortBy, setSortBy] = useState<"helpful" | "newest">("helpful");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
-  const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg">("vote");
+  const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg" | "challenge">("vote");
   const [pendingGvgPath, setPendingGvgPath] = useState<string | null>(null);
+
+  // Challenge integration state
+  const [openChallenge, setOpenChallenge] = useState<ChallengeRecord | null>(null);
+  const [challengeConfig, setChallengeConfig] = useState<ChallengeConfig>(DEFAULT_CHALLENGE_CONFIG);
+  const [isBoostingChallenge, setIsBoostingChallenge] = useState(false);
+  const [postModalOpen, setPostModalOpen] = useState(false);
+  const [challengeNote, setChallengeNote] = useState("");
+  const [quotaInfo, setQuotaInfo] = useState<UserChallengeQuota | null>(null);
+  const [loadingQuota, setLoadingQuota] = useState(false);
+  const [submittingChallenge, setSubmittingChallenge] = useState(false);
+  const [challengeFormError, setChallengeFormError] = useState<string | null>(null);
 
   const sortedCounters = useMemo(() => {
     const copy = [...counters];
@@ -101,6 +128,159 @@ export default function CounterList({
     }
     fetchUserVotedCounterIds(userId).then(setVotedIds);
   }, [userId]);
+
+  const defenseHash = useMemo(() => {
+    if (!isReadyToSearch) return "";
+    if (defenseTeamSlots && defenseTeamSlots.length > 0) {
+      return generateMatchupHash(defenseTeamSlots.map((c) => c?.name || ""));
+    }
+    return generateMatchupHash(defenseTeamNames || []);
+  }, [isReadyToSearch, defenseTeamSlots, defenseTeamNames]);
+
+  const loadOpenChallenge = useCallback(async () => {
+    if (!defenseHash || !isSupabaseConfigured) {
+      setOpenChallenge(null);
+      return;
+    }
+    const { challenge, config } = await fetchOpenChallengeForHash(defenseHash, userId);
+    setChallengeConfig(config);
+    setOpenChallenge(challenge);
+  }, [defenseHash, userId]);
+
+  useEffect(() => {
+    loadOpenChallenge();
+  }, [loadOpenChallenge]);
+
+  useEffect(() => {
+    const onChallengesUpdated = () => loadOpenChallenge();
+    window.addEventListener("ark-challenges-updated", onChallengesUpdated);
+    return () => window.removeEventListener("ark-challenges-updated", onChallengesUpdated);
+  }, [loadOpenChallenge]);
+
+  const handleOpenPostChallengeModal = async () => {
+    if (!userId) {
+      setLoginPromptReason("challenge");
+      setPendingGvgPath(null);
+      setLoginPromptOpen(true);
+      return;
+    }
+    setChallengeFormError(null);
+    setPostModalOpen(true);
+    setLoadingQuota(true);
+    const q = await fetchUserChallengeQuota(userId);
+    setQuotaInfo(q);
+    setChallengeConfig(q.config);
+    setLoadingQuota(false);
+  };
+
+  const handleToggleOpenChallengeBoost = async () => {
+    if (!openChallenge) return;
+    if (!userId) {
+      setLoginPromptReason("challenge");
+      setPendingGvgPath(null);
+      setLoginPromptOpen(true);
+      return;
+    }
+    if (openChallenge.author_id === userId) {
+      showToast(
+        isVi
+          ? "Bạn là người đăng thử thách này nên không thể tự +1!"
+          : "You cannot boost your own challenge!"
+      );
+      return;
+    }
+    if (isBoostingChallenge) return;
+
+    const prevBoosted = openChallenge.has_boosted;
+    const prevCount = openChallenge.boosts_count;
+
+    setIsBoostingChallenge(true);
+    setOpenChallenge((prev) =>
+      prev
+        ? {
+            ...prev,
+            has_boosted: !prevBoosted,
+            boosts_count: Math.max(0, prevCount + (prevBoosted ? -1 : 1)),
+          }
+        : null
+    );
+
+    const res = await toggleChallengeBoost(openChallenge.id, userId, prevBoosted);
+    setIsBoostingChallenge(false);
+    if (!res.success) {
+      setOpenChallenge((prev) =>
+        prev ? { ...prev, has_boosted: prevBoosted, boosts_count: prevCount } : null
+      );
+      showToast(res.error || "Không thể cập nhật +1 Cần giải!");
+    } else {
+      window.dispatchEvent(new Event("ark-challenges-updated"));
+    }
+  };
+
+  const handleSubmitChallenge = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!userId) return;
+    const cleanNote = challengeNote.trim();
+    if (cleanNote.length < 10) {
+      setChallengeFormError(
+        isVi
+          ? "Ghi chú bắt buộc phải có ít nhất 10 ký tự."
+          : "Challenge note must be at least 10 characters."
+      );
+      return;
+    }
+
+    setSubmittingChallenge(true);
+    setChallengeFormError(null);
+    try {
+      const targetLen = mode === "arena" ? 4 : 3;
+      const sourceSlots =
+        defenseTeamSlots && defenseTeamSlots.length > 0
+          ? defenseTeamSlots.slice(0, targetLen)
+          : (defenseTeamNames || []).slice(0, targetLen).map((n) => ({ name: n }));
+
+      const defensePayload = sourceSlots
+        .map((slot, idx) =>
+          slot
+            ? {
+                slot_index: idx + 1,
+                character_name: typeof slot === "string" ? slot : slot.name,
+                bond_id:
+                  typeof slot === "object" && "bond" in slot ? slot.bond || null : null,
+                gears:
+                  typeof slot === "object" && "gears" in slot ? slot.gears || [] : [],
+              }
+            : null
+        )
+        .filter(Boolean);
+
+      const { error } = await supabase.rpc("create_challenge", {
+        p_mode: mode,
+        p_matchup_hash: defenseHash,
+        p_defense_team: defensePayload,
+        p_note: cleanNote,
+      });
+
+      if (error) throw error;
+
+      setPostModalOpen(false);
+      setChallengeNote("");
+      await loadOpenChallenge();
+      window.dispatchEvent(new Event("ark-challenges-updated"));
+      showToast(
+        isVi
+          ? "Đã đăng Thử Thách thành công! Cộng đồng sẽ sớm phá giải giúp bạn."
+          : "Challenge posted! Community tacticians will help solve it soon."
+      );
+    } catch (err: any) {
+      setChallengeFormError(
+        err?.message ||
+          (isVi ? "Không thể đăng Thử Thách. Vui lòng thử lại!" : "Failed to post challenge.")
+      );
+    } finally {
+      setSubmittingChallenge(false);
+    }
+  };
 
   // Xử lý Toggle Upvote cho counter
   const handleToggleVote = async (counter: CounterRecord) => {
@@ -293,6 +473,74 @@ export default function CounterList({
         </div>
       </div>
 
+      {/* Nếu đội hình phòng thủ đã chọn đang có Thử Thách mở */}
+      {isReadyToSearch && openChallenge && (
+        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 dark:bg-amber-950/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div className="space-y-0.5 min-w-0">
+            <div className="flex items-center gap-1.5 flex-wrap font-bold text-amber-800 dark:text-amber-200">
+              <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              <span>
+                {isVi
+                  ? "Đội hình này đang có Thử Thách mở"
+                  : "An open Challenge already exists for this defense"}
+              </span>
+              <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-black">
+                {1 + openChallenge.boosts_count >= challengeConfig.x3_boost_threshold
+                  ? "x3 (+60đ)"
+                  : "x2 (+40đ)"}
+              </span>
+            </div>
+            <p className="text-[11px] text-amber-700/90 dark:text-amber-300/85 truncate">
+              &ldquo;{openChallenge.note}&rdquo;
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={
+                Boolean(userId && openChallenge.author_id === userId) ||
+                isBoostingChallenge
+              }
+              onClick={handleToggleOpenChallengeBoost}
+              title={
+                userId && openChallenge.author_id === userId
+                  ? isVi
+                    ? "Bạn là người đăng thử thách này"
+                    : "You posted this challenge"
+                  : isVi
+                  ? "Bấm +1 nếu bạn cũng cần giải đội hình này"
+                  : "Click +1 if you also need a solution"
+              }
+              className={`min-h-[32px] inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-bold border transition whitespace-nowrap disabled:opacity-55 disabled:cursor-not-allowed ${
+                openChallenge.has_boosted
+                  ? "bg-amber-500 text-white border-amber-600 shadow-2xs"
+                  : "bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-300 border-amber-500/40 hover:bg-amber-500/15"
+              }`}
+            >
+              {isBoostingChallenge ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <ThumbsUp
+                  className={`h-3 w-3 ${openChallenge.has_boosted ? "fill-current" : ""}`}
+                />
+              )}
+              <span>
+                +1 {isVi ? "Cần giải" : "Need"} ({openChallenge.boosts_count})
+              </span>
+            </button>
+
+            <Link
+              href="/challenges"
+              className="min-h-[32px] inline-flex items-center gap-1 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:underline whitespace-nowrap"
+            >
+              <span>{isVi ? "Xem ở trang Thử Thách" : "View Challenges"}</span>
+              <ArrowRight className="h-3 w-3 shrink-0" />
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Case 1: Chưa xếp đủ số tướng địch quy định */}
       {!isReadyToSearch ? (
         <div className="flex flex-col items-center justify-center py-8 text-center px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
@@ -324,12 +572,12 @@ export default function CounterList({
         </div>
       ) : counters.length === 0 ? (
         /* Case 3: Đã tìm nhưng chưa có ai chia sẻ */
-        <div className="flex flex-col items-center justify-center py-8 text-center px-4 rounded-xl border border-dashed border-amber-200 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-950/15">
-          <AlertCircle className="h-7 w-7 text-amber-500 mb-2" />
+        <div className="flex flex-col items-center justify-center py-8 text-center px-4 rounded-xl border border-dashed border-amber-200 dark:border-amber-900/40 bg-amber-50/30 dark:bg-amber-950/15 space-y-2.5">
+          <AlertCircle className="h-7 w-7 text-amber-500" />
           <h4 className="text-xs font-bold text-amber-900 dark:text-amber-300">
             {isVi ? "Chưa có giải pháp nào cho thế trận này" : "No counters submitted for this defense yet"}
           </h4>
-          <p className="text-[11px] text-amber-700/80 dark:text-amber-400/80 mt-1 max-w-md">
+          <p className="text-[11px] text-amber-700/80 dark:text-amber-400/80 max-w-md">
             {isVi ? (
               <>
                 Bạn đã phá được đội hình này chưa? Hãy xếp đội hình phe Ta và bấm nút <b className="text-cyan-600 dark:text-cyan-400">&quot;Lưu Chiến Thuật&quot;</b> để chia sẻ cho cộng đồng!
@@ -340,6 +588,20 @@ export default function CounterList({
               </>
             )}
           </p>
+          {!openChallenge && (
+            <button
+              type="button"
+              onClick={handleOpenPostChallengeModal}
+              className="mt-1 min-h-[36px] inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+            >
+              <Flame className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                {isVi
+                  ? "Chưa có cách giải? Đăng Thử Thách nhờ cộng đồng"
+                  : "No counter yet? Post a Challenge to ask the community"}
+              </span>
+            </button>
+          )}
         </div>
       ) : (
         /* Case 4: Hiển thị danh sách giải pháp theo lựa chọn sắp xếp */
@@ -642,6 +904,24 @@ export default function CounterList({
               </div>
             );
           })}
+
+          {!openChallenge && (
+            <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <span className="text-slate-600 dark:text-slate-300 font-medium">
+                {isVi
+                  ? "Thiếu tướng hoặc chưa đánh được? Đăng Thử Thách xin phương án khác"
+                  : "Missing heroes or still stuck? Post a Challenge for alternative counters"}
+              </span>
+              <button
+                type="button"
+                onClick={handleOpenPostChallengeModal}
+                className="min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500 hover:text-white text-amber-700 dark:text-amber-300 border border-amber-500/35 px-3 py-1 text-[11px] font-bold transition shrink-0 whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5 shrink-0" />
+                <span>{isVi ? "Đăng Thử Thách" : "Post Challenge"}</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -681,6 +961,10 @@ export default function CounterList({
                 ? isVi
                   ? "Đăng nhập tài khoản để sử dụng công cụ Tính Tốc GVG miễn phí."
                   : "Sign in to your account to use the GVG Speed Calculator for free."
+                : loginPromptReason === "challenge"
+                ? isVi
+                  ? "Vui lòng đăng nhập Google để đăng hoặc bấm +1 ủng hộ Thử Thách."
+                  : "Please sign in with Google to post or boost Challenges."
                 : t("vote_login_desc", "Vui lòng đăng nhập Google để bình chọn giải pháp.")}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 pt-1">
@@ -715,6 +999,157 @@ export default function CounterList({
                 {t("common_close", "Đóng")}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Đăng Thử Thách */}
+      {postModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+          onClick={() => !submittingChallenge && setPostModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30">
+                  <Flame className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                    {isVi ? "Đăng Thử Thách Giải Mã" : "Post a Counter Challenge"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {mode === "arena" ? "Arena 4v4" : "GVG 3v3"} •{" "}
+                    {isVi
+                      ? "Người đầu tiên phá giải nhận thưởng x2–x3 điểm"
+                      : "First solver receives x2–x3 bonus points"}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={submittingChallenge}
+                onClick={() => setPostModalOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Tóm tắt đội hình thủ đang chọn */}
+            <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 space-y-2">
+              <span className="text-[10.5px] font-extrabold uppercase tracking-wider text-rose-500 block">
+                {isVi ? "Đội Hình Phòng Thủ Cần Phá:" : "Target Defense Team:"}
+              </span>
+              <div className="flex items-center flex-wrap gap-1.5">
+                {(defenseTeamSlots && defenseTeamSlots.length > 0
+                  ? defenseTeamSlots.filter((s): s is EquippedCharacter => Boolean(s))
+                  : (defenseTeamNames || [])
+                      .map((n) => findCharacterByName(n))
+                      .filter((c): c is EquippedCharacter => Boolean(c))
+                ).map((entry, i) => (
+                  <CharacterCard
+                    key={`ch-def-${i}`}
+                    character={entry}
+                    bond={entry.bond ?? null}
+                    gears={entry.gears ?? []}
+                    isDraggable={false}
+                    size="sm"
+                  />
+                ))}
+              </div>
+            </div>
+
+            {/* Hạn mức cá nhân đọc từ system_settings */}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-cyan-500/5 border border-cyan-500/20 text-[11px]">
+              <span className="font-semibold text-slate-600 dark:text-slate-300">
+                {isVi ? "Hạn mức đăng của bạn:" : "Your posting quota:"}
+              </span>
+              {loadingQuota ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-500" />
+              ) : (
+                <div className="flex items-center gap-2 font-bold">
+                  <span className="text-amber-600 dark:text-amber-400">
+                    {isVi ? "Đang mở:" : "Open:"}{" "}
+                    {quotaInfo?.openCount ?? 0}/{challengeConfig.max_open_per_user}
+                  </span>
+                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                  <span className="text-cyan-600 dark:text-cyan-400">
+                    {isVi ? "Hôm nay:" : "Today:"}{" "}
+                    {quotaInfo?.dailyCount ?? 0}/{challengeConfig.max_daily_per_user}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Ghi chú bắt buộc */}
+            <form onSubmit={handleSubmitChallenge} className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                    {isVi
+                      ? "Mô tả tình huống / Ghi chú bắt buộc"
+                      : "Situation Note (Required)"}{" "}
+                    <span className="text-rose-500">*</span>
+                  </label>
+                  <span
+                    className={`text-[10.5px] font-mono font-bold ${
+                      challengeNote.trim().length >= 10
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-slate-400"
+                    }`}
+                  >
+                    {challengeNote.trim().length}/10+
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  required
+                  value={challengeNote}
+                  onChange={(e) => setChallengeNote(e.target.value)}
+                  placeholder={
+                    isVi
+                      ? "Địch ~290 tốc, mình không có Obsidian..."
+                      : "Enemy ~290 SPD, I don't have Obsidian..."
+                  }
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 p-3 text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
+                />
+              </div>
+
+              {challengeFormError && (
+                <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                  {challengeFormError}
+                </div>
+              )}
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={submittingChallenge}
+                  onClick={() => setPostModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300"
+                >
+                  {t("common_cancel", "Hủy")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={
+                    submittingChallenge || challengeNote.trim().length < 10
+                  }
+                  className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {submittingChallenge ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Flame className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isVi ? "Đăng Thử Thách" : "Post Challenge"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

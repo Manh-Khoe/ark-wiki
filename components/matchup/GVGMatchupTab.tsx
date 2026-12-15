@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import {
   Character,
@@ -21,6 +22,7 @@ import {
   reconstructTeamFromMembers,
   TACTICAL_TAGS,
   fetchMasterTags,
+  fetchOpenChallengesCount,
   TacticalTag,
   sanitizeTextInput,
 } from "@/utils/supabase";
@@ -43,6 +45,8 @@ import {
   Zap,
   Edit3,
   X,
+  Flame,
+  ArrowRight,
 } from "lucide-react";
 
 interface GVGMatchupTabProps {
@@ -87,6 +91,8 @@ export default function GVGMatchupTab({
   onLoadEditMatchup,
 }: GVGMatchupTabProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isPostChallengeHint = searchParams.get("post_challenge") === "1";
   const { language, t, user, userRole, isAuthLoading } = useLanguage();
   const isVi = language === "vi";
   const canContribute =
@@ -116,14 +122,22 @@ export default function GVGMatchupTab({
   const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
   const [copied, setCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [openChallengesCount, setOpenChallengesCount] = useState(0);
   const [saveStatus, setSaveStatus] = useState<{
     type: "idle" | "success" | "error" | "warning";
     message: string;
   }>({ type: "idle", message: "" });
 
-  // Tải danh sách Tag động từ master_tags
+  // Tải danh sách Tag động từ master_tags & đếm Thử Thách đang mở
   useEffect(() => {
     fetchMasterTags().then(setTacticalTags);
+    const loadOpenChallenges = () => {
+      fetchOpenChallengesCount().then(setOpenChallengesCount);
+    };
+    loadOpenChallenges();
+    window.addEventListener("ark-challenges-updated", loadOpenChallenges);
+    return () =>
+      window.removeEventListener("ark-challenges-updated", loadOpenChallenges);
   }, []);
 
   const toggleTag = (tagLabel: string) => {
@@ -992,6 +1006,27 @@ export default function GVGMatchupTab({
 
   return (
     <>
+      {/* Thanh nhắc 1 dòng gọn khi có Thử Thách đang chờ phá giải */}
+      {openChallengesCount > 0 && !isEditing && (
+        <Link
+          href="/challenges"
+          className="mb-2.5 flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 px-3 py-1.5 text-xs transition-colors"
+        >
+          <span className="flex items-center gap-1.5 font-semibold text-amber-800 dark:text-amber-200 min-w-0 truncate">
+            <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <span className="truncate">
+              {isVi
+                ? `Có ${openChallengesCount} Thử Thách đang chờ phá giải (Thưởng x2–x3)`
+                : `${openChallengesCount} open Challenges awaiting solvers (x2–x3 Reward)`}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 font-bold text-amber-700 dark:text-amber-300 shrink-0 whitespace-nowrap">
+            <span>{isVi ? "Xem ngay" : "View"}</span>
+            <ArrowRight className="h-3 w-3 shrink-0" />
+          </span>
+        </Link>
+      )}
+
       {/* Bàn Chiến Thuật container (Phong cách phẳng sắc nét) */}
       <div
         id="tactical-board-top"
@@ -999,6 +1034,16 @@ export default function GVGMatchupTab({
           isGvg ? "p-3 sm:p-4" : "p-2.5 sm:p-4"
         }`}
       >
+        {isPostChallengeHint && !isReadyToSearch && !isEditing && (
+          <div className="mb-2.5 flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200">
+            <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+            <span>
+              {isVi
+                ? `Hãy xếp đủ ${requiredEnemyCount} tướng vào Đội Phòng Thủ bên dưới, sau đó bấm nút Đăng Thử Thách ở khung giải mã!`
+                : `Place ${requiredEnemyCount} heroes in the Defense Team below, then click Post Challenge in the solutions panel!`}
+            </span>
+          </div>
+        )}
         {/* Banner trạng thái đang nạp hoặc đang chỉnh sửa bài giải mã */}
         {isLoadingEdit && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
@@ -1552,6 +1597,7 @@ export default function GVGMatchupTab({
             .slice(0, requiredEnemyCount)
             .map((c) => c?.name || "")
             .filter(Boolean)}
+          defenseTeamSlots={enemyTeam.slice(0, requiredEnemyCount)}
           onApplyCounter={onApplyCounterTeam}
           onRefresh={() => fetchCounters(true)}
         />

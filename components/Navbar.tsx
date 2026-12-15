@@ -4,12 +4,19 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "@supabase/supabase-js";
-import { supabase, isSupabaseConfigured, getPublicDisplayName, getUserAvatar } from "@/utils/supabase";
+import {
+  supabase,
+  isSupabaseConfigured,
+  getPublicDisplayName,
+  getUserAvatar,
+  fetchOpenChallengesCount,
+} from "@/utils/supabase";
 import {
   Menu,
   X,
   Zap,
   Swords,
+  Flame,
   LayoutGrid,
   ChevronRight,
   LogOut,
@@ -67,6 +74,12 @@ const navItems: NavItem[] = [
     icon: Swords,
   },
   {
+    nameKey: "nav_challenges",
+    fallbackName: "Thử Thách",
+    href: "/challenges",
+    icon: Flame,
+  },
+  {
     nameKey: "nav_gvg",
     fallbackName: "Tính Tốc GVG",
     href: "/gvg",
@@ -100,8 +113,24 @@ export default function Navbar() {
   const [userRole, setUserRole] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [openChallengesCount, setOpenChallengesCount] = useState<number>(0);
 
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loadOpenCount = () => {
+      fetchOpenChallengesCount().then((cnt) => {
+        if (active) setOpenChallengesCount(cnt);
+      });
+    };
+    loadOpenCount();
+    window.addEventListener("ark-challenges-updated", loadOpenCount);
+    return () => {
+      active = false;
+      window.removeEventListener("ark-challenges-updated", loadOpenCount);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -298,6 +327,11 @@ export default function Navbar() {
                     }`}
                   />
                   <span>{t(item.nameKey, item.fallbackName)}</span>
+                  {item.href === "/challenges" && openChallengesCount > 0 && (
+                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none shadow-2xs">
+                      {openChallengesCount > 99 ? "99+" : openChallengesCount}
+                    </span>
+                  )}
                   {item.href === "/gvg" && !authLoading && !user && (
                     <Lock className="h-3 w-3 text-slate-400 opacity-75 shrink-0" />
                   )}
@@ -506,6 +540,11 @@ export default function Navbar() {
                       }`}
                     />
                     <span>{t(item.nameKey, item.fallbackName)}</span>
+                    {item.href === "/challenges" && openChallengesCount > 0 && (
+                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none">
+                        {openChallengesCount > 99 ? "99+" : openChallengesCount}
+                      </span>
+                    )}
                     {item.href === "/gvg" && !authLoading && !user && (
                       <Lock className="h-3.5 w-3.5 text-slate-400 opacity-75 shrink-0" />
                     )}

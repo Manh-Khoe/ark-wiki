@@ -42,6 +42,9 @@ type GameMode = "gvg" | "arena";
 function MatchupPageContent() {
   const searchParams = useSearchParams();
   const editCounterId = searchParams.get("edit");
+  const defParam = searchParams.get("def");
+  const modeParam = searchParams.get("mode");
+  const postChallengeParam = searchParams.get("post_challenge");
   const { language, t } = useLanguage();
   const isVi = language === "vi";
   const [activeTab, setActiveTab] = useState<TabMode>("gvg");
@@ -49,12 +52,38 @@ function MatchupPageContent() {
   const [isEditingCounter, setIsEditingCounter] = useState(false);
   const [isViewingSolutions, setIsViewingSolutions] = useState(false);
 
-  // Tự động mở Tab Bàn Chiến Thuật khi có tham số ?edit=<counterId>
+  // Tự động mở Tab Bàn Chiến Thuật khi có tham số ?edit=<counterId> hoặc ?post_challenge=1
   useEffect(() => {
-    if (editCounterId) {
+    if (editCounterId || postChallengeParam === "1") {
       setActiveTab("gvg");
     }
-  }, [editCounterId]);
+  }, [editCounterId, postChallengeParam]);
+
+  // Nạp đội hình phòng thủ từ query ?def=Chloe,Aoi,Lily&mode=gvg (VD: mở từ trang Thử Thách)
+  useEffect(() => {
+    if (editCounterId || !defParam) return;
+    const targetMode: GameMode =
+      modeParam?.toLowerCase() === "arena" ? "arena" : "gvg";
+    const count = targetMode === "arena" ? 4 : 3;
+    const names = defParam
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, count);
+    if (names.length === 0) return;
+
+    const slots: (EquippedCharacter | null)[] = new Array(count).fill(null);
+    names.forEach((name, idx) => {
+      const char = findCharacterByName(name);
+      if (char) {
+        slots[idx] = { ...char, bond: null, gears: [] };
+      }
+    });
+    setMode(targetMode);
+    setEnemyTeam(slots);
+    setAllyTeam(new Array(count).fill(null));
+    setActiveTab("gvg");
+  }, [defParam, modeParam, editCounterId]);
 
   useEffect(() => {
     if (activeTab !== "gvg") {

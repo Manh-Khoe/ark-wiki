@@ -1156,7 +1156,7 @@ export default function AdminMasterDataTab({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-colors"
               >
                 <Plus className="h-4 w-4" />
-                <span>+ Thêm Tướng mới</span>
+                <span>Thêm Tướng mới</span>
               </button>
             </div>
           ) : (
@@ -1683,7 +1683,7 @@ export default function AdminMasterDataTab({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-colors"
               >
                 <Plus className="h-4 w-4" />
-                <span>+ Thêm Bond mới</span>
+                <span>Thêm Bond mới</span>
               </button>
               <button
                 type="button"
@@ -2302,7 +2302,7 @@ export default function AdminMasterDataTab({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition-colors"
               >
                 <Plus className="h-4 w-4" />
-                <span>+ Thêm Set Gear mới</span>
+                <span>Thêm Set Gear mới</span>
               </button>
             </div>
           ) : (
@@ -2596,7 +2596,7 @@ export default function AdminMasterDataTab({
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
               >
                 <Plus className="h-4 w-4" />
-                <span>+ Thêm Tag mới</span>
+                <span>Thêm Tag mới</span>
               </button>
             </div>
           ) : (

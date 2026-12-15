@@ -795,3 +795,24 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - **Form Thu Gọn & Tag Chiến Thuật (`AdminMasterDataTab.tsx`)**: Mặc định thu gọn toàn bộ form thêm mới (Tướng, Bond, Set Gear, Tag) sau nút `+ Thêm ... mới` (tự đóng sau khi lưu/hủy, tự mở khi bấm Sửa); sửa thẻ Tag dùng `flex-wrap` + `whitespace-nowrap` tránh vỡ dọc.
    - **Meta & Telemetry (`AdminTelemetryTab.tsx`)**: Áp dụng `formatShortCharName()` cho tên tướng thủ, bổ sung `CustomSelect` sắp xếp (`Mặc định`, `Chưa có % thắng lên đầu`, `Tỷ lệ thắng cao → thấp`, `Tỷ lệ thắng thấp → cao`), phân trang **15 đội hình đầu + `Xem thêm`**, `loading="lazy"` và `BackToTopButton`.
    - **Lưới Arena 4 Cột & Thẻ Thành Viên Mobile (`AdminModerationTab.tsx`)**: Bố cục thẻ bài Counter dùng `grid-cols-3` cho GVG và `grid-cols-2 sm:grid-cols-4` cho Arena (1 hàng ngang 4 cột trên PC/tablet) kèm bộ đếm `Đang hiển thị X / Y bài`; chuyển bảng Thành Viên sang dạng Thẻ dọc (Card) đầy đủ nút trên Mobile (`md:hidden`) và giữ nguyên bảng trên Desktop (`hidden md:block`).
+
+
+---
+
+## 🔥 32. HỆ THỐNG THỬ THÁCH GIẢI MÃ & CẤU HÌNH ĐỘNG (PHASE 5A — GÓI 5A)
+
+1. **Cơ Sở Dữ Liệu & RPC (`database/migration_challenges_5a.sql`, `database/supabase_rls_policies.sql`)**:
+   - `public.system_settings`: Lưu cấu hình động `challenge_config` (`max_open_per_user: 1`, `max_daily_per_user: 3`, `default_spam_penalty: 50`, `x3_boost_threshold: 3`); đọc công khai, chỉ `public.is_admin()` ghi/sửa/xóa.
+   - `public.challenges`: Kèo thử thách liên kết `matchup_id` (`matchups.id`) & `author_id` (`profiles.id`), `status IN ('open', 'solved', 'closed')`, unique partial index `idx_challenges_unique_open_matchup` chống trùng kèo mở.
+   - `public.challenge_boosts`: Lưu lượt `+1 Cần giải` (`PRIMARY KEY (challenge_id, user_id)`), RLS chặn tự boost kèo của chính mình hoặc boost kèo đã đóng.
+   - 2 Postgres RPC `SECURITY DEFINER`: `create_challenge(p_mode, p_matchup_hash, p_defense_team, p_note)` (mở cho cả `Viewer`/`Contributor`/`Admin`, kiểm tra `char_length(note) >= 10`, quota đang mở & quota theo ngày giờ Việt Nam `Asia/Ho_Chi_Minh`, tự tạo `matchups` + `team_members` nếu chưa có) và `close_own_challenge(p_challenge_id)`.
+2. **Trang Thử Thách (`/challenges`) & Navbar (`components/Navbar.tsx`)**:
+   - Mục `Thử Thách` trên Navbar (Desktop & Mobile drawer) kèm badge đếm kèo `open` live qua sự kiện `ark-challenges-updated`.
+   - `app/challenges/page.tsx`: Bộ lọc trạng thái (`Đang mở`, `Đã phá giải`, `Của tôi`), lọc chế độ (`Tất cả`, `GVG`, `Arena`), tìm kiếm không dấu, sắp xếp (`Mới nhất`, `Nhiều người cần nhất`, `Thưởng cao nhất (x3 → x2)`) bằng `CustomSelect`, badge thưởng `x2 (+40đ)` / `x3 (+60đ)`, toggle `+1 Cần giải`, nút `Đóng` kèm modal xác nhận, nút `⚡ Phá Giải Ngay` cho `Contributor`/`Admin`, phân trang 15 mục và `BackToTopButton`.
+3. **Tích Hợp Bàn Chiến Thuật (`GVGMatchupTab.tsx`, `CounterList.tsx`, `app/page.tsx`)**:
+   - Thanh nhắc 1 dòng gọn đầu `GVGMatchupTab.tsx` khi có thử thách `open`; hỗ trợ `?def=...&mode=...` và `?post_challenge=1` trên `app/page.tsx`.
+   - Trong `CounterList.tsx`: tự kiểm tra `matchup_hash` đội thủ đã chọn; nếu có kèo `open` thì hiển thị trạng thái + nút `+1 Cần giải` tại chỗ; nếu chưa có thì hiển thị CTA & Modal Đăng Thử Thách (`create_challenge` RPC, ghi chú tối thiểu 10 ký tự, hiện hạn mức cá nhân đọc từ `system_settings`).
+4. **Modal `Cách tính điểm` & Dọn Gọn Mobile (`ScoringRulesModal.tsx`, `app/leaderboard/page.tsx`, `ProfileOverviewCard.tsx`)**:
+   - `ScoringRulesModal.tsx`: Đọc động `x3_boost_threshold` từ `system_settings`, trình bày quy đổi điểm, quy tắc chống farm điểm và 20 mốc Cảnh Giới.
+   - Thay chuỗi công thức dài ở đầu `/leaderboard` và đáy `ProfileOverviewCard.tsx` bằng nút gọn `ⓘ Cách tính điểm`; ẩn hộp *Vị trí của bạn* trên Mobile (`hidden sm:flex`) tại `/leaderboard`.
+   - Vá bỏ `+ ` thừa trên 4 nút thêm mới ở `AdminMasterDataTab.tsx`.

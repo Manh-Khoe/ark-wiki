@@ -1378,3 +1378,259 @@ export async function saveCharacterTelemetry(
     return { count: 0, error: err };
   }
 }
+
+// ==============================================================================
+// HỆ THỐNG THỬ THÁCH GIẢI MÃ (CHALLENGES) & CẤU HÌNH ĐỘNG (SYSTEM_SETTINGS)
+// ==============================================================================
+
+export interface ChallengeConfig {
+  max_open_per_user: number;
+  max_daily_per_user: number;
+  default_spam_penalty: number;
+  x3_boost_threshold: number;
+}
+
+export const DEFAULT_CHALLENGE_CONFIG: ChallengeConfig = {
+  max_open_per_user: 1,
+  max_daily_per_user: 3,
+  default_spam_penalty: 50,
+  x3_boost_threshold: 3,
+};
+
+export type ChallengeStatus = "open" | "solved" | "closed";
+
+export interface ChallengeRecord {
+  id: string;
+  matchup_id: string;
+  author_id: string;
+  note: string;
+  status: ChallengeStatus;
+  solved_by_counter_id?: string | null;
+  solver_id?: string | null;
+  reward_multiplier?: number | null;
+  created_at: string;
+  solved_at?: string | null;
+  // Hydrated fields
+  mode: "gvg" | "arena";
+  matchup_hash: string;
+  defense_team: (string | SlotCharacter)[];
+  author?: AuthorProfile | null;
+  boosts_count: number;
+  has_boosted: boolean;
+}
+
+export interface UserChallengeQuota {
+  openCount: number;
+  dailyCount: number;
+  config: ChallengeConfig;
+}
+
+/**
+ * Lấy ngày YYYY-MM-DD hiện tại theo múi giờ Việt Nam (Asia/Ho_Chi_Minh)
+ */
+export function getVietnamDateString(dateInput: Date | string = new Date()): string {
+  const dateObj = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(dateObj.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(dateObj);
+}
+
+/**
+ * Đọc cấu hình challenge_config từ public.system_settings (có fallback an toàn)
+ */
+export async function fetchChallengeConfig(): Promise<ChallengeConfig> {
+  if (!isSupabaseConfigured) return DEFAULT_CHALLENGE_CONFIG;
+  try {
+    const { data, error } = await supabase
+      .from("system_settings")
+      .select("value")
+      .eq("key", "challenge_config")
+      .maybeSingle();
+
+    if (error || !data?.value || typeof data.value !== "object") {
+      return DEFAULT_CHALLENGE_CONFIG;
+    }
+
+    const raw = data.value as Partial<ChallengeConfig>;
+    return {
+      max_open_per_user: Math.max(1, Number(raw.max_open_per_user) || DEFAULT_CHALLENGE_CONFIG.max_open_per_user),
+      max_daily_per_user: Math.max(1, Number(raw.max_daily_per_user) || DEFAULT_CHALLENGE_CONFIG.max_daily_per_user),
+      default_spam_penalty: Math.max(0, Number(raw.default_spam_penalty) || DEFAULT_CHALLENGE_CONFIG.default_spam_penalty),
+      x3_boost_threshold: Math.max(2, Number(raw.x3_boost_threshold) || DEFAULT_CHALLENGE_CONFIG.x3_boost_threshold),
+    };
+  } catch {
+    return DEFAULT_CHALLENGE_CONFIG;
+  }
+}
+
+/**
+ * Đếm số lượng Thử Thách đang mở (status = 'open') cho Navbar / thanh nhắc
+ */
+export async function fetchOpenChallengesCount(): Promise<number> {
+  if (!isSupabaseConfigured) return 0;
+  try {
+    const { count, error } = await supabase
+      .from("challenges")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open");
+
+    if (error) return 0;
+    return count || 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Lấy hạn mức đang mở và lượt tạo trong ngày (giờ VN) của 1 user
+ */
+export async function fetchUserChallengeQuota(userId: string): Promise<UserChallengeQuota> {
+  const config = await fetchChallengeConfig();
+  if (!isSupabaseConfigured || !userId) {
+    return { openCount: 0, dailyCount: 0, config };
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("challenges")
+      .select("id, status, created_at")
+      .eq("author_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (error || !data) {
+      return { openCount: 0, dailyCount: 0, config };
+    }
+
+    const todayVn = getVietnamDateString(new Date());
+    let openCount = 0;
+    let dailyCount = 0;
+
+    data.forEach((row: any) => {
+      if (row.status === "open") openCount += 1;
+      if (row.created_at && getVietnamDateString(row.created_at) === todayVn) {
+        dailyCount += 1;
+      }
+    });
+
+    return { openCount, dailyCount, config };
+  } catch {
+    return { openCount: 0, dailyCount: 0, config };
+  }
+}
+
+/**
+ * Kiểm tra xem 1 đội hình phòng thủ (qua matchup_hash) có đang có Thử Thách 'open' không
+ */
+export async function fetchOpenChallengeForHash(
+  matchupHash: string,
+  currentUserId?: string | null
+): Promise<{
+  challenge: ChallengeRecord | null;
+  config: ChallengeConfig;
+}> {
+  const config = await fetchChallengeConfig();
+  if (!isSupabaseConfigured || !matchupHash.trim()) {
+    return { challenge: null, config };
+  }
+
+  try {
+    const { data: matchup } = await supabase
+      .from("matchups")
+      .select("id, mode, matchup_hash")
+      .eq("matchup_hash", matchupHash)
+      .maybeSingle();
+
+    if (!matchup?.id) {
+      return { challenge: null, config };
+    }
+
+    const { data: challengeRow } = await supabase
+      .from("challenges")
+      .select("*")
+      .eq("matchup_id", matchup.id)
+      .eq("status", "open")
+      .maybeSingle();
+
+    if (!challengeRow) {
+      return { challenge: null, config };
+    }
+
+    const [{ data: boosts }, { data: profile }] = await Promise.all([
+      supabase
+        .from("challenge_boosts")
+        .select("user_id")
+        .eq("challenge_id", challengeRow.id),
+      supabase
+        .from("profiles")
+        .select("id, display_name, ingame_name, avatar_url, custom_avatar_url")
+        .eq("id", challengeRow.author_id)
+        .maybeSingle(),
+    ]);
+
+    const boostRows = boosts || [];
+    const hasBoosted = Boolean(
+      currentUserId && boostRows.some((b: any) => b.user_id === currentUserId)
+    );
+
+    return {
+      challenge: {
+        ...challengeRow,
+        mode: (matchup.mode || "gvg").toLowerCase() === "arena" ? "arena" : "gvg",
+        matchup_hash: matchup.matchup_hash || matchupHash,
+        defense_team: [],
+        author: profile || null,
+        boosts_count: boostRows.length,
+        has_boosted: hasBoosted,
+      } as ChallengeRecord,
+      config,
+    };
+  } catch {
+    return { challenge: null, config };
+  }
+}
+
+/**
+ * Toggle +1 Cần giải cho một Thử Thách đang mở
+ */
+export async function toggleChallengeBoost(
+  challengeId: string,
+  userId: string,
+  isCurrentlyBoosted: boolean
+): Promise<{ success: boolean; hasBoosted: boolean; error?: string }> {
+  if (!isSupabaseConfigured) {
+    return { success: false, hasBoosted: isCurrentlyBoosted, error: "Supabase chưa được cấu hình!" };
+  }
+  if (!userId) {
+    return { success: false, hasBoosted: isCurrentlyBoosted, error: "AUTH_REQUIRED" };
+  }
+
+  try {
+    if (isCurrentlyBoosted) {
+      const { error } = await supabase
+        .from("challenge_boosts")
+        .delete()
+        .eq("challenge_id", challengeId)
+        .eq("user_id", userId);
+      if (error) throw error;
+      return { success: true, hasBoosted: false };
+    } else {
+      const { error } = await supabase
+        .from("challenge_boosts")
+        .insert([{ challenge_id: challengeId, user_id: userId }]);
+      if (error) throw error;
+      return { success: true, hasBoosted: true };
+    }
+  } catch (err: any) {
+    return {
+      success: false,
+      hasBoosted: isCurrentlyBoosted,
+      error: err?.message || "Không thể cập nhật +1 Cần giải!",
+    };
+  }
+}
+
