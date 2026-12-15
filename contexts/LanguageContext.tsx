@@ -140,12 +140,12 @@ export const translations = {
     donate_subtitle: "Duy trì máy chủ cơ sở dữ liệu, phát triển thêm tính năng Meta mới cho cộng đồng",
 
     // Leaderboard
-    leaderboard_title: "Bảng Xếp Hạng Chiến Thuật Gia",
+    leaderboard_title: "Bảng Xếp Hạng Chiến Lược Gia",
     leaderboard_subtitle: "Vinh danh những người đóng góp đội hình khắc chế chất lượng nhất mùa giải",
 
     // Profile
     profile_title: "Hồ Sơ Cá Nhân",
-    profile_public_title: "Hồ Sơ Chiến Thuật Gia",
+    profile_public_title: "Hồ Sơ Chiến Lược Gia",
 
     // Matchup / Tactical Board
     matchup_title: "Bàn Chiến Thuật",

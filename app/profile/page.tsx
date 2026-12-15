@@ -11,6 +11,7 @@ import {
   getPublicDisplayName,
   getUserAvatar,
   calculateContributorPoints,
+  fetchUserChallengeBonusPoints,
   getSupporterBadge,
   sanitizeTextInput,
   sanitizeSafeUrl,
@@ -54,6 +55,7 @@ export default function ProfilePage() {
   const [profileData, setProfileData] = useState<AuthorProfile | null>(null);
   const [leaderboardStats, setLeaderboardStats] = useState<ContributorLeaderboardItem | null>(null);
   const [totalDonated, setTotalDonated] = useState<number>(0);
+  const [challengeBonus, setChallengeBonus] = useState<number>(0);
 
   // Modal Sửa Hồ Sơ State
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -152,6 +154,10 @@ export default function ProfilePage() {
         0
       );
       setTotalDonated(donatedSum);
+
+      // 2c. Truy vấn điểm thưởng phá giải & mở thử thách
+      const bonusPoints = await fetchUserChallengeBonusPoints(targetUserId);
+      setChallengeBonus(Math.max(bonusPoints, Number(stats?.challenge_bonus_points || 0)));
 
       // 3. Tải danh sách bài giải mã của chính user này (chỉ hiện spinner ở lần đầu khi chưa có dữ liệu)
       try {
@@ -516,7 +522,8 @@ export default function ProfilePage() {
     totalCounters,
     totalUpvotes,
     profileData?.penalty_points ?? 0,
-    totalDonated
+    totalDonated,
+    challengeBonus
   );
   const supporterBadge = getSupporterBadge(totalDonated);
   const rankInfo = getUserRankInfo(totalPoints, profileData?.custom_title);

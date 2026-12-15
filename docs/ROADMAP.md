@@ -159,5 +159,8 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
 - [x] **Tính năng Cộng đồng "Thử Thách" — Giai đoạn 5A (Nền Tảng DB, Trang `/challenges`, Tạo Kèo & `+1 Cần Giải`):**
   - Tạo bảng `system_settings` (`challenge_config`), `challenges`, `challenge_boosts` và 2 RPC `create_challenge` / `close_own_challenge` (`database/migration_challenges_5a.sql`).
   - Ra mắt trang `/challenges`, tích hợp badge đếm mở trên `Navbar`, thanh nhắc & Modal Đăng Thử Thách trên Bàn Chiến Thuật (`GVGMatchupTab`, `CounterList`), `ScoringRulesModal` dùng chung, tối ưu Mobile Bảng Xếp Hạng và vá lỗi dấu `+` ở Admin.
-- [ ] **Tính năng Cộng đồng "Thử Thách" — Giai đoạn 5B:** Luồng nhận & hoàn tất phá giải (`/?challenge=<id>`), cộng điểm thưởng x2–x3 & vinh danh người phá giải đầu tiên.
+- [x] **Tính năng Cộng đồng "Thử Thách" — Giai đoạn 5B:**
+  - Hoàn thiện luồng phá giải `/?challenge=<id>` trên Bàn Chiến Thuật (`app/page.tsx`, `GVGMatchupTab.tsx`), khóa Đội Thủ, hiển thị Banner Thử Thách và gọi RPC `resolve_challenge` tính thưởng `x2`/`x3`.
+  - Đồng bộ `challenge_bonus_points` lên `/leaderboard`, `/profile`, `/profile/[id]`, tinh gọn UI `ScoringRulesModal`, đổi danh xưng `Chiến Lược Gia` và xóa Tab trùng trong `GuideModal`.
+  - Ra mắt Sub-tab Admin `4.3 Thử Thách & Cấu Hình` (`AdminModerationTab.tsx`) chỉnh cấu hình động `challenge_config` và xóa/phạt spam qua RPC `admin_delete_challenge` (`database/migration_challenges_5b.sql`).
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

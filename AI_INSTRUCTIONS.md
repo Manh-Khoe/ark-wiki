@@ -816,3 +816,22 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
    - `ScoringRulesModal.tsx`: Đọc động `x3_boost_threshold` từ `system_settings`, trình bày quy đổi điểm, quy tắc chống farm điểm và 20 mốc Cảnh Giới.
    - Thay chuỗi công thức dài ở đầu `/leaderboard` và đáy `ProfileOverviewCard.tsx` bằng nút gọn `ⓘ Cách tính điểm`; ẩn hộp *Vị trí của bạn* trên Mobile (`hidden sm:flex`) tại `/leaderboard`.
    - Vá bỏ `+ ` thừa trên 4 nút thêm mới ở `AdminMasterDataTab.tsx`.
+
+
+---
+
+## ⚡ 33. PHÁ GIẢI THỬ THÁCH, THƯỞNG x2–x3 & ADMIN CẤU HÌNH ĐỘNG (PHASE 5B — GÓI 5B)
+
+1. **Tinh Chỉnh UI 5A & Danh Xưng Thống Nhất**:
+   - Đổi toàn bộ danh xưng `Chiến Thuật Gia` thành **`Chiến Lược Gia`** (`app/leaderboard/page.tsx`, `app/profile/[id]/page.tsx`, `contexts/LanguageContext.tsx`), rút gọn tiêu đề bảng dưới Top 3 tại `/leaderboard` thành `Toàn Server`.
+   - Tại `app/challenges/page.tsx`: chỉ hiện nút `Đóng` cho chính tác giả (`author_id === user?.id`), bỏ emoji `⚡` thừa trên nút `Phá Giải Ngay`, và hiển thị tổng người cần giải (`1 + boosts_count`) trên nút `+1 Cần giải (X)`.
+   - Làm mới `ScoringRulesModal.tsx` theo phong cách tối giản slate/zinc kết hợp màu nhấn cyan/sky cho số điểm, bỏ dòng `(penalty_points)` và thu gọn bảng 20 Cảnh Giới vào khối đóng/mở mặc định thu gọn (`Xem bảng 20 Cảnh Giới`); đồng thời xóa Tab `3. Điểm & Rank` khỏi `GuideModal.tsx`.
+2. **Luồng Phá Giải Thử Thách (`/?challenge=<id>`)**:
+   - `app/page.tsx` & `GVGMatchupTab.tsx` đọc `?challenge=<id>`, kiểm tra trạng thái `open`, tự chuyển đúng chế độ `GVG`/`Arena`, nạp đầy đủ Đội Thủ kèm Bond/Gear và khóa cứng Đội Thủ (`isDefenseLocked`).
+   - Hiển thị **Banner Thử Thách** (tác giả, yêu cầu chi tiết, badge thưởng `x2 (+40đ)` / `x3 (+60đ)`, cảnh báo tự giải chỉ nhận +20đ cơ bản nếu `author_id === user?.id`, nút `Hủy phá giải`).
+   - Đổi nút lưu thành `Lưu & Phá Giải Thử Thách`, sau khi tạo giải pháp `counters` + `team_members` (`offense`) gọi `supabase.rpc('resolve_challenge', { p_challenge_id, p_counter_id })`, phát sự kiện `ark-challenges-updated`, xóa `?challenge` và tải lại danh sách giải mã.
+3. **Đồng Bộ Điểm Thưởng Trên Bảng Xếp Hạng & Hồ Sơ (`utils/supabase.ts`, `/leaderboard`, `/profile`, `/profile/[id]`)**:
+   - `calculateContributorPoints()` nhận tham số thứ 5 `challengeBonusPoints`; `fetchUserChallengeBonusPoints()` tính tổng thưởng mở kèo (+20đ khi được giải) và thưởng phá giải (`+(multiplier - 1) * 20đ` khi khác tác giả) đồng bộ từ bảng `challenges` & view `contributor_leaderboard` (SQL lưu trữ tại `database/migration_challenges_5b.sql`).
+4. **Tab Con Admin `4.3 Thử Thách & Cấu Hình` (`components/admin/AdminModerationTab.tsx`)**:
+   - **Phần A (Cấu Hình Động)**: Chỉnh trực tiếp 4 tham số `challenge_config` trong `public.system_settings` (`max_open_per_user`, `max_daily_per_user`, `default_spam_penalty`, `x3_boost_threshold`) và bấm `Lưu Cấu Hình`.
+   - **Phần B (Kiểm Duyệt Thử Thách)**: Lọc theo trạng thái (`open`/`solved`/`closed`), chế độ (`GVG`/`Arena`), tìm kiếm không dấu, hiển thị đội hình phòng thủ 1 hàng (`grid-cols-3` GVG / `grid-cols-4` Arena) với `formatShortCharName` & `loading="lazy"`, hỗ trợ `Xóa` (0 phạt) và `Xóa rác & Phạt` gọi RPC `admin_delete_challenge`.

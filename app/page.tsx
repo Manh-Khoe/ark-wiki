@@ -42,6 +42,7 @@ type GameMode = "gvg" | "arena";
 function MatchupPageContent() {
   const searchParams = useSearchParams();
   const editCounterId = searchParams.get("edit");
+  const challengeParam = searchParams.get("challenge");
   const defParam = searchParams.get("def");
   const modeParam = searchParams.get("mode");
   const postChallengeParam = searchParams.get("post_challenge");
@@ -50,18 +51,20 @@ function MatchupPageContent() {
   const [activeTab, setActiveTab] = useState<TabMode>("gvg");
   const [mode, setMode] = useState<GameMode>("gvg");
   const [isEditingCounter, setIsEditingCounter] = useState(false);
+  const [isSolvingChallenge, setIsSolvingChallenge] = useState(false);
+  const isDefenseLocked = isEditingCounter || isSolvingChallenge;
   const [isViewingSolutions, setIsViewingSolutions] = useState(false);
 
-  // Tự động mở Tab Bàn Chiến Thuật khi có tham số ?edit=<counterId> hoặc ?post_challenge=1
+  // Tự động mở Tab Bàn Chiến Thuật khi có tham số ?edit=<counterId>, ?challenge=<id> hoặc ?post_challenge=1
   useEffect(() => {
-    if (editCounterId || postChallengeParam === "1") {
+    if (editCounterId || challengeParam || postChallengeParam === "1") {
       setActiveTab("gvg");
     }
-  }, [editCounterId, postChallengeParam]);
+  }, [editCounterId, challengeParam, postChallengeParam]);
 
   // Nạp đội hình phòng thủ từ query ?def=Chloe,Aoi,Lily&mode=gvg (VD: mở từ trang Thử Thách)
   useEffect(() => {
-    if (editCounterId || !defParam) return;
+    if (editCounterId || challengeParam || !defParam) return;
     const targetMode: GameMode =
       modeParam?.toLowerCase() === "arena" ? "arena" : "gvg";
     const count = targetMode === "arena" ? 4 : 3;
@@ -163,7 +166,7 @@ function MatchupPageContent() {
     .filter(Boolean)
     .map((c) => c!.id);
   const currentDesktopSide: "enemy" | "ally" =
-    isEditingCounter || selectedEnemyIds.length >= maxSlots ? "ally" : "enemy";
+    isDefenseLocked || selectedEnemyIds.length >= maxSlots ? "ally" : "enemy";
 
   const handleLoadEditMatchup = useCallback(
     (
@@ -179,14 +182,28 @@ function MatchupPageContent() {
     []
   );
 
+  const handleLoadChallengeMatchup = useCallback(
+    (defSlots: (EquippedCharacter | null)[], targetMode: GameMode) => {
+      setMode(targetMode);
+      setEnemyTeam(defSlots);
+      setAllyTeam(new Array(targetMode === "arena" ? 4 : 3).fill(null));
+      setActiveTab("gvg");
+    },
+    []
+  );
+
   const handleMobileSelectSlot = (
     slotId: string,
     teamType: "enemy" | "ally" | "neutral",
     slotIndex: number
   ) => {
-    if (isEditingCounter && teamType === "enemy") {
+    if (isDefenseLocked && teamType === "enemy") {
       showBoardToast(
-        isVi
+        isSolvingChallenge
+          ? isVi
+            ? "Đội hình phòng thủ được khóa khi phá giải Thử Thách!"
+            : "Defense team is locked while solving a Challenge!"
+          : isVi
           ? "Đội hình phòng thủ được khóa khi chỉnh sửa bài giải mã!"
           : "Defense team is locked while editing a solution!"
       );
@@ -309,10 +326,10 @@ function MatchupPageContent() {
     const character: Character = activeData.character;
     const fromSlotId: string | undefined = activeData.fromSlotId;
 
-    // Kéo ra ngoài vùng hợp lệ -> gỡ khỏi slot nếu kéo từ slot ra (trừ khi ô Thủ đang khóa sửa bài)
+    // Kéo ra ngoài vùng hợp lệ -> gỡ khỏi slot nếu kéo từ slot ra (trừ khi ô Thủ đang khóa)
     if (!over) {
       if (fromSlotId) {
-        if (isEditingCounter && fromSlotId.startsWith("enemy-")) return;
+        if (isDefenseLocked && fromSlotId.startsWith("enemy-")) return;
         removeSlot(fromSlotId);
       }
       return;
@@ -321,11 +338,15 @@ function MatchupPageContent() {
     const overId = String(over.id);
 
     if (
-      isEditingCounter &&
+      isDefenseLocked &&
       (overId.startsWith("enemy-") || (fromSlotId && fromSlotId.startsWith("enemy-")))
     ) {
       showBoardToast(
-        isVi
+        isSolvingChallenge
+          ? isVi
+            ? "Đội hình phòng thủ được khóa khi phá giải Thử Thách!"
+            : "Defense team is locked while solving a Challenge!"
+          : isVi
           ? "Đội hình phòng thủ được khóa để giữ nguyên lượt thích!"
           : "Defense team is locked to preserve votes!"
       );
@@ -462,7 +483,7 @@ function MatchupPageContent() {
   // Helper xóa một ô theo ID
   const removeSlot = (slotId: string) => {
     if (slotId.startsWith("enemy-")) {
-      if (isEditingCounter) return;
+      if (isDefenseLocked) return;
       const idx = parseInt(slotId.replace("enemy-", ""), 10);
       setEnemyTeam((prev) => {
         const next = [...prev];
@@ -497,7 +518,7 @@ function MatchupPageContent() {
 
   // Xử lý chuyển đổi Mode GVG vs Arena: tự động cắt giảm (3) hoặc mở rộng (4)
   const handleModeChange = (newMode: GameMode) => {
-    if (isEditingCounter) return;
+    if (isDefenseLocked) return;
     setMode(newMode);
     const targetLength = newMode === "gvg" ? 3 : 4;
     setEnemyTeam((prev) => {
@@ -523,7 +544,7 @@ function MatchupPageContent() {
   };
 
   const handleClearEnemy = () => {
-    if (isEditingCounter) return;
+    if (isDefenseLocked) return;
     const maxSlots = mode === "gvg" ? 3 : 4;
     setEnemyTeam(new Array(maxSlots).fill(null));
   };
@@ -534,7 +555,7 @@ function MatchupPageContent() {
   };
 
   const handleSwapTeams = () => {
-    if (isEditingCounter) return;
+    if (isDefenseLocked) return;
     const newEnemy = allyTeam.map((c) => (c ? { ...c, bond: null, gears: [] } : null));
     const newAlly = [...enemyTeam];
     setEnemyTeam(newEnemy);
@@ -543,7 +564,7 @@ function MatchupPageContent() {
 
   const handleClearAll = () => {
     const maxSlots = mode === "gvg" ? 3 : 4;
-    if (!isEditingCounter) {
+    if (!isDefenseLocked) {
       setEnemyTeam(new Array(maxSlots).fill(null));
     }
     setAllyTeam(new Array(maxSlots).fill(null));
@@ -601,8 +622,8 @@ function MatchupPageContent() {
       const currentEnemyCount = enemyTeam.slice(0, maxSlots).filter(Boolean).length;
       const emptyEnemyIdx = enemyTeam.slice(0, maxSlots).findIndex((c) => c === null);
 
-      // Nếu đội địch chưa đủ số tướng cho phép (và không đang khóa sửa bài), ưu tiên điền vào slot địch
-      if (!isEditingCounter && currentEnemyCount < maxSlots && emptyEnemyIdx !== -1) {
+      // Nếu đội địch chưa đủ số tướng cho phép (và không đang khóa đội thủ), ưu tiên điền vào slot địch
+      if (!isDefenseLocked && currentEnemyCount < maxSlots && emptyEnemyIdx !== -1) {
         if (enemyTeam.slice(0, maxSlots).some((c) => isSameHero(c, char))) {
           showBoardToast(
             isVi
@@ -801,6 +822,9 @@ function MatchupPageContent() {
                     editCounterId={editCounterId}
                     onEditingStateChange={setIsEditingCounter}
                     onLoadEditMatchup={handleLoadEditMatchup}
+                    challengeId={challengeParam}
+                    onSolvingChallengeStateChange={setIsSolvingChallenge}
+                    onLoadChallengeMatchup={handleLoadChallengeMatchup}
                   />
                 )}
 

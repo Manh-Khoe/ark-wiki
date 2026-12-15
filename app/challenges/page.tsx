@@ -800,11 +800,11 @@ export default function ChallengesPage() {
                                 />
                               )}
                               <span>
-                                +1 {isVi ? "Cần giải" : "Need"} ({item.boosts_count})
+                                +1 {isVi ? "Cần giải" : "Need"} ({totalNeeds})
                               </span>
                             </button>
 
-                            {(isOwner || userRole === "admin") && (
+                            {isOwner && (
                               <button
                                 type="button"
                                 onClick={() => setConfirmCloseTarget(item)}
@@ -823,7 +823,7 @@ export default function ChallengesPage() {
                             >
                               <Zap className="h-3.5 w-3.5 fill-current shrink-0" />
                               <span>
-                                {isVi ? "⚡ Phá Giải Ngay" : "⚡ Solve Now"}
+                                {isVi ? "Phá Giải Ngay" : "Solve Now"}
                               </span>
                             </Link>
                           )}

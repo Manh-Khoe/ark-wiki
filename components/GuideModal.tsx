@@ -6,13 +6,7 @@ import {
   HelpCircle,
   Swords,
   Zap,
-  Trophy,
-  Shield,
-  Filter,
-  Sparkles,
   CloudUpload,
-  UserCheck,
-  Check,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -21,7 +15,7 @@ interface GuideModalProps {
   onClose: () => void;
 }
 
-type GuideTab = "matchup" | "gvg" | "ranking";
+type GuideTab = "matchup" | "gvg";
 
 export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
   const { language } = useLanguage();
@@ -80,8 +74,8 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
           </button>
         </div>
 
-        {/* Tab Navigation: Responsive grid-cols-3 để không bị cắt mất chữ trên màn hình Mobile 375px */}
-        <div className="grid grid-cols-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 p-1.5 gap-1.5 shrink-0">
+        {/* Tab Navigation: 2 Tab chính (Điểm & Rank đã chuyển sang ScoringRulesModal) */}
+        <div className="grid grid-cols-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/40 p-1.5 gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab("matchup")}
@@ -109,21 +103,6 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
             <Zap className="h-4 w-4 shrink-0 text-amber-500" />
             <span className="line-clamp-2 sm:truncate">
               {isVi ? "2. Tính Tốc GVG" : "2. GVG Speed"}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("ranking")}
-            className={`flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5 py-2 px-1.5 sm:px-3 rounded-xl text-[11px] sm:text-xs font-bold leading-tight text-center transition-all ${
-              activeTab === "ranking"
-                ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-xs border border-slate-200/80 dark:border-slate-700/80"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/50"
-            }`}
-          >
-            <Trophy className="h-4 w-4 shrink-0 text-indigo-400" />
-            <span className="line-clamp-2 sm:truncate">
-              {isVi ? "3. Điểm & Rank" : "3. Ranks"}
             </span>
           </button>
         </div>
@@ -258,107 +237,6 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
                     ? "Sau khi tính xong, bấm nút 'Lưu thực chiến' ở đầu tháp để chia sẻ dải tốc độ, HP, Bond và Miễn dịch của tướng thủ lên cơ sở dữ liệu chung cho đồng đội cùng Guild tra cứu."
                     : "After calculation, click 'Save Telemetry' on tower headers to sync predicted speed ranges, HP, Bond and Immunity to the central cloud for your guildmates."}
                 </p>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 3: ĐIỂM THƯỞNG & CẢNH GIỚI */}
-          {activeTab === "ranking" && (
-            <div className="space-y-3 animate-in fade-in duration-100">
-              <div className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-800/40 space-y-1">
-                <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-amber-500 shrink-0" />
-                  {isVi
-                    ? "Quy Tắc Tính Điểm Cống Hiến Công Bằng"
-                    : "Fair Contribution Scoring Rules"}
-                </h4>
-                <div className="text-[11.5px] text-slate-500 dark:text-slate-400 pl-6 space-y-1 mt-1">
-                  <p>
-                    • <strong className="text-slate-700 dark:text-slate-200">{isVi ? "+20 điểm:" : "+20 pts:"}</strong>{" "}
-                    {isVi
-                      ? "Khi chia sẻ 1 đội hình giải mã Counter mới lên Bàn Chiến Thuật."
-                      : "For posting a new verified Counter solution on the Tactical Board."}
-                  </p>
-                  <p>
-                    • <strong className="text-slate-700 dark:text-slate-200">{isVi ? "+100 điểm:" : "+100 pts:"}</strong>{" "}
-                    {isVi
-                      ? "Cho mỗi lượt bình chọn 'Hữu ích' nhận được từ thành viên khác (hệ thống chặn tự vote)."
-                      : "For each 'Helpful' vote received from peers (self-voting is blocked)."}
-                  </p>
-                  <p>
-                    • <strong className="text-amber-600 dark:text-amber-400">{isVi ? "+50 điểm:" : "+50 pts:"}</strong>{" "}
-                    {isVi
-                      ? "Cho mỗi 1.000đ ủng hộ duy trì server (kèm huy hiệu Mạnh Thường Quân vinh danh trọn đời)."
-                      : "For every 1,000 VND donated to maintain the server (with a lifetime Supporter badge)."}
-                  </p>
-                  <p className="text-rose-600 dark:text-rose-400">
-                    • {isVi ? "Trừ điểm & cảnh cáo:" : "Penalties:"}{" "}
-                    {isVi
-                      ? "Nếu giải pháp bị phát hiện spam hoặc sai lệch có chủ đích."
-                      : "Spam or intentionally deceptive counters will be penalized."}
-                  </p>
-                </div>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-800/40 space-y-1">
-                <h4 className="font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  <UserCheck className="h-4 w-4 text-cyan-500 shrink-0" />
-                  {isVi
-                    ? "Bảo Vệ Quyền Riêng Tư Tài Khoản Google"
-                    : "Google Account Privacy Protection"}
-                </h4>
-                <p className="text-[11.5px] text-slate-500 dark:text-slate-400 pl-6">
-                  {isVi
-                    ? "Hệ thống tự động ẩn họ tên và email Google thật. Ưu tiên hiển thị Tên In-Game (IGN) và Tên Guild do bạn tự đặt tại trang Hồ sơ, hoặc tự gán bí danh 'Chiến Lược Gia #XXXX' an toàn."
-                    : "Real Google names and emails are strictly hidden. Only your chosen In-Game Name (IGN), Guild, or an anonymous 'Strategist #XXXX' handle is displayed."}
-                </p>
-              </div>
-
-              <div className="p-3.5 rounded-xl border border-indigo-200/60 dark:border-indigo-900/40 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-2">
-                <h4 className="font-bold text-indigo-900 dark:text-indigo-300 flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-indigo-500 shrink-0" />
-                  {isVi
-                    ? "Hệ Thống Mốc Cảnh Giới Tu Tiên"
-                    : "Cultivation Realm Milestones"}
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pl-6 pt-1 text-[11px]">
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800/60">
-                    <span className="font-bold text-slate-700 dark:text-slate-300">Phàm Nhân</span>
-                    <div className="text-[10px] text-slate-400">0 - 499 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-amber-500/30">
-                    <span className="font-bold text-amber-600 dark:text-amber-400">Kim Đan</span>
-                    <div className="text-[10px] text-slate-400">500 - 999 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-emerald-500/30">
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400">Nguyên Anh</span>
-                    <div className="text-[10px] text-slate-400">1,000 - 1,499 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-teal-500/30">
-                    <span className="font-bold text-teal-600 dark:text-teal-400">Hóa Thần</span>
-                    <div className="text-[10px] text-slate-400">1,500 - 1,999 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-cyan-500/30">
-                    <span className="font-bold text-cyan-600 dark:text-cyan-400">Luyện Hư</span>
-                    <div className="text-[10px] text-slate-400">2,000 - 2,999 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-blue-500/30">
-                    <span className="font-bold text-blue-600 dark:text-blue-400">Hợp Thể</span>
-                    <div className="text-[10px] text-slate-400">3,000 - 3,999 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-sky-500/30">
-                    <span className="font-bold text-sky-600 dark:text-sky-400">Đại Thừa</span>
-                    <div className="text-[10px] text-slate-400">4,000 - 4,999 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/70 border border-violet-500/30">
-                    <span className="font-bold text-violet-600 dark:text-violet-400">Phi Thăng</span>
-                    <div className="text-[10px] text-slate-400">5,000 - 5,999 đ</div>
-                  </div>
-                  <div className="p-1.5 rounded-lg bg-gradient-to-r from-amber-500/10 to-indigo-500/10 border border-indigo-500/40">
-                    <span className="font-black text-indigo-600 dark:text-indigo-400">Chân Tiên</span>
-                    <div className="text-[10px] text-slate-400">≥ 6,000 đ</div>
-                  </div>
-                </div>
               </div>
             </div>
           )}

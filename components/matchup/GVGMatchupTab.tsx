@@ -23,6 +23,9 @@ import {
   TACTICAL_TAGS,
   fetchMasterTags,
   fetchOpenChallengesCount,
+  fetchChallengeConfig,
+  DEFAULT_CHALLENGE_CONFIG,
+  getPublicDisplayName,
   TacticalTag,
   sanitizeTextInput,
 } from "@/utils/supabase";
@@ -70,6 +73,12 @@ interface GVGMatchupTabProps {
     offenseTeam: (EquippedCharacter | null)[],
     targetMode: "gvg" | "arena"
   ) => void;
+  challengeId?: string | null;
+  onSolvingChallengeStateChange?: (isSolving: boolean) => void;
+  onLoadChallengeMatchup?: (
+    defenseTeam: (EquippedCharacter | null)[],
+    targetMode: "gvg" | "arena"
+  ) => void;
 }
 
 export default function GVGMatchupTab({
@@ -89,6 +98,9 @@ export default function GVGMatchupTab({
   editCounterId,
   onEditingStateChange,
   onLoadEditMatchup,
+  challengeId,
+  onSolvingChallengeStateChange,
+  onLoadChallengeMatchup,
 }: GVGMatchupTabProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -106,9 +118,24 @@ export default function GVGMatchupTab({
   } | null>(null);
   const [isLoadingEdit, setIsLoadingEdit] = useState(false);
   const loadedEditIdRef = useRef<string | null>(null);
+  const [activeChallenge, setActiveChallenge] = useState<{
+    id: string;
+    matchupId: string;
+    authorId: string;
+    authorName: string;
+    note: string;
+    mode: "gvg" | "arena";
+    totalNeeds: number;
+    x3Threshold: number;
+    multiplier: 2 | 3;
+  } | null>(null);
+  const [isLoadingChallenge, setIsLoadingChallenge] = useState(false);
+  const loadedChallengeIdRef = useRef<string | null>(null);
   const [gvgLoginPromptUrl, setGvgLoginPromptUrl] = useState<string | null>(null);
 
   const isEditing = Boolean(editingCounter);
+  const isSolvingChallenge = Boolean(activeChallenge);
+  const isDefenseLocked = isEditing || isSolvingChallenge;
   const currentUserId = user?.id ?? null;
   const canSaveOrUpdate = isEditing
     ? Boolean(user && (editingCounter?.authorId === user.id || userRole === "admin"))
@@ -556,6 +583,205 @@ export default function GVGMatchupTab({
     router,
   ]);
 
+  const handleCancelChallenge = useCallback(() => {
+    loadedChallengeIdRef.current = null;
+    setActiveChallenge(null);
+    onSolvingChallengeStateChange?.(false);
+    setStrategyNote("");
+    setShowNote(false);
+    setSelectedTags([]);
+    router.replace("/", { scroll: false });
+  }, [onSolvingChallengeStateChange, router]);
+
+  // Nạp Thử Thách để phá giải khi URL có ?challenge=<id>
+  useEffect(() => {
+    if (!challengeId || editCounterId) {
+      loadedChallengeIdRef.current = null;
+      if (activeChallenge) {
+        setActiveChallenge(null);
+        onSolvingChallengeStateChange?.(false);
+      }
+      return;
+    }
+
+    if (loadedChallengeIdRef.current === challengeId) return;
+    if (!isSupabaseConfigured) {
+      loadedChallengeIdRef.current = challengeId;
+      return;
+    }
+
+    let cancelled = false;
+    loadedChallengeIdRef.current = challengeId;
+    setIsLoadingChallenge(true);
+
+    (async () => {
+      try {
+        const [{ data: challengeRow, error: challengeErr }, config] = await Promise.all([
+          supabase
+            .from("challenges")
+            .select("id, matchup_id, author_id, note, status, matchups(id, mode)")
+            .eq("id", challengeId)
+            .maybeSingle(),
+          fetchChallengeConfig().catch(() => DEFAULT_CHALLENGE_CONFIG),
+        ]);
+
+        if (cancelled) return;
+
+        if (challengeErr || !challengeRow || challengeRow.status !== "open") {
+          setSaveStatus({
+            type: "warning",
+            message: isVi
+              ? "Thử thách này không tồn tại hoặc đã có người phá giải!"
+              : "This challenge does not exist or has already been solved!",
+          });
+          setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4500);
+          loadedChallengeIdRef.current = null;
+          onSolvingChallengeStateChange?.(false);
+          router.replace("/", { scroll: false });
+          return;
+        }
+
+        const [
+          { data: defRows },
+          { data: authorProfile },
+          { count: boostsCount },
+        ] = await Promise.all([
+          supabase
+            .from("team_members")
+            .select("*")
+            .eq("parent_id", challengeRow.matchup_id)
+            .eq("team_type", "defense")
+            .order("slot_index", { ascending: true }),
+          supabase
+            .from("profiles")
+            .select("id, display_name, ingame_name")
+            .eq("id", challengeRow.author_id)
+            .maybeSingle(),
+          supabase
+            .from("challenge_boosts")
+            .select("user_id", { count: "exact", head: true })
+            .eq("challenge_id", challengeRow.id),
+        ]);
+
+        if (cancelled) return;
+
+        const defMembers = (defRows as TeamMemberRecord[]) || [];
+        const missingNames = defMembers
+          .map((m) => m.character_name)
+          .filter((n) => n && !findCharacterByName(n));
+
+        const dbCharMap = new Map<string, Character>();
+        if (missingNames.length > 0) {
+          const { data: dbChars } = await supabase
+            .from("master_characters")
+            .select("*")
+            .in("name", missingNames);
+          (dbChars || []).forEach((row: any) => {
+            if (!row?.name) return;
+            dbCharMap.set(row.name.toLowerCase(), {
+              id: `db-${row.id}`,
+              name: row.name,
+              element: row.element || "Flame",
+              role: row.role || "Warrior",
+              rarity: Number(row.rarity || 5) as 3 | 4 | 5,
+              stars: Number(row.rarity || 5) as 3 | 4 | 5,
+              avatarUrl: row.avatar_url || "",
+            });
+          });
+        }
+
+        if (cancelled) return;
+
+        const resolveChar = (name: string): Character | null => {
+          const fromJson = findCharacterByName(name);
+          if (fromJson) return fromJson;
+          const fromDb = dbCharMap.get(name.toLowerCase());
+          if (fromDb) return fromDb;
+          return {
+            id: `unknown-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
+            name,
+            element: "Flame",
+            role: "Warrior",
+            rarity: 5,
+            stars: 5,
+            avatarUrl: "",
+          };
+        };
+
+        const matchupRel = Array.isArray(challengeRow.matchups)
+          ? challengeRow.matchups[0]
+          : challengeRow.matchups;
+        const targetMode: "gvg" | "arena" =
+          matchupRel?.mode === "arena" || defMembers.length > 3 ? "arena" : "gvg";
+        const slotLimit = targetMode === "gvg" ? 3 : 4;
+
+        const reconstructedDef = reconstructTeamFromMembers(defMembers);
+        const defSlots: (EquippedCharacter | null)[] = Array.from(
+          { length: slotLimit },
+          (_, idx) => {
+            const item = reconstructedDef[idx];
+            if (!item) return null;
+            const base = resolveChar(item.name);
+            if (!base) return null;
+            return {
+              ...base,
+              bond: item.bond || null,
+              gears: item.gears || [],
+            };
+          }
+        );
+
+        const totalNeeds = 1 + (boostsCount ?? 0);
+        const x3Threshold = Number(config?.x3_boost_threshold || 3);
+        const multiplier: 2 | 3 = totalNeeds >= x3Threshold ? 3 : 2;
+        const authorName = authorProfile
+          ? getPublicDisplayName(authorProfile)
+          : isVi
+          ? "Ẩn danh"
+          : "Anonymous";
+
+        onLoadChallengeMatchup?.(defSlots, targetMode);
+        setActiveChallenge({
+          id: challengeRow.id,
+          matchupId: challengeRow.matchup_id,
+          authorId: challengeRow.author_id,
+          authorName,
+          note: challengeRow.note || "",
+          mode: targetMode,
+          totalNeeds,
+          x3Threshold,
+          multiplier,
+        });
+        onSolvingChallengeStateChange?.(true);
+      } catch (err: any) {
+        console.error("Lỗi khi tải Thử Thách:", err);
+        setSaveStatus({
+          type: "error",
+          message:
+            err?.message ||
+            (isVi ? "Không thể tải thông tin Thử Thách!" : "Failed to load Challenge!"),
+        });
+        loadedChallengeIdRef.current = null;
+        onSolvingChallengeStateChange?.(false);
+        router.replace("/", { scroll: false });
+      } finally {
+        if (!cancelled) setIsLoadingChallenge(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    challengeId,
+    editCounterId,
+    activeChallenge,
+    isVi,
+    onLoadChallengeMatchup,
+    onSolvingChallengeStateChange,
+    router,
+  ]);
+
   const handleCopyStrategy = () => {
     const emptyStr = isVi ? "[Trống]" : "[Empty]";
     const enemyNames = enemyTeam.map((c) => c?.name || emptyStr).join(", ");
@@ -810,18 +1036,20 @@ export default function GVGMatchupTab({
         return;
       }
 
-      let matchupId: string | null = null;
+      let matchupId: string | null = activeChallenge?.matchupId || null;
       const matchupHash = generateMatchupHash(defenseTeamData);
 
       // 1. Kiểm tra xem đội hình phòng thủ này đã tồn tại chưa qua matchup_hash
-      const { data: existingByHash } = await supabase
-        .from("matchups")
-        .select("id")
-        .eq("matchup_hash", matchupHash)
-        .maybeSingle();
+      if (!matchupId) {
+        const { data: existingByHash } = await supabase
+          .from("matchups")
+          .select("id")
+          .eq("matchup_hash", matchupHash)
+          .maybeSingle();
 
-      if (existingByHash?.id) {
-        matchupId = existingByHash.id;
+        if (existingByHash?.id) {
+          matchupId = existingByHash.id;
+        }
       }
 
       // 1b. Nếu đội hình thủ đã có, kiểm tra xem giải pháp công này đã tồn tại trong DB chưa
@@ -979,6 +1207,63 @@ export default function GVGMatchupTab({
 
       setStrategyNote("");
       setShowNote(false);
+      setSelectedTags([]);
+
+      // 3. Nếu đang phá giải Thử Thách -> gọi RPC resolve_challenge
+      if (activeChallenge) {
+        const { data: resolveRes, error: resolveErr } = await supabase.rpc(
+          "resolve_challenge",
+          {
+            p_challenge_id: activeChallenge.id,
+            p_counter_id: newCounter.id,
+          }
+        );
+
+        loadedChallengeIdRef.current = null;
+        setActiveChallenge(null);
+        onSolvingChallengeStateChange?.(false);
+        window.dispatchEvent(new Event("ark-challenges-updated"));
+        router.replace("/", { scroll: false });
+
+        if (resolveErr) {
+          console.error("Lỗi resolve_challenge:", resolveErr);
+          setSaveStatus({
+            type: "warning",
+            message: isVi
+              ? "Đã lưu bài viết nhưng chưa chốt được trạng thái Thử Thách!"
+              : "Solution saved, but failed to finalize Challenge status!",
+          });
+        } else if (resolveRes && resolveRes.resolved) {
+          if (resolveRes.self_solve) {
+            setSaveStatus({
+              type: "success",
+              message: isVi
+                ? "Đã lưu giải pháp cho thử thách của chính bạn (+20đ bài viết cơ bản, không nhân hệ số)."
+                : "Saved solution for your own challenge (+20 base pts, no multiplier).",
+            });
+          } else {
+            const mult = resolveRes.multiplier === 3 ? 3 : 2;
+            const bonusTotal = mult * 20;
+            setSaveStatus({
+              type: "success",
+              message: isVi
+                ? `Phá giải Thử Thách thành công! Bạn nhận thưởng x${mult} (+${bonusTotal}đ)!`
+                : `Challenge solved! You earned x${mult} reward (+${bonusTotal} pts)!`,
+            });
+          }
+        } else {
+          setSaveStatus({
+            type: "warning",
+            message: isVi
+              ? "Thử thách đã có người khác phá giải trước đó — Bài viết của bạn vẫn được lưu (+20đ)."
+              : "This challenge was already solved — Your solution was still saved (+20 pts).",
+          });
+        }
+
+        setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 5000);
+        await fetchCounters(true);
+        return;
+      }
 
       setSaveStatus({
         type: "success",
@@ -1007,7 +1292,7 @@ export default function GVGMatchupTab({
   return (
     <>
       {/* Thanh nhắc 1 dòng gọn khi có Thử Thách đang chờ phá giải */}
-      {openChallengesCount > 0 && !isEditing && (
+      {openChallengesCount > 0 && !isDefenseLocked && (
         <Link
           href="/challenges"
           className="mb-2.5 flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/15 px-3 py-1.5 text-xs transition-colors"
@@ -1044,6 +1329,71 @@ export default function GVGMatchupTab({
             </span>
           </div>
         )}
+        {/* Banner trạng thái đang nạp hoặc đang phá giải Thử Thách */}
+        {isLoadingChallenge && (
+          <div className="mb-2.5 flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200">
+            <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+            <span>
+              {isVi
+                ? "Đang nạp đội hình Thử Thách để phá giải..."
+                : "Loading Challenge defense formation..."}
+            </span>
+          </div>
+        )}
+
+        {activeChallenge && !isLoadingChallenge && (
+          <div className="mb-2.5 flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 dark:bg-amber-950/35 px-3 py-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                <span className="inline-flex items-center gap-1 font-bold text-amber-800 dark:text-amber-200">
+                  <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                  <span>
+                    {isVi ? "Đang phá giải Thử Thách" : "Solving Challenge"}
+                  </span>
+                </span>
+                <span
+                  className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-black border ${
+                    activeChallenge.multiplier === 3
+                      ? "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30"
+                      : "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30"
+                  }`}
+                >
+                  {activeChallenge.multiplier === 3 ? "x3 (+60đ)" : "x2 (+40đ)"}
+                </span>
+                <span className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                  {isVi ? "Đăng bởi" : "By"}{" "}
+                  <strong className="font-bold text-slate-900 dark:text-white">
+                    {activeChallenge.authorName}
+                  </strong>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleCancelChallenge}
+                className="min-h-[28px] inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-white dark:bg-slate-900 hover:bg-amber-500 hover:text-white px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 transition shrink-0 whitespace-nowrap"
+              >
+                <X className="h-3 w-3 shrink-0" />
+                <span>{isVi ? "Hủy phá giải" : "Cancel"}</span>
+              </button>
+            </div>
+
+            {activeChallenge.note && (
+              <p className="text-[11px] leading-relaxed text-slate-700 dark:text-slate-300 bg-white/70 dark:bg-slate-900/60 rounded border border-amber-500/20 px-2.5 py-1.5">
+                {activeChallenge.note}
+              </p>
+            )}
+
+            {Boolean(currentUserId && activeChallenge.authorId === currentUserId) && (
+              <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                {isVi
+                  ? "Lưu ý: Đây là thử thách do chính bạn đăng — khi tự phá giải chỉ nhận +20đ bài viết cơ bản (không nhân hệ số)."
+                  : "Note: This is your own challenge — solving it earns only the +20 base solution points."}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Banner trạng thái đang nạp hoặc đang chỉnh sửa bài giải mã */}
         {isLoadingEdit && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300">
@@ -1084,12 +1434,12 @@ export default function GVGMatchupTab({
             {/* Mode Switcher Toggle: GVG vs Arena */}
             <div
               className={`flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 min-w-0 sm:flex-none sm:inline-flex sm:w-auto ${
-                isEditing ? "opacity-65" : ""
+                isDefenseLocked ? "opacity-65" : ""
               }`}
             >
               <button
                 type="button"
-                disabled={isEditing}
+                disabled={isDefenseLocked}
                 onClick={() => onModeChange("gvg")}
                 className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
                   isGvg
@@ -1097,10 +1447,10 @@ export default function GVGMatchupTab({
                     : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
                 title={
-                  isEditing
+                  isDefenseLocked
                     ? isVi
-                      ? "Không thể đổi chế độ khi đang sửa bài giải mã"
-                      : "Cannot switch mode while editing"
+                      ? "Không thể đổi chế độ khi đội hình phòng thủ đang khóa"
+                      : "Cannot switch mode while defense team is locked"
                     : isVi
                     ? "Chế độ GVG: Tối đa 3 tướng mỗi bên"
                     : "GVG Mode: Up to 3 heroes per side"
@@ -1113,7 +1463,7 @@ export default function GVGMatchupTab({
 
               <button
                 type="button"
-                disabled={isEditing}
+                disabled={isDefenseLocked}
                 onClick={() => onModeChange("arena")}
                 className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
                   !isGvg
@@ -1121,10 +1471,10 @@ export default function GVGMatchupTab({
                     : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
                 title={
-                  isEditing
+                  isDefenseLocked
                     ? isVi
-                      ? "Không thể đổi chế độ khi đang sửa bài giải mã"
-                      : "Cannot switch mode while editing"
+                      ? "Không thể đổi chế độ khi đội hình phòng thủ đang khóa"
+                      : "Cannot switch mode while defense team is locked"
                     : isVi
                     ? "Chế độ Arena: Tối đa 4 tướng mỗi bên"
                     : "Arena Mode: Up to 4 heroes per side"
@@ -1169,7 +1519,7 @@ export default function GVGMatchupTab({
                 <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                   <button
                     type="button"
-                    disabled={isEditing}
+                    disabled={isDefenseLocked}
                     onClick={() => {
                       onSwapTeams();
                       setMobileActionsOpen(false);
@@ -1181,7 +1531,7 @@ export default function GVGMatchupTab({
                   </button>
                   <button
                     type="button"
-                    disabled={isEditing}
+                    disabled={isDefenseLocked}
                     onClick={() => {
                       onClearEnemy();
                       setMobileActionsOpen(false);
@@ -1220,7 +1570,7 @@ export default function GVGMatchupTab({
                   <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                   <button
                     type="button"
-                    disabled={isEditing}
+                    disabled={isDefenseLocked}
                     onClick={() => {
                       setStrategyNote("");
                       setShowNote(false);
@@ -1241,7 +1591,7 @@ export default function GVGMatchupTab({
           <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
             <button
               type="button"
-              disabled={isEditing}
+              disabled={isDefenseLocked}
               onClick={onSwapTeams}
               className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
               title={isVi ? "Đổi phe Phòng thủ và Tấn công" : "Swap Defense and Offense teams"}
@@ -1252,7 +1602,7 @@ export default function GVGMatchupTab({
 
             <button
               type="button"
-              disabled={isEditing}
+              disabled={isDefenseLocked}
               onClick={onClearEnemy}
               className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
               title={isVi ? "Xóa tướng phòng thủ" : "Clear defense heroes"}
@@ -1273,7 +1623,7 @@ export default function GVGMatchupTab({
           <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
             <button
               type="button"
-              disabled={isEditing}
+              disabled={isDefenseLocked}
               onClick={() => {
                 setStrategyNote("");
                 setShowNote(false);
@@ -1347,13 +1697,15 @@ export default function GVGMatchupTab({
 
             <button
               type="button"
-              disabled={isSaving || isLoadingEdit || !canSaveOrUpdate}
+              disabled={isSaving || isLoadingEdit || isLoadingChallenge || !canSaveOrUpdate}
               onClick={handleSaveStrategy}
               className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap ${
                 !canSaveOrUpdate
                   ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 opacity-75 cursor-not-allowed"
                   : isEditing
                   ? "bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white shadow-xs"
+                  : isSolvingChallenge
+                  ? "bg-amber-600 hover:bg-amber-500 active:scale-[0.99] text-white shadow-xs"
                   : "bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] text-white"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
               title={
@@ -1370,6 +1722,10 @@ export default function GVGMatchupTab({
                   ? isVi
                     ? "Cập nhật đội hình công, Bond/Gear, Tag và Ghi chú (giữ nguyên lượt thích)"
                     : "Update offense team, equipment, tags & note (preserves votes)"
+                  : isSolvingChallenge
+                  ? isVi
+                    ? "Lưu đội hình giải mã và hoàn thành Thử Thách để nhận thưởng"
+                    : "Save solution and complete the Challenge for bonus rewards"
                   : isVi
                   ? "Lưu và chia sẻ đội hình giải mã này lên cộng đồng"
                   : "Save and share this counter strategy with the community"
@@ -1381,6 +1737,8 @@ export default function GVGMatchupTab({
                 <Lock className="h-3.5 w-3.5 shrink-0" />
               ) : isEditing ? (
                 <Edit3 className="h-3.5 w-3.5 shrink-0" />
+              ) : isSolvingChallenge ? (
+                <Flame className="h-3.5 w-3.5 shrink-0" />
               ) : (
                 <CloudUpload className="h-3.5 w-3.5 shrink-0" />
               )}
@@ -1405,6 +1763,10 @@ export default function GVGMatchupTab({
                   ? isVi
                     ? "Cần Contributor"
                     : "Contributor Only"
+                  : isSolvingChallenge
+                  ? isVi
+                    ? "Lưu & Phá Giải Thử Thách"
+                    : "Save & Solve Challenge"
                   : t("matchup_save", "Lưu Chiến Thuật")}
               </span>
             </button>
@@ -1492,7 +1854,7 @@ export default function GVGMatchupTab({
             <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
               <Swords className="h-3.5 w-3.5" />
               <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
-              {isEditing && (
+              {isDefenseLocked && (
                 <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30 normal-case tracking-normal">
                   <Lock className="h-2.5 w-2.5" />
                   {isVi ? "Đã khóa" : "Locked"}
@@ -1512,11 +1874,11 @@ export default function GVGMatchupTab({
                   slotIndex={idx}
                   label={isVi ? `Thủ ${idx + 1}` : `Def ${idx + 1}`}
                   hideLabelOnMobile={!isGvg}
-                  disabled={isEditing}
+                  disabled={isDefenseLocked}
                   teamType="enemy"
                   character={char}
-                  bond={null}
-                  gears={[]}
+                  bond={activeChallenge ? char?.bond || null : null}
+                  gears={activeChallenge ? char?.gears || [] : []}
                   onRemove={onRemoveSlot}
                   onSelectSlot={onSelectSlot}
                   isSelected={selectedSlotId === `enemy-${idx}`}

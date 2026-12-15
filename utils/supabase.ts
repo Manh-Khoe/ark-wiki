@@ -98,19 +98,21 @@ export function getUserAvatar(
 }
 
 /**
- * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ, trừ điểm phạt nếu có)
+ * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ + điểm thưởng Thử Thách, trừ điểm phạt nếu có)
  */
 export function calculateContributorPoints(
   totalCounters: number = 0,
   totalUpvotes: number = 0,
   penaltyPoints: number = 0,
-  totalDonated: number = 0
+  totalDonated: number = 0,
+  challengeBonusPoints: number = 0
 ): number {
   const donatedBonus = Math.floor(Math.max(0, Number(totalDonated || 0)) / 1000) * 50;
   const raw =
     Number(totalCounters || 0) * 20 +
     Number(totalUpvotes || 0) * 100 +
-    donatedBonus -
+    donatedBonus +
+    Number(challengeBonusPoints || 0) -
     Number(penaltyPoints || 0);
   return Math.max(0, raw);
 }
@@ -394,6 +396,7 @@ export interface ContributorLeaderboardItem {
   custom_title?: string | null;
   penalty_points?: number | null;
   total_donated?: number;
+  challenge_bonus_points?: number | null;
   total_counters: number;
   total_upvotes: number;
   total_points: number;
@@ -1631,6 +1634,44 @@ export async function toggleChallengeBoost(
       hasBoosted: isCurrentlyBoosted,
       error: err?.message || "Không thể cập nhật +1 Cần giải!",
     };
+  }
+}
+
+/**
+ * Tính tổng điểm thưởng Thử Thách (đã phá giải hợp lệ, không tự hỏi tự giải) cho 1 user:
+ * - Người đăng kèo (author_id) khi kèo được giải: +20đ
+ * - Người phá giải đầu tiên (solver_id): +(reward_multiplier - 1) * 20đ (x2 -> +20đ thêm, x3 -> +40đ thêm ngoài +20đ từ bảng counters)
+ */
+export async function fetchUserChallengeBonusPoints(
+  targetUserId: string
+): Promise<number> {
+  if (!isSupabaseConfigured || !targetUserId) return 0;
+  try {
+    const { data, error } = await supabase
+      .from("challenges")
+      .select("author_id, solver_id, reward_multiplier, solved_by_counter_id")
+      .eq("status", "solved")
+      .not("solved_by_counter_id", "is", null)
+      .not("solver_id", "is", null)
+      .or(`author_id.eq.${targetUserId},solver_id.eq.${targetUserId}`);
+
+    if (error || !data) return 0;
+
+    let bonus = 0;
+    data.forEach((row: any) => {
+      if (!row.solver_id || row.solver_id === row.author_id) return;
+      if (row.author_id === targetUserId) {
+        bonus += 20;
+      }
+      if (row.solver_id === targetUserId) {
+        const mult = Number(row.reward_multiplier || 2);
+        bonus += Math.max(1, mult - 1) * 20;
+      }
+    });
+
+    return bonus;
+  } catch {
+    return 0;
   }
 }
 

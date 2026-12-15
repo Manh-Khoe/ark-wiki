@@ -13,6 +13,9 @@ import {
   matchesVietnameseSearch,
   formatShortCharName,
   sanitizeTextInput,
+  ChallengeConfig,
+  DEFAULT_CHALLENGE_CONFIG,
+  fetchChallengeConfig,
 } from "@/utils/supabase";
 import {
   getBondById,
@@ -42,6 +45,8 @@ import {
   Clock,
   Check,
   RotateCcw,
+  Flame,
+  Sliders,
 } from "lucide-react";
 import CustomSelect from "@/components/ui/CustomSelect";
 import BackToTopButton from "@/components/ui/BackToTopButton";
@@ -79,6 +84,24 @@ export interface EmptyMatchupItem {
   defense_team: TeamMemberDetail[];
 }
 
+export interface AdminChallengeItem {
+  id: string;
+  matchup_id: string;
+  author_id: string;
+  note: string;
+  status: "open" | "solved" | "closed";
+  solved_by_counter_id: string | null;
+  solver_id: string | null;
+  reward_multiplier: number | null;
+  created_at: string;
+  solved_at: string | null;
+  mode: "gvg" | "arena";
+  boosts_count: number;
+  authorProfile?: AuthorProfile | null;
+  solverProfile?: AuthorProfile | null;
+  defense_team: TeamMemberDetail[];
+}
+
 interface AdminModerationTabProps {
   characterMap: Map<string, MasterCharacterItem>;
   currentUser: User | null;
@@ -105,7 +128,7 @@ export default function AdminModerationTab({
 }: AdminModerationTabProps) {
   const { hideNsfwBonds } = useLanguage();
   const [modSubTab, setModSubTab] = useState<
-    "counters" | "empty_matchups" | "users" | "donations"
+    "counters" | "empty_matchups" | "users" | "donations" | "challenges"
   >("counters");
 
   // Counters Moderation state
@@ -146,6 +169,27 @@ export default function AdminModerationTab({
   const [donationsList, setDonationsList] = useState<DonationRecord[]>([]);
   const [loadingDonations, setLoadingDonations] = useState(false);
   const [processingDonationId, setProcessingDonationId] = useState<string | null>(null);
+
+  // Challenges & Dynamic Config state (4.3 Thử Thách & Cấu Hình)
+  const [challengeConfig, setChallengeConfig] = useState<ChallengeConfig>(
+    DEFAULT_CHALLENGE_CONFIG
+  );
+  const [challengeConfigDraft, setChallengeConfigDraft] = useState<ChallengeConfig>(
+    DEFAULT_CHALLENGE_CONFIG
+  );
+  const [loadingChallengeConfig, setLoadingChallengeConfig] = useState(false);
+  const [savingChallengeConfig, setSavingChallengeConfig] = useState(false);
+  const [challengesList, setChallengesList] = useState<AdminChallengeItem[]>([]);
+  const [loadingChallenges, setLoadingChallenges] = useState(false);
+  const [deletingChallengeId, setDeletingChallengeId] = useState<string | null>(null);
+  const [challengeStatusFilter, setChallengeStatusFilter] = useState<
+    "all" | "open" | "solved" | "closed"
+  >("all");
+  const [challengeModeFilter, setChallengeModeFilter] = useState<
+    "all" | "GVG" | "Arena"
+  >("all");
+  const [challengeSearch, setChallengeSearch] = useState("");
+  const [challengeVisibleCount, setChallengeVisibleCount] = useState<number>(15);
 
   // 1. Fetch Counters & Detailed Team Members (with bond & gears)
   const fetchModerationCounters = async () => {
@@ -395,6 +439,301 @@ export default function AdminModerationTab({
     }
   };
 
+  // Tải Cấu hình Động & Danh sách Thử Thách (4.3)
+  const fetchAdminChallengesAndConfig = async () => {
+    if (!isSupabaseConfigured) return;
+    setLoadingChallengeConfig(true);
+    setLoadingChallenges(true);
+    try {
+      const [configData, { data: rawChallenges, error: chErr }] = await Promise.all([
+        fetchChallengeConfig().catch(() => DEFAULT_CHALLENGE_CONFIG),
+        supabase
+          .from("challenges")
+          .select(
+            "id, matchup_id, author_id, note, status, solved_by_counter_id, solver_id, reward_multiplier, created_at, solved_at, matchups(id, mode)"
+          )
+          .order("created_at", { ascending: false })
+          .limit(200),
+      ]);
+
+      setChallengeConfig(configData);
+      setChallengeConfigDraft(configData);
+      setLoadingChallengeConfig(false);
+
+      if (chErr) throw chErr;
+
+      const list = rawChallenges || [];
+      if (list.length === 0) {
+        setChallengesList([]);
+        return;
+      }
+
+      const profileIds = Array.from(
+        new Set(
+          list
+            .flatMap((c: any) => [c.author_id, c.solver_id])
+            .filter(Boolean)
+        )
+      ) as string[];
+      const matchupIds = Array.from(
+        new Set(list.map((c: any) => c.matchup_id).filter(Boolean))
+      ) as string[];
+      const challengeIds = list.map((c: any) => c.id).filter(Boolean) as string[];
+
+      const [
+        { data: profRows },
+        { data: defRows },
+        { data: boostRows },
+      ] = await Promise.all([
+        profileIds.length > 0
+          ? supabase
+              .from("profiles")
+              .select("id, display_name, ingame_name, avatar_url, custom_avatar_url, role")
+              .in("id", profileIds)
+          : Promise.resolve({ data: [] as any[] }),
+        matchupIds.length > 0
+          ? supabase
+              .from("team_members")
+              .select("parent_id, character_name, slot_index, bond_id, gears")
+              .in("parent_id", matchupIds)
+              .eq("team_type", "defense")
+              .order("slot_index", { ascending: true })
+          : Promise.resolve({ data: [] as any[] }),
+        challengeIds.length > 0
+          ? supabase
+              .from("challenge_boosts")
+              .select("challenge_id")
+              .in("challenge_id", challengeIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+
+      const profMap = new Map<string, AuthorProfile>();
+      (profRows || []).forEach((p: any) => {
+        if (p?.id) profMap.set(p.id, p);
+      });
+
+      const defMap = new Map<string, TeamMemberDetail[]>();
+      (defRows || []).forEach((m: any) => {
+        const arr = defMap.get(m.parent_id) || [];
+        arr.push({
+          character_name: m.character_name,
+          slot_index: m.slot_index,
+          bond_id: m.bond_id,
+          gears: Array.isArray(m.gears) ? m.gears : [],
+        });
+        defMap.set(m.parent_id, arr);
+      });
+
+      const boostCountMap = new Map<string, number>();
+      (boostRows || []).forEach((b: any) => {
+        if (b?.challenge_id) {
+          boostCountMap.set(b.challenge_id, (boostCountMap.get(b.challenge_id) || 0) + 1);
+        }
+      });
+
+      const hydrated: AdminChallengeItem[] = list.map((c: any) => {
+        const matchupRel = Array.isArray(c.matchups) ? c.matchups[0] : c.matchups;
+        const defTeam = defMap.get(c.matchup_id) || [];
+        const resolvedMode: "gvg" | "arena" =
+          matchupRel?.mode === "arena" || defTeam.length > 3 ? "arena" : "gvg";
+
+        return {
+          id: c.id,
+          matchup_id: c.matchup_id,
+          author_id: c.author_id,
+          note: c.note || "",
+          status: c.status,
+          solved_by_counter_id: c.solved_by_counter_id || null,
+          solver_id: c.solver_id || null,
+          reward_multiplier: c.reward_multiplier ?? null,
+          created_at: c.created_at,
+          solved_at: c.solved_at || null,
+          mode: resolvedMode,
+          boosts_count: boostCountMap.get(c.id) || 0,
+          authorProfile: profMap.get(c.author_id) || null,
+          solverProfile: c.solver_id ? profMap.get(c.solver_id) || null : null,
+          defense_team: defTeam,
+        };
+      });
+
+      setChallengesList(hydrated);
+    } catch (err: any) {
+      console.error("Lỗi khi tải Thử Thách & Cấu hình:", err);
+      showToast(err?.message || "Không thể tải danh sách Thử Thách!", "error");
+    } finally {
+      setLoadingChallengeConfig(false);
+      setLoadingChallenges(false);
+    }
+  };
+
+  const handleSaveChallengeConfig = async () => {
+    const nextConfig: ChallengeConfig = {
+      max_open_per_user: Math.max(1, Math.floor(Number(challengeConfigDraft.max_open_per_user) || 1)),
+      max_daily_per_user: Math.max(1, Math.floor(Number(challengeConfigDraft.max_daily_per_user) || 1)),
+      default_spam_penalty: Math.max(0, Math.floor(Number(challengeConfigDraft.default_spam_penalty) || 0)),
+      x3_boost_threshold: Math.max(2, Math.floor(Number(challengeConfigDraft.x3_boost_threshold) || 2)),
+    };
+
+    setSavingChallengeConfig(true);
+    try {
+      const { error } = await supabase.from("system_settings").upsert(
+        {
+          key: "challenge_config",
+          value: nextConfig,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "key" }
+      );
+      if (error) throw error;
+
+      setChallengeConfig(nextConfig);
+      setChallengeConfigDraft(nextConfig);
+      showToast("Đã lưu cấu hình Thử Thách thành công!");
+    } catch (err: any) {
+      showToast(err?.message || "Không thể lưu cấu hình!", "error");
+    } finally {
+      setSavingChallengeConfig(false);
+    }
+  };
+
+  const handleDeleteChallengeDirect = (item: AdminChallengeItem) => {
+    const authorName = getPublicDisplayName(item.authorProfile);
+    openConfirmModal({
+      title: "Xác nhận xóa Thử Thách",
+      message: `Xóa vĩnh viễn Thử Thách của "${authorName}" (không trừ điểm tác giả)? Các lượt +1 Cần giải đi kèm cũng sẽ bị xóa.`,
+      confirmText: "Xóa Thử Thách",
+      cancelText: "Hủy",
+      isDanger: true,
+      onConfirm: async () => {
+        setDeletingChallengeId(item.id);
+        try {
+          const { error } = await supabase.rpc("admin_delete_challenge", {
+            p_challenge_id: item.id,
+            p_penalty_points: 0,
+          });
+          if (error) throw error;
+          setChallengesList((prev) => prev.filter((c) => c.id !== item.id));
+          window.dispatchEvent(new Event("ark-challenges-updated"));
+          showToast("Đã xóa thử thách thành công!");
+        } catch (err: any) {
+          showToast(err?.message || "Không thể xóa thử thách!", "error");
+        } finally {
+          setDeletingChallengeId(null);
+        }
+      },
+    });
+  };
+
+  const handleDeleteChallengeWithPenalty = (item: AdminChallengeItem) => {
+    const authorName = getPublicDisplayName(item.authorProfile);
+    let penaltyPoints = Math.max(
+      0,
+      Number(challengeConfig.default_spam_penalty ?? 50)
+    );
+
+    const ModalContent = () => {
+      const [localPenalty, setLocalPenalty] = useState(penaltyPoints);
+      const handleChangePenalty = (val: number) => {
+        const sanitized = Math.max(0, isNaN(val) ? 0 : Math.floor(val));
+        setLocalPenalty(sanitized);
+        penaltyPoints = sanitized;
+      };
+
+      return (
+        <div className="space-y-3 mt-1">
+          <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+            <div className="font-bold text-slate-800 dark:text-slate-100">
+              Tác giả: {authorName}
+            </div>
+            <p className="text-slate-600 dark:text-slate-300 line-clamp-2 italic">
+              &ldquo;{item.note}&rdquo;
+            </p>
+          </div>
+
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 space-y-2.5 text-left">
+            <div className="flex items-center gap-2 text-rose-600 dark:text-rose-400 font-bold text-xs">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span>Phạt Điểm Chống Spam Tác Giả</span>
+            </div>
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+              Thử thách rác sẽ bị xóa vĩnh viễn và cộng dồn điểm phạt trực tiếp
+              vào tài khoản của <strong>{authorName}</strong>.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <input
+                type="number"
+                min={0}
+                step={10}
+                value={localPenalty}
+                onChange={(e) => handleChangePenalty(Number(e.target.value))}
+                className="w-24 rounded-lg border border-rose-400/50 bg-white dark:bg-slate-950 px-2.5 py-1.5 text-xs font-extrabold text-rose-600 dark:text-rose-400 outline-none focus:border-rose-500"
+              />
+              <button
+                type="button"
+                onClick={() => handleChangePenalty(25)}
+                className="px-2 py-1.5 rounded-lg font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition-colors"
+              >
+                25đ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChangePenalty(50)}
+                className="px-2 py-1.5 rounded-lg font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition-colors"
+              >
+                50đ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChangePenalty(100)}
+                className="px-2 py-1.5 rounded-lg font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition-colors"
+              >
+                100đ
+              </button>
+              <button
+                type="button"
+                onClick={() => handleChangePenalty(0)}
+                className="px-2 py-1.5 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+              >
+                0đ
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    openConfirmModal({
+      title: "Xóa Rác & Phạt Tác Giả Thử Thách",
+      message: "Bạn có chắc chắn muốn xóa thử thách vi phạm này không?",
+      confirmText: "Xóa Rác & Phạt",
+      cancelText: "Hủy",
+      isDanger: true,
+      children: <ModalContent />,
+      onConfirm: async () => {
+        setDeletingChallengeId(item.id);
+        try {
+          const { error } = await supabase.rpc("admin_delete_challenge", {
+            p_challenge_id: item.id,
+            p_penalty_points: penaltyPoints,
+          });
+          if (error) throw error;
+          setChallengesList((prev) => prev.filter((c) => c.id !== item.id));
+          window.dispatchEvent(new Event("ark-challenges-updated"));
+          showToast(
+            penaltyPoints > 0
+              ? `Đã xóa thử thách rác và phạt ${penaltyPoints}đ tác giả!`
+              : "Đã xóa thử thách thành công!"
+          );
+        } catch (err: any) {
+          showToast(err?.message || "Lỗi khi xóa & phạt thử thách!", "error");
+        } finally {
+          setDeletingChallengeId(null);
+        }
+      },
+    });
+  };
+
   useEffect(() => {
     if (modSubTab === "counters") fetchModerationCounters();
     if (modSubTab === "empty_matchups") fetchEmptyMatchups();
@@ -403,7 +742,48 @@ export default function AdminModerationTab({
       fetchDonations();
       if (usersList.length === 0) fetchUsers();
     }
+    if (modSubTab === "challenges") {
+      fetchAdminChallengesAndConfig();
+    }
   }, [modSubTab]);
+
+  useEffect(() => {
+    setChallengeVisibleCount(15);
+  }, [challengeStatusFilter, challengeModeFilter, challengeSearch]);
+
+  const filteredChallenges = useMemo(() => {
+    return challengesList.filter((item) => {
+      if (challengeStatusFilter !== "all" && item.status !== challengeStatusFilter) {
+        return false;
+      }
+      if (
+        challengeModeFilter !== "all" &&
+        item.mode.toUpperCase() !== challengeModeFilter.toUpperCase()
+      ) {
+        return false;
+      }
+      if (challengeSearch.trim()) {
+        const authorName = item.authorProfile ? getPublicDisplayName(item.authorProfile) : "";
+        const solverName = item.solverProfile ? getPublicDisplayName(item.solverProfile) : "";
+        const defNames = item.defense_team.map((m) => m.character_name).join(" ");
+        const haystack = `${authorName} ${solverName} ${item.note} ${defNames}`;
+        if (!matchesVietnameseSearch(haystack, challengeSearch)) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [
+    challengesList,
+    challengeStatusFilter,
+    challengeModeFilter,
+    challengeSearch,
+  ]);
+
+  const visibleChallenges = useMemo(
+    () => filteredChallenges.slice(0, challengeVisibleCount),
+    [filteredChallenges, challengeVisibleCount]
+  );
 
   const userProfileMap = useMemo(() => {
     const map = new Map<string, any>();
@@ -1222,6 +1602,17 @@ export default function AdminModerationTab({
           }`}
         >
           4. Duyệt Đóng Góp ({donationsList.filter((d) => !d.is_verified).length} chờ)
+        </button>
+        <button
+          type="button"
+          onClick={() => setModSubTab("challenges")}
+          className={`pb-2.5 transition-colors relative whitespace-nowrap ${
+            modSubTab === "challenges"
+              ? "text-amber-500 border-b-2 border-amber-500 font-black"
+              : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+          }`}
+        >
+          4.3 Thử Thách &amp; Cấu Hình ({challengesList.filter((c) => c.status === "open").length} mở)
         </button>
       </div>
 
@@ -2379,6 +2770,373 @@ export default function AdminModerationTab({
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Sub-tab 4.3: Thử Thách & Cấu Hình */}
+      {modSubTab === "challenges" && (
+        <div className="space-y-4">
+          {/* Phần A: Cấu hình Động (system_settings.challenge_config) */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Sliders className="h-4 w-4 text-cyan-500 shrink-0" />
+                  <span>Cấu Hình Động Hệ Thống Thử Thách</span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Thay đổi có hiệu lực ngay trên toàn bộ trang Thử Thách và luồng tính điểm.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={savingChallengeConfig || loadingChallengeConfig}
+                onClick={handleSaveChallengeConfig}
+                className="min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 px-3.5 py-1.5 text-xs font-bold text-white transition disabled:opacity-50 self-start sm:self-auto whitespace-nowrap"
+              >
+                {savingChallengeConfig ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                ) : (
+                  <Save className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span>Lưu Cấu Hình</span>
+              </button>
+            </div>
+
+            {loadingChallengeConfig ? (
+              <div className="py-4 flex justify-center">
+                <Loader2 className="h-5 w-5 animate-spin text-cyan-500" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    Giới hạn kèo mở / người
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={challengeConfigDraft.max_open_per_user}
+                    onChange={(e) =>
+                      setChallengeConfigDraft((prev) => ({
+                        ...prev,
+                        max_open_per_user: Math.max(1, Number(e.target.value) || 1),
+                      }))
+                    }
+                    className="w-full min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    Giới hạn tạo mới / ngày / người
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={challengeConfigDraft.max_daily_per_user}
+                    onChange={(e) =>
+                      setChallengeConfigDraft((prev) => ({
+                        ...prev,
+                        max_daily_per_user: Math.max(1, Number(e.target.value) || 1),
+                      }))
+                    }
+                    className="w-full min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    Điểm phạt spam mặc định
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step={5}
+                    value={challengeConfigDraft.default_spam_penalty}
+                    onChange={(e) =>
+                      setChallengeConfigDraft((prev) => ({
+                        ...prev,
+                        default_spam_penalty: Math.max(0, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="w-full min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 outline-none focus:border-cyan-500"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                    Mốc người cần giải bật x3
+                  </label>
+                  <input
+                    type="number"
+                    min={2}
+                    value={challengeConfigDraft.x3_boost_threshold}
+                    onChange={(e) =>
+                      setChallengeConfigDraft((prev) => ({
+                        ...prev,
+                        x3_boost_threshold: Math.max(2, Number(e.target.value) || 2),
+                      }))
+                    }
+                    className="w-full min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 outline-none focus:border-cyan-500"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Phần B: Danh sách & Kiểm duyệt Thử Thách */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+                  <Flame className="h-4 w-4 text-amber-500 shrink-0" />
+                  <span>Danh Sách Thử Thách Cộng Đồng</span>
+                  <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[11px] font-bold">
+                    Hiển thị {visibleChallenges.length} / {filteredChallenges.length} thử thách
+                  </span>
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Rà soát đội hình phòng thủ, mô tả yêu cầu và xử lý thử thách rác/spam.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                {(challengeSearch.trim() !== "" ||
+                  challengeStatusFilter !== "all" ||
+                  challengeModeFilter !== "all") && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChallengeSearch("");
+                      setChallengeStatusFilter("all");
+                      setChallengeModeFilter("all");
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-[11px] font-bold text-slate-600 dark:text-slate-300 transition-colors"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    <span>Đặt lại</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={fetchAdminChallengesAndConfig}
+                  className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                >
+                  <RefreshCw
+                    className={`h-3.5 w-3.5 ${loadingChallenges ? "animate-spin" : ""}`}
+                  />
+                  <span>Làm mới</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Bộ lọc */}
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <div className="sm:col-span-6 relative">
+                <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={challengeSearch}
+                  onChange={(e) => setChallengeSearch(e.target.value)}
+                  placeholder="Tìm tướng phòng thủ, tác giả hoặc ghi chú..."
+                  className="w-full min-h-[38px] rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white outline-none focus:border-cyan-500"
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <CustomSelect
+                  value={challengeStatusFilter}
+                  onChange={(val) =>
+                    setChallengeStatusFilter(val as "all" | "open" | "solved" | "closed")
+                  }
+                  ariaLabel="Lọc theo trạng thái thử thách"
+                  size="sm"
+                  className="w-full"
+                  options={[
+                    { value: "all", label: "Trạng thái: Tất cả" },
+                    { value: "open", label: "Đang mở" },
+                    { value: "solved", label: "Đã giải" },
+                    { value: "closed", label: "Đã đóng" },
+                  ]}
+                />
+              </div>
+
+              <div className="sm:col-span-3">
+                <CustomSelect
+                  value={challengeModeFilter}
+                  onChange={(val) =>
+                    setChallengeModeFilter(val as "all" | "GVG" | "Arena")
+                  }
+                  ariaLabel="Lọc theo chế độ thử thách"
+                  size="sm"
+                  className="w-full"
+                  options={[
+                    { value: "all", label: "Chế độ: Tất cả" },
+                    { value: "GVG", label: "GVG (3v3)" },
+                    { value: "Arena", label: "Arena (4v4)" },
+                  ]}
+                />
+              </div>
+            </div>
+
+            {loadingChallenges ? (
+              <div className="py-10 flex justify-center">
+                <Loader2 className="h-6 w-6 animate-spin text-amber-500" />
+              </div>
+            ) : visibleChallenges.length === 0 ? (
+              <div className="py-10 text-center text-xs text-slate-500 dark:text-slate-400 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                Không có thử thách nào khớp bộ lọc.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {visibleChallenges.map((item) => {
+                  const totalNeeds = 1 + (item.boosts_count || 0);
+                  const multiplier =
+                    item.reward_multiplier ||
+                    (totalNeeds >= (challengeConfig.x3_boost_threshold || 3) ? 3 : 2);
+                  const authorName = getPublicDisplayName(item.authorProfile);
+                  const solverName = item.solverProfile
+                    ? getPublicDisplayName(item.solverProfile)
+                    : null;
+                  const isBusy = deletingChallengeId === item.id;
+                  const isArena = item.mode === "arena";
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 p-3.5 space-y-3"
+                    >
+                      {/* Top Header */}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
+                              isArena
+                                ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25"
+                                : "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25"
+                            }`}
+                          >
+                            {isArena ? "Arena" : "GVG"}
+                          </span>
+
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                              item.status === "open"
+                                ? "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+                                : item.status === "solved"
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30"
+                                : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700"
+                            }`}
+                          >
+                            {item.status === "open"
+                              ? "Đang mở"
+                              : item.status === "solved"
+                              ? "Đã giải"
+                              : "Đã đóng"}
+                          </span>
+
+                          <span
+                            className={`px-2 py-0.5 rounded text-[10px] font-black border ${
+                              multiplier === 3
+                                ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25"
+                                : "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/25"
+                            }`}
+                          >
+                            x{multiplier} • {totalNeeds} cần giải
+                          </span>
+                        </div>
+
+                        <span className="text-[11px] text-slate-400 whitespace-nowrap">
+                          {new Date(item.created_at).toLocaleString("vi-VN")}
+                        </span>
+                      </div>
+
+                      {/* Defense Team 1-row Grid */}
+                      <div
+                        className={`grid gap-1.5 sm:gap-2 ${
+                          isArena ? "grid-cols-4" : "grid-cols-3"
+                        }`}
+                      >
+                        {item.defense_team.map((member, mIdx) =>
+                          renderCharacterCardWithEquipment(
+                            member,
+                            `ch-${item.id}-def-${mIdx}`,
+                            isArena
+                          )
+                        )}
+                      </div>
+
+                      {/* Note */}
+                      <p className="text-xs text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 px-3 py-2">
+                        {item.note}
+                      </p>
+
+                      {/* Bottom Row: Author/Solver + Actions */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/80 dark:border-slate-800">
+                        <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <UserAvatar
+                              src={getUserAvatar(item.authorProfile)}
+                              name={authorName}
+                              sizeClass="h-5 w-5"
+                            />
+                            <span className="font-semibold text-slate-700 dark:text-slate-200 truncate">
+                              {authorName}
+                            </span>
+                          </div>
+                          {item.status === "solved" && solverName && (
+                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                              • Phá giải bởi <strong>{solverName}</strong>
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleDeleteChallengeDirect(item)}
+                            className="min-h-[32px] inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-200 transition disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Xóa</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleDeleteChallengeWithPenalty(item)}
+                            className="min-h-[32px] inline-flex items-center gap-1 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-600 hover:text-white px-2.5 py-1 text-[11px] font-bold text-rose-600 dark:text-rose-400 transition disabled:opacity-50"
+                          >
+                            {isBusy ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <ShieldAlert className="h-3 w-3" />
+                            )}
+                            <span>Xóa rác &amp; Phạt</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {challengeVisibleCount < filteredChallenges.length && (
+                  <div className="pt-2 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => setChallengeVisibleCount((prev) => prev + 15)}
+                      className="min-h-[38px] px-4 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition"
+                    >
+                      Xem thêm ({filteredChallenges.length - challengeVisibleCount} thử thách còn lại)
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
       <BackToTopButton />

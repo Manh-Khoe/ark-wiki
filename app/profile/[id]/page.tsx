@@ -14,6 +14,7 @@ import {
   getPublicDisplayName,
   getUserAvatar,
   calculateContributorPoints,
+  fetchUserChallengeBonusPoints,
   getSupporterBadge,
   fetchMasterTags,
   TacticalTag,
@@ -47,6 +48,7 @@ export default function PublicProfilePage() {
   const [counters, setCounters] = useState<ProfileCounterItem[]>([]);
   const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
   const [totalDonated, setTotalDonated] = useState<number>(0);
+  const [challengeBonus, setChallengeBonus] = useState<number>(0);
   const [notFound, setNotFound] = useState(false);
 
   // Chống tải lại / nháy loading khi chuyển tab trình duyệt
@@ -138,6 +140,11 @@ export default function PublicProfilePage() {
         );
         setTotalDonated(donatedSum || Number(lbData?.total_donated || 0));
 
+        // 2c. Truy vấn điểm thưởng Thử Thách
+        const bonusPoints = await fetchUserChallengeBonusPoints(userId);
+        if (cancelled) return;
+        setChallengeBonus(Math.max(bonusPoints, Number(lbData?.challenge_bonus_points || 0)));
+
         // 3. Lấy danh sách giải pháp counter đã đóng góp bởi user này
         const { data: rawCounters } = await supabase
           .from("counters")
@@ -221,7 +228,8 @@ export default function PublicProfilePage() {
     totalCounters,
     totalUpvotes,
     profile?.penalty_points ?? stats?.penalty_points ?? 0,
-    totalDonated
+    totalDonated,
+    challengeBonus
   );
   const supporterBadge = getSupporterBadge(totalDonated);
   const rankInfo = getUserRankInfo(totalPoints, customTitle);
@@ -245,7 +253,7 @@ export default function PublicProfilePage() {
                 <UserIcon className="h-3.5 w-3.5" />
               </span>
               <h1 className="text-sm sm:text-lg font-black tracking-tight text-slate-900 dark:text-white uppercase truncate">
-                {t("profile_public_title", "Hồ Sơ Chiến Thuật Gia")}
+                {t("profile_public_title", "Hồ Sơ Chiến Lược Gia")}
               </h1>
             </div>
           </div>

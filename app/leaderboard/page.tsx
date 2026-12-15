@@ -164,7 +164,8 @@ export default function LeaderboardPage() {
               row.total_counters,
               row.total_upvotes,
               penalty,
-              totalDonated
+              totalDonated,
+              Number(row.challenge_bonus_points || 0)
             ),
           };
         })
@@ -236,7 +237,7 @@ export default function LeaderboardPage() {
                 <Trophy className="h-4 w-4" />
               </span>
               <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-                {t("leaderboard_title", "Bảng Xếp Hạng Chiến Thuật Gia")}
+                {t("leaderboard_title", "Bảng Xếp Hạng Chiến Lược Gia")}
               </h1>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -852,9 +853,7 @@ export default function LeaderboardPage() {
               <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-cyan-500" />
-                  {isVi
-                    ? `Bảng Tổng Sắp Toàn Server (Hạng #4 trở đi: ${restOfLeaderboard.length})`
-                    : `Full Server Standings (Rank #4+: ${restOfLeaderboard.length})`}
+                  {isVi ? "Toàn Server" : "All Server"}
                 </h2>
                 <span className="text-xs text-slate-400 hidden sm:inline">
                   {isVi ? "Tự động cập nhật theo số liệu thực chiến" : "Updated automatically"}
