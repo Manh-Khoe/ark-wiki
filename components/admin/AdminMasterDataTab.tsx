@@ -120,6 +120,7 @@ export default function AdminMasterDataTab({
   const gearFileInputRef = useRef<HTMLInputElement>(null);
 
   // Subtab 1: Tướng (`master_characters`)
+  const [showCharForm, setShowCharForm] = useState(false);
   const [editingCharId, setEditingCharId] = useState<string | null>(null);
   const [charMasterSearch, setCharMasterSearch] = useState("");
   const [charElementFilter, setCharElementFilter] = useState<string>("all");
@@ -140,6 +141,7 @@ export default function AdminMasterDataTab({
   });
 
   // Subtab 2: Bond (`master_bonds`)
+  const [showBondForm, setShowBondForm] = useState(false);
   const [bondsList, setBondsList] = useState<MasterBondRecord[]>([]);
   const [editingBondId, setEditingBondId] = useState<string | null>(null);
   const [bondSearch, setBondSearch] = useState("");
@@ -165,6 +167,7 @@ export default function AdminMasterDataTab({
   const [savingBondId, setSavingBondId] = useState<string | null>(null);
 
   // Subtab 3: Gear (`master_gears`)
+  const [showGearForm, setShowGearForm] = useState(false);
   const [gearsList, setGearsList] = useState<MasterGearRecord[]>([]);
   const [editingGearId, setEditingGearId] = useState<string | null>(null);
   const [gearSearch, setGearSearch] = useState("");
@@ -176,6 +179,7 @@ export default function AdminMasterDataTab({
   });
 
   // Subtab 4: Tag Chiến Thuật (`master_tags`)
+  const [showTagForm, setShowTagForm] = useState(false);
   const [tagsList, setTagsList] = useState<MasterTagRecord[]>([]);
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
   const [tagSearch, setTagSearch] = useState("");
@@ -568,6 +572,7 @@ export default function AdminMasterDataTab({
       // Đã lưu thành công -> Xóa danh sách file chờ dọn dẹp
       setPendingUploads([]);
       setEditingCharId(null);
+      setShowCharForm(false);
       setCharForm({
         name: "",
         element: "fire",
@@ -587,6 +592,7 @@ export default function AdminMasterDataTab({
   const handleCancelChar = async () => {
     await cleanupPendingUploads();
     setEditingCharId(null);
+    setShowCharForm(false);
     setCharForm({
       name: "",
       element: "fire",
@@ -741,6 +747,7 @@ export default function AdminMasterDataTab({
 
       setPendingUploads([]);
       setEditingBondId(null);
+      setShowBondForm(false);
       setBondForm({ name: "", name_vi: "", class: "Any", thumbnail_url: "" });
       fetchBonds();
     } catch (err: any) {
@@ -753,6 +760,7 @@ export default function AdminMasterDataTab({
   const handleCancelBond = async () => {
     await cleanupPendingUploads();
     setEditingBondId(null);
+    setShowBondForm(false);
     setBondForm({ name: "", name_vi: "", class: "Any", thumbnail_url: "" });
   };
 
@@ -886,6 +894,7 @@ export default function AdminMasterDataTab({
 
       setPendingUploads([]);
       setEditingGearId(null);
+      setShowGearForm(false);
       setGearForm({ name: "", requires: 4, icon: "", effect: "" });
       fetchGears();
     } catch (err: any) {
@@ -898,6 +907,7 @@ export default function AdminMasterDataTab({
   const handleCancelGear = async () => {
     await cleanupPendingUploads();
     setEditingGearId(null);
+    setShowGearForm(false);
     setGearForm({ name: "", requires: 4, icon: "", effect: "" });
   };
 
@@ -999,6 +1009,7 @@ export default function AdminMasterDataTab({
       }
 
       setEditingTagId(null);
+      setShowTagForm(false);
       setTagForm({
         id: "",
         label: "",
@@ -1125,7 +1136,30 @@ export default function AdminMasterDataTab({
 
       {/* Sub-tab 1: Tướng (Characters) */}
       {masterSubTab === "char" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {!showCharForm && !editingCharId ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCharId(null);
+                  setCharForm({
+                    name: "",
+                    element: "fire",
+                    role: "Warrior",
+                    rarity: 5,
+                    avatar_url: "",
+                    detail_url: "",
+                  });
+                  setShowCharForm(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span>+ Thêm Tướng mới</span>
+              </button>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm max-w-2xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -1138,16 +1172,14 @@ export default function AdminMasterDataTab({
                   ? `Cập Nhật Tướng: ${charForm.name}`
                   : "Thêm Tướng Mới Vào Database"}
               </h3>
-              {editingCharId && (
-                <button
-                  type="button"
-                  onClick={handleCancelChar}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  <span>Hủy sửa</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleCancelChar}
+                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>{editingCharId ? "Hủy sửa" : "Đóng"}</span>
+              </button>
             </div>
 
             <form onSubmit={handleSaveCharMaster} className="space-y-3.5 text-xs">
@@ -1341,6 +1373,7 @@ export default function AdminMasterDataTab({
               </div>
             </form>
           </div>
+          )}
 
           {/* Danh sách Tướng hiện có */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
@@ -1560,6 +1593,7 @@ export default function AdminMasterDataTab({
                           type="button"
                           onClick={() => {
                             setEditingCharId(char.id);
+                            setShowCharForm(true);
                             setCharForm({
                               name: char.name,
                               element: char.element || "fire",
@@ -1636,7 +1670,31 @@ export default function AdminMasterDataTab({
 
       {/* Sub-tab 2: Bond (Bonds) */}
       {masterSubTab === "bond" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {!showBondForm && !editingBondId && !isQuickTranslateMode ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingBondId(null);
+                  setBondForm({ name: "", name_vi: "", class: "Any", thumbnail_url: "" });
+                  setShowBondForm(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span>+ Thêm Bond mới</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsQuickTranslateMode(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20"
+              >
+                <Languages className="h-3.5 w-3.5" />
+                <span>Bảng Dịch Nhanh Tiếng Việt</span>
+              </button>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -1660,16 +1718,17 @@ export default function AdminMasterDataTab({
                   <Languages className="h-3.5 w-3.5" />
                   <span>{isQuickTranslateMode ? "Quay lại Form Quản Lý" : "Bảng Dịch Nhanh Tiếng Việt"}</span>
                 </button>
-                {editingBondId && !isQuickTranslateMode && (
-                  <button
-                    type="button"
-                    onClick={handleCancelBond}
-                    className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    <span>Hủy sửa</span>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isQuickTranslateMode) setIsQuickTranslateMode(false);
+                    handleCancelBond();
+                  }}
+                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
+                >
+                  <X className="h-3.5 w-3.5" />
+                  <span>{editingBondId ? "Hủy sửa" : "Đóng"}</span>
+                </button>
               </div>
             </div>
 
@@ -1980,6 +2039,7 @@ export default function AdminMasterDataTab({
               </form>
             )}
           </div>
+          )}
 
           {/* Danh sách Bond hiện có */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm space-y-4">
@@ -2182,6 +2242,7 @@ export default function AdminMasterDataTab({
                         onClick={() => {
                           setIsQuickTranslateMode(false);
                           setEditingBondId(bond.id);
+                          setShowBondForm(true);
                           setBondForm({
                             name: bond.name,
                             name_vi: bond.name_vi || "",
@@ -2228,7 +2289,23 @@ export default function AdminMasterDataTab({
 
       {/* Sub-tab 3: Set Gear (Gears) */}
       {masterSubTab === "gear" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {!showGearForm && !editingGearId ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingGearId(null);
+                  setGearForm({ name: "", requires: 4, icon: "", effect: "" });
+                  setShowGearForm(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span>+ Thêm Set Gear mới</span>
+              </button>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm max-w-2xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -2241,16 +2318,14 @@ export default function AdminMasterDataTab({
                   ? `Cập Nhật Set Gear: ${gearForm.name}`
                   : "Thêm Set Gear Mới Vào Database"}
               </h3>
-              {editingGearId && (
-                <button
-                  type="button"
-                  onClick={handleCancelGear}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  <span>Hủy sửa</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleCancelGear}
+                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>{editingGearId ? "Hủy sửa" : "Đóng"}</span>
+              </button>
             </div>
 
             <form onSubmit={handleSaveGear} className="space-y-3.5 text-xs">
@@ -2400,6 +2475,7 @@ export default function AdminMasterDataTab({
               </div>
             </form>
           </div>
+          )}
 
           {/* Danh sách Gear hiện có */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
@@ -2419,7 +2495,7 @@ export default function AdminMasterDataTab({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 max-h-[500px] overflow-y-auto pr-1 scrollbar-thin">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
               {gearsList
                 .filter((g) => {
                   if (!gearSearch.trim()) return true;
@@ -2445,6 +2521,7 @@ export default function AdminMasterDataTab({
                           <img
                             src={gear.icon}
                             alt={gear.name}
+                            loading="lazy"
                             className="h-8 w-8 object-contain shrink-0 group-hover:scale-110 transition-transform"
                           />
                         </div>
@@ -2468,6 +2545,7 @@ export default function AdminMasterDataTab({
                         type="button"
                         onClick={() => {
                           setEditingGearId(gear.id);
+                          setShowGearForm(true);
                           setGearForm({
                             name: gear.name,
                             requires: gear.requires,
@@ -2499,7 +2577,29 @@ export default function AdminMasterDataTab({
 
       {/* Sub-tab 4: Tag Chiến Thuật (Tags) with Color Picker */}
       {masterSubTab === "tag" && (
-        <div className="space-y-6">
+        <div className="space-y-4">
+          {!showTagForm && !editingTagId ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTagId(null);
+                  setTagForm({
+                    id: "",
+                    label: "",
+                    color_scheme: "#F59E0B",
+                    sort_order: 10,
+                    is_active: true,
+                  });
+                  setShowTagForm(true);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <Plus className="h-4 w-4" />
+                <span>+ Thêm Tag mới</span>
+              </button>
+            </div>
+          ) : (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm max-w-2xl">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
@@ -2512,25 +2612,24 @@ export default function AdminMasterDataTab({
                   ? `Cập Nhật Tag Chiến Thuật: ${tagForm.label}`
                   : "Thêm Tag Chiến Thuật Mới"}
               </h3>
-              {editingTagId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingTagId(null);
-                    setTagForm({
-                      id: "",
-                      label: "",
-                      color_scheme: "#F59E0B",
-                      sort_order: 10,
-                      is_active: true,
-                    });
-                  }}
-                  className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
-                >
-                  <X className="h-3.5 w-3.5" />
-                  <span>Hủy sửa</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingTagId(null);
+                  setShowTagForm(false);
+                  setTagForm({
+                    id: "",
+                    label: "",
+                    color_scheme: "#F59E0B",
+                    sort_order: 10,
+                    is_active: true,
+                  });
+                }}
+                className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>{editingTagId ? "Hủy sửa" : "Đóng"}</span>
+              </button>
             </div>
 
             <form onSubmit={handleSaveTag} className="space-y-3.5 text-xs">
@@ -2765,6 +2864,7 @@ export default function AdminMasterDataTab({
               </div>
             </form>
           </div>
+          )}
 
           {/* Danh sách Tag Chiến Thuật hiện tại */}
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
@@ -2807,83 +2907,88 @@ export default function AdminMasterDataTab({
                   return (
                     <div
                       key={tag.id}
-                      className={`p-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                      className={`p-3 rounded-xl border transition-all flex flex-col gap-2.5 ${
                         tag.is_active
                           ? "border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40"
                           : "border-slate-200/50 dark:border-slate-800/50 bg-slate-100/40 dark:bg-slate-900/40 opacity-70"
                       }`}
                     >
-                      <div className="min-w-0 flex items-center gap-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span
                           style={
                             tag.is_active
                               ? colorClasses.customActiveStyle
                               : colorClasses.customStyle
                           }
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border shrink-0 ${
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border whitespace-nowrap ${
                             tag.is_active
                               ? colorClasses.activeClass
                               : `${colorClasses.bgClass} ${colorClasses.textClass} ${colorClasses.borderClass}`
                           }`}
                         >
-                          <TagIcon className="h-3 w-3" />
-                          {tag.label}
+                          <TagIcon className="h-3 w-3 shrink-0" />
+                          <span>{tag.label}</span>
                         </span>
 
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] font-mono text-slate-400 truncate block">
-                              #{tag.id}
-                            </span>
-                            <span className="text-[9.5px] px-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-500 font-mono">
-                              Thứ tự: {tag.sort_order ?? 10}
-                            </span>
-                          </div>
-                          <span className="text-[10.5px] text-slate-500 dark:text-slate-400 block font-mono">
-                            Màu: {scheme}
-                          </span>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleTagActive(tag)}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-bold border whitespace-nowrap transition-colors ${
+                              tag.is_active
+                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
+                                : "bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700 hover:bg-slate-300 dark:hover:bg-slate-700"
+                            }`}
+                            title={tag.is_active ? "Bấm để tắt" : "Bấm để bật"}
+                          >
+                            {tag.is_active ? "Đang bật" : "Đã tắt"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingTagId(tag.id);
+                              setShowTagForm(true);
+                              setTagForm({
+                                id: tag.slug || "",
+                                label: tag.label,
+                                color_scheme: scheme,
+                                sort_order: tag.sort_order ?? 10,
+                                is_active: tag.is_active ?? true,
+                              });
+                              window.scrollTo({ top: 120, behavior: "smooth" });
+                            }}
+                            className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15"
+                            title="Sửa Tag"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTag(tag.id, tag.label)}
+                            className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/15"
+                            title="Xóa Tag"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleTagActive(tag)}
-                          className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
-                            tag.is_active
-                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
-                              : "bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700 hover:bg-slate-300 dark:hover:bg-slate-700"
-                          }`}
-                          title={tag.is_active ? "Bấm để tắt" : "Bấm để bật"}
-                        >
-                          {tag.is_active ? "Đang bật" : "Đã tắt"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingTagId(tag.id);
-                            setTagForm({
-                              id: tag.slug || "",
-                              label: tag.label,
-                              color_scheme: scheme,
-                              sort_order: tag.sort_order ?? 10,
-                              is_active: tag.is_active ?? true,
-                            });
-                            window.scrollTo({ top: 120, behavior: "smooth" });
-                          }}
-                          className="p-1.5 rounded-lg text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15"
-                          title="Sửa Tag"
-                        >
-                          <Edit3 className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteTag(tag.id, tag.label)}
-                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/15"
-                          title="Xóa Tag"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-mono text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-200/60 dark:border-slate-800/60">
+                        <span className="whitespace-nowrap">
+                          Thứ tự: <strong className="text-slate-700 dark:text-slate-300">{tag.sort_order ?? 10}</strong>
+                        </span>
+                        <span className="whitespace-nowrap">
+                          Màu: <strong className="text-slate-700 dark:text-slate-300">{scheme}</strong>
+                        </span>
+                        {tag.slug ? (
+                          <span className="whitespace-nowrap text-slate-400">
+                            Slug: {tag.slug}
+                          </span>
+                        ) : (
+                          <span className="whitespace-nowrap text-slate-400">
+                            #{tag.id.slice(0, 8)}
+                          </span>
+                        )}
                       </div>
                     </div>
                   );

@@ -155,5 +155,6 @@ _Mục tiêu: Tự chủ hoàn toàn việc cập nhật nội dung game mới v
 - [x] **Giai đoạn 4.25 (Bộ Lọc, Sắp Xếp, Phân Trang & Thống Kê Admin Toàn Diện — Gói 4):**
   - Nâng cấp `CustomSelect.tsx` render qua React Portal (`createPortal`) tự tính hướng mở lên trên khi sát đáy, loại bỏ 100% thẻ `<select>` mặc định ở khu vực Admin.
   - Bổ sung lọc, sắp xếp đa tiêu chí, bộ đếm động + nút `Đặt lại`, gỡ cuộn lồng cố định, phân trang (`24` Tướng/Bond, `15` Counter), `loading="lazy"` và `BackToTopButton` cho `AdminMasterDataTab` & `AdminModerationTab`, cùng dải thống kê cơ cấu thành viên (`Admin • Contributor • Viewer`).
+  - Hoàn thiện UX/UI `/admin`: thu gọn header & form thêm mới (Tướng/Bond/Gear/Tag), sửa Tag card không vỡ chữ, nâng cấp `AdminTelemetryTab` (`formatShortCharName`, sort `CustomSelect`, phân trang 15 mục), lưới Arena 4 cột cho Counter Moderation, Thẻ thành viên dọc trên Mobile và phân tầng cảnh báo mở trên điện thoại cho 2 tab nhập liệu nặng.
 - [ ] **Tính năng Cộng đồng "Thử Thách":** Chế độ đăng bài thách đấu đội hình phòng thủ hóc búa và trao thưởng vinh danh cộng đồng giải mã.
 - [ ] **Trang Chi Tiết Tướng (`/character/[id]`):** Thống kê tỷ lệ xuất hiện (Pick Rate), Top Bond, Top Gear và các tướng thường đi cặp (Synergy) dựa trên dữ liệu thực tế của toàn hệ thống.

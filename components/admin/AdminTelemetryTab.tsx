@@ -1,13 +1,17 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   supabase,
   isSupabaseConfigured,
   MatchupRecord,
   invalidateMetaBuildsCache,
+  formatShortCharName,
+  matchesVietnameseSearch,
 } from "@/utils/supabase";
 import { getElementConfig } from "@/data/mockCharacters";
+import CustomSelect from "@/components/ui/CustomSelect";
+import BackToTopButton from "@/components/ui/BackToTopButton";
 import {
   Sparkles,
   Shield,
@@ -20,6 +24,7 @@ import {
   Swords,
   ChevronRight,
   Eye,
+  ArrowUpDown,
 } from "lucide-react";
 
 export interface MasterCharacterItem {
@@ -74,6 +79,10 @@ export default function AdminTelemetryTab({
     "all" | "gvg" | "arena"
   >("all");
   const [matchupCharSearch, setMatchupCharSearch] = useState("");
+  const [matchupSortBy, setMatchupSortBy] = useState<
+    "default" | "missing_winrate_first" | "winrate_desc" | "winrate_asc"
+  >("default");
+  const [matchupVisibleCount, setMatchupVisibleCount] = useState<number>(15);
   const [editingMatchupId, setEditingMatchupId] = useState<string | null>(null);
   const [matchupForm, setMatchupForm] = useState({
     def_win_rate: 0,
@@ -89,7 +98,7 @@ export default function AdminTelemetryTab({
         .from("matchups")
         .select("*")
         .order("created_at", { ascending: false })
-        .limit(50);
+        .limit(300);
 
       if (error || !matchups) return;
       setMatchupsList(matchups);
@@ -209,6 +218,52 @@ export default function AdminTelemetryTab({
     return [];
   };
 
+  useEffect(() => {
+    setMatchupVisibleCount(15);
+  }, [matchupFilterMode, matchupCharSearch, matchupSortBy]);
+
+  const filteredAndSortedMatchups = useMemo(() => {
+    const filtered = matchupsList.filter((m) => {
+      if (matchupFilterMode !== "all" && m.mode !== matchupFilterMode) {
+        return false;
+      }
+      if (!matchupCharSearch.trim()) return true;
+      const defNames = getDefenseTeamNames(m);
+      return defNames.some((n) => matchesVietnameseSearch(n, matchupCharSearch));
+    });
+
+    if (matchupSortBy === "missing_winrate_first") {
+      filtered.sort((a, b) => {
+        const aMissing = !a.def_win_rate || Number(a.def_win_rate) <= 0 ? 0 : 1;
+        const bMissing = !b.def_win_rate || Number(b.def_win_rate) <= 0 ? 0 : 1;
+        if (aMissing !== bMissing) return aMissing - bMissing;
+        return (
+          new Date(b.created_at || 0).getTime() -
+          new Date(a.created_at || 0).getTime()
+        );
+      });
+    } else if (matchupSortBy === "winrate_desc") {
+      filtered.sort(
+        (a, b) => (Number(b.def_win_rate) || -1) - (Number(a.def_win_rate) || -1)
+      );
+    } else if (matchupSortBy === "winrate_asc") {
+      filtered.sort((a, b) => {
+        const aVal = a.def_win_rate ? Number(a.def_win_rate) : 9999;
+        const bVal = b.def_win_rate ? Number(b.def_win_rate) : 9999;
+        return aVal - bVal;
+      });
+    }
+
+    return filtered;
+  }, [
+    matchupsList,
+    matchupFilterMode,
+    matchupCharSearch,
+    matchupSortBy,
+    defenseMembersMap,
+    characterMap,
+  ]);
+
   const handleSaveMatchupTelemetry = async (matchupId: string) => {
     setSavingMatchup(true);
     try {
@@ -272,9 +327,7 @@ export default function AdminTelemetryTab({
 
           <div className="max-h-80 overflow-y-auto space-y-1 pr-1 scrollbar-thin">
             {characterList
-              .filter((c) =>
-                c.name.toLowerCase().includes(charSearch.toLowerCase().trim())
-              )
+              .filter((c) => matchesVietnameseSearch(c.name, charSearch))
               .map((c) => {
                 const isSelected = selectedCharId === c.id;
                 const hasBuild =
@@ -303,6 +356,7 @@ export default function AdminTelemetryTab({
                           <img
                             src={c.avatar_url}
                             alt={c.name}
+                            loading="lazy"
                             className="h-7 w-7 rounded-lg object-cover group-hover:ring-2 ring-cyan-500 transition-all"
                           />
                           <div className="absolute inset-0 bg-black/40 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -531,38 +585,62 @@ export default function AdminTelemetryTab({
           </div>
         </div>
 
-        {/* Search Tướng trong Matchup */}
-        <div className="relative mb-3 max-w-sm">
-          <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            placeholder="Tìm theo tên tướng thủ..."
-            value={matchupCharSearch}
-            onChange={(e) => setMatchupCharSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white"
-          />
+        {/* Search, Sắp xếp & Bộ đếm Tướng trong Matchup */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Tìm theo tên tướng thủ..."
+              value={matchupCharSearch}
+              onChange={(e) => setMatchupCharSearch(e.target.value)}
+              className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"
+            />
+          </div>
+
+          <div className="flex items-center justify-between sm:justify-end gap-2">
+            <span className="text-[11px] text-slate-400 whitespace-nowrap">
+              Đang hiển thị {Math.min(matchupVisibleCount, filteredAndSortedMatchups.length)} /{" "}
+              {filteredAndSortedMatchups.length} đội hình
+            </span>
+            <CustomSelect
+              value={matchupSortBy}
+              onChange={(val) =>
+                setMatchupSortBy(
+                  val as
+                    | "default"
+                    | "missing_winrate_first"
+                    | "winrate_desc"
+                    | "winrate_asc"
+                )
+              }
+              icon={<ArrowUpDown className="h-3 w-3" />}
+              ariaLabel="Sắp xếp đội hình thủ"
+              size="sm"
+              align="right"
+              options={[
+                { value: "default", label: "Mặc định" },
+                { value: "missing_winrate_first", label: "Chưa có % thắng lên đầu" },
+                { value: "winrate_desc", label: "Tỷ lệ thắng cao → thấp" },
+                { value: "winrate_asc", label: "Tỷ lệ thắng thấp → cao" },
+              ]}
+            />
+          </div>
         </div>
 
         {loadingMatchups ? (
           <div className="py-12 flex justify-center text-slate-400">
             <Loader2 className="h-6 w-6 animate-spin text-rose-500" />
           </div>
-        ) : matchupsList.length === 0 ? (
+        ) : filteredAndSortedMatchups.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-400 italic">
-            Chưa có đề bài phòng thủ nào trong cơ sở dữ liệu.
+            Không tìm thấy đề bài phòng thủ nào phù hợp.
           </div>
         ) : (
+          <>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {matchupsList
-              .filter((m) => {
-                if (matchupFilterMode !== "all" && m.mode !== matchupFilterMode)
-                  return false;
-                if (!matchupCharSearch.trim()) return true;
-                const defNames = getDefenseTeamNames(m);
-                return defNames.some((n) =>
-                  n.toLowerCase().includes(matchupCharSearch.toLowerCase().trim())
-                );
-              })
+            {filteredAndSortedMatchups
+              .slice(0, matchupVisibleCount)
               .map((matchup) => {
                 const defNames = getDefenseTeamNames(matchup);
                 const isEditing = editingMatchupId === matchup.id;
@@ -634,6 +712,7 @@ export default function AdminTelemetryTab({
                                 <img
                                   src={charData.avatar_url}
                                   alt={name}
+                                  loading="lazy"
                                   className="h-6 w-6 rounded-lg object-cover group-hover:ring-2 ring-rose-500 transition-all"
                                 />
                                 <div className="absolute inset-0 bg-black/40 rounded-lg opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -646,8 +725,11 @@ export default function AdminTelemetryTab({
                               </div>
                             )}
                             <div className="min-w-0">
-                              <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block truncate max-w-[90px]">
-                                {charData?.name || name}
+                              <span
+                                title={charData?.name || name}
+                                className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block whitespace-nowrap"
+                              >
+                                {formatShortCharName(charData?.name || name)}
                               </span>
                               {elConfig && (
                                 <span
@@ -759,8 +841,22 @@ export default function AdminTelemetryTab({
                 );
               })}
           </div>
+
+          {matchupVisibleCount < filteredAndSortedMatchups.length && (
+            <div className="pt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setMatchupVisibleCount((prev) => prev + 15)}
+                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                Xem thêm ({filteredAndSortedMatchups.length - matchupVisibleCount} đội hình còn lại)
+              </button>
+            </div>
+          )}
+          </>
         )}
       </div>
+      <BackToTopButton />
     </div>
   );
 }

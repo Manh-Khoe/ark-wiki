@@ -11,7 +11,7 @@ import AdminTelemetryTab, { MasterCharacterItem } from "@/components/admin/Admin
 import AdminMasterDataTab from "@/components/admin/AdminMasterDataTab";
 import AdminModerationTab from "@/components/admin/AdminModerationTab";
 import { ConfirmModal, ImagePreviewModal } from "@/components/admin/AdminModals";
-import { Shield, ShieldAlert, Gift, Sparkles, Database, Users, CheckCircle2, AlertTriangle, Loader2 } from "lucide-react";
+import { ShieldAlert, Gift, Sparkles, Database, Users, CheckCircle2, AlertTriangle, Loader2, Monitor } from "lucide-react";
 
 type AdminTab = "codes" | "meta" | "master" | "moderation";
 
@@ -34,6 +34,10 @@ export default function AdminPage() {
 
   // Tab & Shared Data State
   const [activeTab, setActiveTab] = useState<AdminTab>("codes");
+  const [mobileHeavyUnlocked, setMobileHeavyUnlocked] = useState<{
+    meta: boolean;
+    master: boolean;
+  }>({ meta: false, master: false });
   const [dynamicRoles, setDynamicRoles] = useState<string[]>(STANDARD_ROLES);
   const [dynamicBondClasses, setDynamicBondClasses] = useState<string[]>(STANDARD_BOND_CLASSES);
   const [characterList, setCharacterList] = useState<MasterCharacterItem[]>([]);
@@ -205,24 +209,25 @@ export default function AdminPage() {
 
       {/* Header & Tab Bar */}
       <div className="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
             <BackButton />
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="p-1.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"><Shield className="h-4 w-4" /></span>
-                <h1 className="text-lg font-bold text-slate-900 dark:text-slate-100">Quản Trị Hệ Thống Ark Re:Code</h1>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Bảng điều khiển & Phân phối dữ liệu dành riêng cho Admin</p>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100 truncate">
+                Quản Trị Hệ Thống Ark Re:Code
+              </h1>
+              <p className="hidden md:block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Bảng điều khiển & Phân phối dữ liệu dành riêng cho Admin
+              </p>
             </div>
           </div>
-          <span className="text-[11px] px-2.5 py-1 rounded-full font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 self-start sm:self-auto">
+          <span className="hidden sm:inline-block text-[11px] px-2.5 py-1 rounded-full font-medium bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800/60 shrink-0">
             Admin Control Panel
           </span>
         </div>
 
         {/* 4 Tabs Navigation */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto scrollbar-none border-t border-slate-100 dark:border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-1 overflow-x-auto scrollbar-none border-t border-slate-100 dark:border-slate-800/80">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -230,7 +235,7 @@ export default function AdminPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-all ${
+                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-semibold whitespace-nowrap border-b-2 transition-all ${
                   isActive ? "border-rose-500 text-rose-600 dark:text-rose-400 bg-rose-50/50 dark:bg-rose-950/20" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
@@ -243,29 +248,75 @@ export default function AdminPage() {
       </div>
 
       {/* Main Tab Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
         {activeTab === "codes" && <AdminGiftcodeTab showToast={showToast} openConfirmModal={openConfirmModal} />}
         {activeTab === "meta" && (
-          <AdminTelemetryTab
-            characterList={characterList}
-            setCharacterList={setCharacterList}
-            characterMap={characterMap}
-            showToast={showToast}
-            openImagePreview={openImagePreview}
-          />
+          <>
+            {!mobileHeavyUnlocked.meta && (
+              <div className="md:hidden rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-center space-y-3">
+                <div className="mx-auto h-10 w-10 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Monitor className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
+                  Mục nhập liệu dữ liệu lớn này được tối ưu hiển thị cho máy tính.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileHeavyUnlocked((prev) => ({ ...prev, meta: true }))
+                  }
+                  className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xs hover:opacity-90 transition-opacity"
+                >
+                  Vẫn mở trên điện thoại
+                </button>
+              </div>
+            )}
+            <div className={mobileHeavyUnlocked.meta ? "block" : "hidden md:block"}>
+              <AdminTelemetryTab
+                characterList={characterList}
+                setCharacterList={setCharacterList}
+                characterMap={characterMap}
+                showToast={showToast}
+                openImagePreview={openImagePreview}
+              />
+            </div>
+          </>
         )}
         {activeTab === "master" && (
-          <AdminMasterDataTab
-            characterList={characterList}
-            characterMap={characterMap}
-            dynamicRoles={dynamicRoles}
-            dynamicBondClasses={dynamicBondClasses}
-            setDynamicBondClasses={setDynamicBondClasses}
-            showToast={showToast}
-            openConfirmModal={openConfirmModal}
-            openImagePreview={openImagePreview}
-            onRefreshCharacters={fetchCharacters}
-          />
+          <>
+            {!mobileHeavyUnlocked.master && (
+              <div className="md:hidden rounded-xl border border-amber-500/30 bg-amber-500/10 p-5 text-center space-y-3">
+                <div className="mx-auto h-10 w-10 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <Monitor className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
+                  Mục nhập liệu dữ liệu lớn này được tối ưu hiển thị cho máy tính.
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileHeavyUnlocked((prev) => ({ ...prev, master: true }))
+                  }
+                  className="px-4 py-2 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xs hover:opacity-90 transition-opacity"
+                >
+                  Vẫn mở trên điện thoại
+                </button>
+              </div>
+            )}
+            <div className={mobileHeavyUnlocked.master ? "block" : "hidden md:block"}>
+              <AdminMasterDataTab
+                characterList={characterList}
+                characterMap={characterMap}
+                dynamicRoles={dynamicRoles}
+                dynamicBondClasses={dynamicBondClasses}
+                setDynamicBondClasses={setDynamicBondClasses}
+                showToast={showToast}
+                openConfirmModal={openConfirmModal}
+                openImagePreview={openImagePreview}
+                onRefreshCharacters={fetchCharacters}
+              />
+            </div>
+          </>
         )}
         {activeTab === "moderation" && (
           <AdminModerationTab

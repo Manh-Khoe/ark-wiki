@@ -1061,7 +1061,8 @@ export default function AdminModerationTab({
   // Render thẻ tướng kèm Badge Bond & Gear (Requirement 5)
   const renderCharacterCardWithEquipment = (
     member: TeamMemberDetail,
-    keyPrefix: string
+    keyPrefix: string,
+    compact = false
   ) => {
     const char = characterMap.get(member.character_name.toLowerCase().trim());
     const bond = member.bond_id ? getBondById(member.bond_id) : null;
@@ -1074,9 +1075,17 @@ export default function AdminModerationTab({
     return (
       <div
         key={`${keyPrefix}-${member.character_name}-${member.slot_index ?? ""}`}
-        className="flex flex-col p-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5 min-w-[125px]"
+        className={`flex flex-col rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 min-w-0 ${
+          compact ? "p-1.5 sm:p-2 space-y-1" : "p-2 space-y-1.5"
+        }`}
       >
-        <div className="flex items-center gap-2">
+        <div
+          className={`flex ${
+            compact
+              ? "flex-col xl:flex-row xl:items-center gap-1 xl:gap-1.5"
+              : "items-center gap-2"
+          } min-w-0`}
+        >
           {char?.avatar_url ? (
             <div
               className="relative group shrink-0 cursor-pointer"
@@ -1089,19 +1098,27 @@ export default function AdminModerationTab({
                 src={char.avatar_url}
                 alt={member.character_name}
                 loading="lazy"
-                className="h-8 w-8 rounded-lg object-cover group-hover:ring-2 ring-cyan-500 transition-all shrink-0"
+                className={`${
+                  compact ? "h-7 w-7" : "h-8 w-8"
+                } rounded-lg object-cover group-hover:ring-2 ring-cyan-500 transition-all shrink-0`}
               />
             </div>
           ) : (
-            <div className="h-8 w-8 rounded-lg bg-slate-800 text-[11px] text-white font-bold flex items-center justify-center shrink-0">
+            <div
+              className={`${
+                compact ? "h-7 w-7 text-[10px]" : "h-8 w-8 text-[11px]"
+              } rounded-lg bg-slate-800 text-white font-bold flex items-center justify-center shrink-0`}
+            >
               {member.character_name.slice(0, 2)}
             </div>
           )}
           <span
             title={member.character_name}
-            className="font-bold text-slate-800 dark:text-slate-200 text-xs truncate max-w-[90px]"
+            className={`font-bold text-slate-800 dark:text-slate-200 leading-tight min-w-0 break-words ${
+              compact ? "text-[10.5px]" : "text-[11px] sm:text-xs"
+            }`}
           >
-            {formatShortCharName(member.character_name)}
+            {formatShortCharName(member.character_name, compact ? 10 : 12)}
           </span>
         </div>
 
@@ -1314,6 +1331,15 @@ export default function AdminModerationTab({
             </div>
           ) : (
             <div className="space-y-4">
+              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                <span>
+                  Đang hiển thị{" "}
+                  <strong className="text-slate-600 dark:text-slate-300">
+                    {Math.min(counterVisibleCount, filteredAndSortedCounters.length)}
+                  </strong>{" "}
+                  / {filteredAndSortedCounters.length} bài
+                </span>
+              </div>
               {filteredAndSortedCounters
                 .slice(0, counterVisibleCount)
                 .map((c) => {
@@ -1324,6 +1350,13 @@ export default function AdminModerationTab({
                   "Thành viên cộng đồng";
                 const defTeam = c.defense_team || [];
                 const offTeam = c.counter_team || [];
+                const isArenaMatchup =
+                  (c.mode || "GVG").toUpperCase() === "ARENA" ||
+                  defTeam.length > 3 ||
+                  offTeam.length > 3;
+                const teamGridClass = isArenaMatchup
+                  ? "grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2"
+                  : "grid grid-cols-3 gap-1.5 sm:gap-2";
 
                 return (
                   <div
@@ -1381,19 +1414,23 @@ export default function AdminModerationTab({
                     </div>
 
                     {/* Đối Đầu Trực Quan: Đội Thủ VS Đội Công kèm Bond & Gear (Requirement 5) */}
-                    <div className="grid grid-cols-1 md:grid-cols-11 gap-3 items-center bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <div className="grid grid-cols-1 lg:grid-cols-11 gap-3 items-center bg-white dark:bg-slate-900 p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800">
                       {/* Cột Trái: Đội Thủ (5 cols) */}
-                      <div className="md:col-span-5 space-y-1.5">
+                      <div className="lg:col-span-5 space-y-1.5 min-w-0">
                         <span className="text-[10.5px] font-black uppercase text-rose-500 tracking-wider block">
                           🛡️ Đội Hình Thủ ({defTeam.length} tướng)
                         </span>
-                        <div className="flex items-start gap-2 flex-wrap">
+                        <div className={teamGridClass}>
                           {defTeam.length > 0 ? (
                             defTeam.map((member, i) =>
-                              renderCharacterCardWithEquipment(member, `def-${c.id}`)
+                              renderCharacterCardWithEquipment(
+                                member,
+                                `def-${c.id}-${i}`,
+                                isArenaMatchup
+                              )
                             )
                           ) : (
-                            <span className="text-slate-400 italic text-[11px]">
+                            <span className="col-span-full text-slate-400 italic text-[11px]">
                               Chưa rõ đội hình
                             </span>
                           )}
@@ -1401,24 +1438,28 @@ export default function AdminModerationTab({
                       </div>
 
                       {/* Cột Giữa: VS Badge (1 col) */}
-                      <div className="md:col-span-1 flex justify-center py-1 md:py-0">
+                      <div className="lg:col-span-1 flex justify-center py-0.5 lg:py-0">
                         <span className="px-2 py-1 rounded-lg bg-gradient-to-r from-rose-500 to-cyan-500 text-white font-black text-xs shadow-md">
                           VS
                         </span>
                       </div>
 
                       {/* Cột Phải: Đội Công (5 cols) */}
-                      <div className="md:col-span-5 space-y-1.5">
+                      <div className="lg:col-span-5 space-y-1.5 min-w-0">
                         <span className="text-[10.5px] font-black uppercase text-cyan-500 tracking-wider block">
                           ⚔️ Đội Giải Mã Công ({offTeam.length} tướng)
                         </span>
-                        <div className="flex items-start gap-2 flex-wrap">
+                        <div className={teamGridClass}>
                           {offTeam.length > 0 ? (
                             offTeam.map((member, i) =>
-                              renderCharacterCardWithEquipment(member, `off-${c.id}`)
+                              renderCharacterCardWithEquipment(
+                                member,
+                                `off-${c.id}-${i}`,
+                                isArenaMatchup
+                              )
                             )
                           ) : (
-                            <span className="text-slate-400 italic text-[11px]">
+                            <span className="col-span-full text-slate-400 italic text-[11px]">
                               Chưa ghi nhận tướng
                             </span>
                           )}
@@ -1790,20 +1831,167 @@ export default function AdminModerationTab({
               Không có thành viên nào khớp với bộ lọc hiện tại.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
-                <thead className="bg-slate-100/70 dark:bg-slate-800/50 text-[11px] uppercase font-bold text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="py-2.5 px-3">Thành viên</th>
-                    <th className="py-2.5 px-3">UID / In-Game</th>
-                    <th className="py-2.5 px-3">Phân quyền</th>
-                    <th className="py-2.5 px-3">Danh hiệu vinh danh</th>
-                    <th className="py-2.5 px-3">Điểm phạt</th>
-                    <th className="py-2.5 px-3 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {filteredAndSortedUsers.map((userItem) => {
+            <>
+              {/* Mobile Card View (< md) */}
+              <div className="md:hidden space-y-3">
+                {filteredAndSortedUsers.map((userItem) => {
+                  const isCurrentAdmin = Boolean(
+                    currentUser && currentUser.id === userItem.id
+                  );
+                  const isSaving = savingUserId === userItem.id;
+
+                  return (
+                    <div
+                      key={userItem.id}
+                      className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <UserAvatar
+                            src={getUserAvatar(userItem)}
+                            name={userItem.display_name || "A"}
+                            sizeClass="h-9 w-9"
+                            textClass="text-xs"
+                          />
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-900 dark:text-white block truncate">
+                              {userItem.display_name || "Ẩn danh"}
+                            </span>
+                            {isCurrentAdmin && (
+                              <span className="text-[10px] text-rose-500 font-bold block">
+                                (Tài khoản của bạn)
+                              </span>
+                            )}
+                            <div className="mt-1 font-mono text-[11px]">
+                              {userItem.player_id ? (
+                                <PlayerIdBadge playerId={userItem.player_id} />
+                              ) : (
+                                <span className="text-slate-400 italic">
+                                  Chưa liên kết UID
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`px-2 py-0.5 rounded-md font-mono font-bold text-[11px] shrink-0 ${
+                            userItem.penalty_points
+                              ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
+                              : "bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                          }`}
+                        >
+                          Phạt:{" "}
+                          {userItem.penalty_points
+                            ? `-${userItem.penalty_points}đ`
+                            : "0đ"}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2">
+                        <div>
+                          <label className="block text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            Phân quyền
+                          </label>
+                          <CustomSelect
+                            value={userItem.role || "viewer"}
+                            disabled={isCurrentAdmin || isSaving}
+                            onChange={(val) =>
+                              handleUpdateUserRole(userItem.id!, val)
+                            }
+                            ariaLabel={`Phân quyền cho ${userItem.display_name || "thành viên"}`}
+                            size="sm"
+                            className="w-full"
+                            title={
+                              isCurrentAdmin
+                                ? "Khóa an toàn: Bạn không thể tự hạ quyền của chính mình"
+                                : undefined
+                            }
+                            buttonClassName={
+                              isCurrentAdmin
+                                ? "!bg-slate-100 dark:!bg-slate-800 !text-rose-500 !border-rose-500/30 !font-bold"
+                                : undefined
+                            }
+                            options={[
+                              { value: "viewer", label: "Viewer (Thành viên)" },
+                              {
+                                value: "contributor",
+                                label: "Contributor (Đóng góp)",
+                              },
+                              { value: "admin", label: "Admin (Quản trị)" },
+                            ]}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                            Danh hiệu vinh danh (nhập & bấm ra ngoài để lưu)
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={userItem.custom_title || ""}
+                            placeholder="VD: Đại Thần GVG..."
+                            onBlur={(e) => {
+                              if (
+                                e.target.value !==
+                                (userItem.custom_title || "")
+                              ) {
+                                handleUpdateUserTitle(
+                                  userItem.id!,
+                                  e.target.value
+                                );
+                              }
+                            }}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-xs"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70">
+                        {isSaving ? (
+                          <span className="text-[11px] text-indigo-500 font-semibold flex items-center gap-1.5">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            <span>Đang lưu...</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>OK</span>
+                          </span>
+                        )}
+
+                        {!isCurrentAdmin && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUserAccount(userItem)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white dark:text-rose-400 dark:hover:text-white border border-rose-500/30 text-[11px] font-bold transition-colors"
+                            title="Xóa vĩnh viễn tài khoản thành viên này"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Xóa tài khoản</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Table View (md+) */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                  <thead className="bg-slate-100/70 dark:bg-slate-800/50 text-[11px] uppercase font-bold text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th className="py-2.5 px-3">Thành viên</th>
+                      <th className="py-2.5 px-3">UID / In-Game</th>
+                      <th className="py-2.5 px-3">Phân quyền</th>
+                      <th className="py-2.5 px-3">Danh hiệu vinh danh</th>
+                      <th className="py-2.5 px-3">Điểm phạt</th>
+                      <th className="py-2.5 px-3 text-right">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {filteredAndSortedUsers.map((userItem) => {
                       const isCurrentAdmin = Boolean(
                         currentUser && currentUser.id === userItem.id
                       );
@@ -1929,9 +2117,10 @@ export default function AdminModerationTab({
                         </tr>
                       );
                     })}
-                </tbody>
-              </table>
-            </div>
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </div>
       )}
