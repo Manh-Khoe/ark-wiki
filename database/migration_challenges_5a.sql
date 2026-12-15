@@ -222,17 +222,11 @@ BEGIN
   LIMIT 1;
 
   IF v_matchup_id IS NULL THEN
-    INSERT INTO public.matchups (matchup_hash, mode, season_id, author_id)
-    VALUES (v_hash, v_mode, 'S1', v_user_id)
-    ON CONFLICT (matchup_hash) DO NOTHING
-    RETURNING id INTO v_matchup_id;
+    BEGIN
+      INSERT INTO public.matchups (matchup_hash, mode, season_id, author_id)
+      VALUES (v_hash, v_mode, 'S1', v_user_id)
+      RETURNING id INTO v_matchup_id;
 
-    IF v_matchup_id IS NULL THEN
-      SELECT id INTO v_matchup_id
-      FROM public.matchups
-      WHERE matchup_hash = v_hash
-      LIMIT 1;
-    ELSE
       INSERT INTO public.team_members (parent_id, team_type, slot_index, character_name, bond_id, gears)
       SELECT
         v_matchup_id,
@@ -253,7 +247,13 @@ BEGIN
         )
       FROM jsonb_array_elements(p_defense_team) WITH ORDINALITY AS t(elem, ord)
       WHERE trim(COALESCE(t.elem->>'character_name', '')) <> '';
-    END IF;
+    EXCEPTION
+      WHEN unique_violation THEN
+        SELECT id INTO v_matchup_id
+        FROM public.matchups
+        WHERE matchup_hash = v_hash
+        LIMIT 1;
+    END;
   END IF;
 
   -- 6. Kiểm tra kèo mở trùng lặp trên cùng matchup_id
