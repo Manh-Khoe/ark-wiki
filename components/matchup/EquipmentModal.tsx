@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Character,
   Bond,
@@ -51,11 +51,13 @@ interface EquipmentModalProps {
   onSave: (equipment: { bond: string | null; gears: string[] }) => void;
 }
 
+const EMPTY_GEARS: string[] = [];
+
 export default function EquipmentModal({
   isOpen,
   character,
   currentBond = null,
-  currentGears = [],
+  currentGears = EMPTY_GEARS,
   onClose,
   onSave,
 }: EquipmentModalProps) {
@@ -103,16 +105,23 @@ export default function EquipmentModal({
       });
   }, []);
 
-  // Synchronize internal state whenever modal opens or props change
+  // Synchronize internal state ONLY once when modal transitions closed -> open or switches to a different character
+  const initKeyRef = useRef<string | null>(null);
+  const characterKey = character ? `${character.id || ""}|${character.name || ""}` : "";
+
   useEffect(() => {
-    if (isOpen) {
-      setSelectedBond(currentBond || null);
-      setSelectedGears(currentGears || []);
-      setActiveTab("gear");
-      setSearchBondTerm("");
-      setMetaExpanded(false);
+    if (!isOpen) {
+      initKeyRef.current = null;
+      return;
     }
-  }, [isOpen, currentBond, currentGears]);
+    if (initKeyRef.current === characterKey) return;
+    initKeyRef.current = characterKey;
+    setSelectedBond(currentBond || null);
+    setSelectedGears(Array.isArray(currentGears) ? [...currentGears] : []);
+    setActiveTab("gear");
+    setSearchBondTerm("");
+    setMetaExpanded(false);
+  }, [isOpen, characterKey, currentBond, currentGears]);
 
   // Khóa cuộn nền khi mở Modal Trang Bị & Bond
   useEffect(() => {
@@ -125,22 +134,24 @@ export default function EquipmentModal({
   }, [isOpen]);
 
   // Fetch telemetry stats & live rarity safely when modal is open and character exists
+  const charId = character?.id;
+  const charName = character?.name;
   useEffect(() => {
-    if (isOpen && character) {
-      fetchCharacterEquipmentStats(character.name, character.id).then((stats) => {
+    if (isOpen && charName) {
+      fetchCharacterEquipmentStats(charName, charId).then((stats) => {
         setEquipmentStats(stats);
       });
       getMasterCharacterRarities().then((map) => {
         const r =
-          map[character.name.toLowerCase().trim()] ??
-          (character.id ? map[character.id.toLowerCase().trim()] : undefined);
+          map[charName.toLowerCase().trim()] ??
+          (charId ? map[charId.toLowerCase().trim()] : undefined);
         setLiveRarity(r && [3, 4, 5].includes(r) ? r : null);
       });
     } else {
       setEquipmentStats(null);
       setLiveRarity(null);
     }
-  }, [isOpen, character]);
+  }, [isOpen, charId, charName]);
 
   const displayRarity = liveRarity ?? character?.rarity ?? character?.stars ?? 5;
 

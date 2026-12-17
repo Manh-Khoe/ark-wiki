@@ -286,7 +286,7 @@ function MatchupPageContent() {
       }
 
       const nextAlly = [...allyTeam];
-      nextAlly[slotIndex] = character;
+      nextAlly[slotIndex] = { ...character, bond: null, gears: [] };
       setAllyTeam(nextAlly);
 
       // Tự động tìm ô trống tiếp theo trong đội hình tấn công
