@@ -43,12 +43,16 @@ export default function ScoringRulesModal({
       if (mounted) setX3Threshold(cfg.x3_boost_threshold);
     });
 
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => {
       mounted = false;
+      document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -100,7 +104,7 @@ export default function ScoringRulesModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-auto p-4 sm:p-5 space-y-4 text-xs">
+        <div className="overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 text-xs">
           {/* 1. Quy đổi điểm đóng góp (Trung tính Slate/Zinc + nhấn Cyan) */}
           <div className="space-y-2">
             <h4 className="font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
@@ -252,7 +256,7 @@ export default function ScoringRulesModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition-opacity"
+            className="shrink-0 whitespace-nowrap px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition-opacity"
           >
             {isVi ? "Đã hiểu" : "Got it"}
           </button>

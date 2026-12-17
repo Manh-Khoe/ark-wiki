@@ -104,7 +104,8 @@ export default function GVGMatchupTab({
 }: GVGMatchupTabProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isPostChallengeHint = searchParams.get("post_challenge") === "1";
+  const isPostChallengeQuery = searchParams.get("post_challenge") === "1";
+  const [showPostChallengeHint, setShowPostChallengeHint] = useState(false);
   const { language, t, user, userRole, isAuthLoading } = useLanguage();
   const isVi = language === "vi";
   const canContribute =
@@ -131,7 +132,27 @@ export default function GVGMatchupTab({
   } | null>(null);
   const [isLoadingChallenge, setIsLoadingChallenge] = useState(false);
   const loadedChallengeIdRef = useRef<string | null>(null);
+  const dismissedChallengeIdsRef = useRef<Set<string>>(new Set());
+  const challengeLoadSeqRef = useRef(0);
   const [gvgLoginPromptUrl, setGvgLoginPromptUrl] = useState<string | null>(null);
+
+  // Dọn ?post_challenge=1 khỏi URL sau khi đã nhận tín hiệu hiển thị hướng dẫn
+  useEffect(() => {
+    if (isPostChallengeQuery) {
+      setShowPostChallengeHint(true);
+      router.replace("/", { scroll: false });
+    }
+  }, [isPostChallengeQuery, router]);
+
+  // Khóa cuộn nền khi mở modal đăng nhập GVG
+  useEffect(() => {
+    if (!gvgLoginPromptUrl) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [gvgLoginPromptUrl]);
 
   const isEditing = Boolean(editingCounter);
   const isSolvingChallenge = Boolean(activeChallenge);
@@ -584,33 +605,52 @@ export default function GVGMatchupTab({
   ]);
 
   const handleCancelChallenge = useCallback(() => {
+    if (activeChallenge?.id) {
+      dismissedChallengeIdsRef.current.add(activeChallenge.id);
+    }
+    if (challengeId) {
+      dismissedChallengeIdsRef.current.add(challengeId);
+    }
+    challengeLoadSeqRef.current += 1;
     loadedChallengeIdRef.current = null;
+    setIsLoadingChallenge(false);
     setActiveChallenge(null);
     onSolvingChallengeStateChange?.(false);
     setStrategyNote("");
     setShowNote(false);
     setSelectedTags([]);
     router.replace("/", { scroll: false });
-  }, [onSolvingChallengeStateChange, router]);
+  }, [activeChallenge?.id, challengeId, onSolvingChallengeStateChange, router]);
 
   // Nạp Thử Thách để phá giải khi URL có ?challenge=<id>
   useEffect(() => {
     if (!challengeId || editCounterId) {
+      challengeLoadSeqRef.current += 1;
       loadedChallengeIdRef.current = null;
-      if (activeChallenge) {
-        setActiveChallenge(null);
-        onSolvingChallengeStateChange?.(false);
-      }
+      setIsLoadingChallenge(false);
+      setActiveChallenge((prev) => {
+        if (prev) onSolvingChallengeStateChange?.(false);
+        return null;
+      });
       return;
     }
 
-    if (loadedChallengeIdRef.current === challengeId) return;
+    if (dismissedChallengeIdsRef.current.has(challengeId)) {
+      setIsLoadingChallenge(false);
+      return;
+    }
+
+    if (loadedChallengeIdRef.current === challengeId) {
+      setIsLoadingChallenge(false);
+      return;
+    }
     if (!isSupabaseConfigured) {
       loadedChallengeIdRef.current = challengeId;
+      setIsLoadingChallenge(false);
       return;
     }
 
-    let cancelled = false;
+    const loadSeq = ++challengeLoadSeqRef.current;
     loadedChallengeIdRef.current = challengeId;
     setIsLoadingChallenge(true);
 
@@ -625,7 +665,7 @@ export default function GVGMatchupTab({
           fetchChallengeConfig().catch(() => DEFAULT_CHALLENGE_CONFIG),
         ]);
 
-        if (cancelled) return;
+        if (loadSeq !== challengeLoadSeqRef.current) return;
 
         if (challengeErr || !challengeRow || challengeRow.status !== "open") {
           setSaveStatus({
@@ -635,7 +675,9 @@ export default function GVGMatchupTab({
               : "This challenge does not exist or has already been solved!",
           });
           setTimeout(() => setSaveStatus({ type: "idle", message: "" }), 4500);
+          dismissedChallengeIdsRef.current.add(challengeId);
           loadedChallengeIdRef.current = null;
+          setActiveChallenge(null);
           onSolvingChallengeStateChange?.(false);
           router.replace("/", { scroll: false });
           return;
@@ -663,7 +705,7 @@ export default function GVGMatchupTab({
             .eq("challenge_id", challengeRow.id),
         ]);
 
-        if (cancelled) return;
+        if (loadSeq !== challengeLoadSeqRef.current) return;
 
         const defMembers = (defRows as TeamMemberRecord[]) || [];
         const missingNames = defMembers
@@ -690,7 +732,7 @@ export default function GVGMatchupTab({
           });
         }
 
-        if (cancelled) return;
+        if (loadSeq !== challengeLoadSeqRef.current) return;
 
         const resolveChar = (name: string): Character | null => {
           const fromJson = findCharacterByName(name);
@@ -761,21 +803,20 @@ export default function GVGMatchupTab({
             err?.message ||
             (isVi ? "Không thể tải thông tin Thử Thách!" : "Failed to load Challenge!"),
         });
+        dismissedChallengeIdsRef.current.add(challengeId);
         loadedChallengeIdRef.current = null;
+        setActiveChallenge(null);
         onSolvingChallengeStateChange?.(false);
         router.replace("/", { scroll: false });
       } finally {
-        if (!cancelled) setIsLoadingChallenge(false);
+        if (loadSeq === challengeLoadSeqRef.current) {
+          setIsLoadingChallenge(false);
+        }
       }
     })();
-
-    return () => {
-      cancelled = true;
-    };
   }, [
     challengeId,
     editCounterId,
-    activeChallenge,
     isVi,
     onLoadChallengeMatchup,
     onSolvingChallengeStateChange,
@@ -1219,10 +1260,13 @@ export default function GVGMatchupTab({
           }
         );
 
+        dismissedChallengeIdsRef.current.add(activeChallenge.id);
+        challengeLoadSeqRef.current += 1;
         loadedChallengeIdRef.current = null;
+        setIsLoadingChallenge(false);
         setActiveChallenge(null);
         onSolvingChallengeStateChange?.(false);
-        window.dispatchEvent(new Event("ark-challenges-updated"));
+        window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
         router.replace("/", { scroll: false });
 
         if (resolveErr) {
@@ -1319,7 +1363,7 @@ export default function GVGMatchupTab({
           isGvg ? "p-3 sm:p-4" : "p-2.5 sm:p-4"
         }`}
       >
-        {isPostChallengeHint && !isReadyToSearch && !isEditing && (
+        {showPostChallengeHint && !isReadyToSearch && !isDefenseLocked && (
           <div className="mb-2.5 flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 dark:text-amber-200">
             <Flame className="h-3.5 w-3.5 text-amber-500 shrink-0" />
             <span>
@@ -1765,8 +1809,8 @@ export default function GVGMatchupTab({
                     : "Contributor Only"
                   : isSolvingChallenge
                   ? isVi
-                    ? "Lưu & Phá Giải Thử Thách"
-                    : "Save & Solve Challenge"
+                    ? "Lưu & Phá Giải"
+                    : "Save & Solve"
                   : t("matchup_save", "Lưu Chiến Thuật")}
               </span>
             </button>
@@ -1960,6 +2004,7 @@ export default function GVGMatchupTab({
             .map((c) => c?.name || "")
             .filter(Boolean)}
           defenseTeamSlots={enemyTeam.slice(0, requiredEnemyCount)}
+          isResolvingChallenge={isSolvingChallenge}
           onApplyCounter={onApplyCounterTeam}
           onRefresh={() => fetchCounters(true)}
         />

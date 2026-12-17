@@ -130,7 +130,7 @@ export default function Navbar() {
       active = false;
       window.removeEventListener("ark-challenges-updated", loadOpenCount);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {

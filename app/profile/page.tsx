@@ -77,23 +77,29 @@ export default function ProfilePage() {
   const loadedUserIdRef = useRef<string | null>(null);
   const hasLoadedCountersRef = useRef(false);
 
-  // Đóng Modal Sửa Hồ Sơ khi nhấn phím Escape
+  // Đóng Modal Sửa Hồ Sơ khi nhấn phím Escape & khóa cuộn nền
   useEffect(() => {
     if (!isEditModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsEditModalOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isEditModalOpen]);
 
   const [deleteModalState, setDeleteModalState] = useState<{
     isOpen: boolean;
     counterId: string | null;
     isLoading: boolean;
-  }>({ isOpen: false, counterId: null, isLoading: false });
+    isLinkedToChallenge: boolean;
+  }>({ isOpen: false, counterId: null, isLoading: false, isLinkedToChallenge: false });
 
   const [toastMessage, setToastMessage] = useState<{
     type: "success" | "error";
@@ -463,6 +469,28 @@ export default function ProfilePage() {
     }
   };
 
+  const handleRequestDeleteCounter = async (counterId: string) => {
+    let isLinkedToChallenge = false;
+    if (isSupabaseConfigured) {
+      try {
+        const { data: linkedChallenge } = await supabase
+          .from("challenges")
+          .select("id")
+          .eq("solved_by_counter_id", counterId)
+          .maybeSingle();
+        isLinkedToChallenge = Boolean(linkedChallenge?.id);
+      } catch {
+        isLinkedToChallenge = false;
+      }
+    }
+    setDeleteModalState({
+      isOpen: true,
+      counterId,
+      isLoading: false,
+      isLinkedToChallenge,
+    });
+  };
+
   const handleDeleteMyCounter = async () => {
     if (!user || !deleteModalState.counterId) return;
     const targetId = deleteModalState.counterId;
@@ -487,7 +515,13 @@ export default function ProfilePage() {
       if (counterErr) throw counterErr;
 
       setMyCounters((prev) => prev.filter((c) => c.id !== targetId));
-      setDeleteModalState({ isOpen: false, counterId: null, isLoading: false });
+      setDeleteModalState({
+        isOpen: false,
+        counterId: null,
+        isLoading: false,
+        isLinkedToChallenge: false,
+      });
+      window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
       showToast(
         isVi ? "Đã xóa bài giải mã thành công!" : "Counter solution deleted!",
         "success"
@@ -667,13 +701,7 @@ export default function ProfilePage() {
               isVi={isVi}
               isOwnProfile={true}
               currentUserId={currentUserId}
-              onRequestDelete={(counterId) =>
-                setDeleteModalState({
-                  isOpen: true,
-                  counterId,
-                  isLoading: false,
-                })
-              }
+              onRequestDelete={handleRequestDeleteCounter}
             />
 
             {/* Quick Actions */}
@@ -759,7 +787,7 @@ export default function ProfilePage() {
             {/* Modal Form Body */}
             <form
               onSubmit={handleSaveProfile}
-              className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"
+              className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4"
             >
               {/* Ảnh đại diện (Avatar tùy chỉnh) */}
               <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-3">
@@ -959,9 +987,20 @@ export default function ProfilePage() {
         isOpen={deleteModalState.isOpen}
         title={isVi ? "Xác nhận xóa bài giải mã" : "Confirm Delete Solution"}
         message={
-          isVi
-            ? "Bạn có chắc chắn muốn xóa vĩnh viễn bài giải mã này khỏi cộng đồng không? Điểm đóng góp và lượt thích từ bài này cũng sẽ bị trừ tương ứng."
-            : "Permanently delete this counter solution? Points and votes from it will be deducted accordingly."
+          <div className="space-y-2">
+            <p>
+              {isVi
+                ? "Bạn có chắc chắn muốn xóa vĩnh viễn bài giải mã này khỏi cộng đồng không? Điểm đóng góp và lượt thích từ bài này cũng sẽ bị trừ tương ứng."
+                : "Permanently delete this counter solution? Points and votes from it will be deducted accordingly."}
+            </p>
+            {deleteModalState.isLinkedToChallenge && (
+              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-[11.5px] font-semibold text-amber-800 dark:text-amber-300 leading-relaxed">
+                {isVi
+                  ? "⚠️ Bài này là lời giải của một Thử Thách. Nếu xóa, điểm thưởng phá giải sẽ bị thu hồi và Thử Thách có thể được mở lại."
+                  : "⚠️ This solution resolved a Challenge. Deleting it will revoke challenge bonus points and may reopen the Challenge."}
+              </div>
+            )}
+          </div>
         }
         confirmText={isVi ? "Xóa bài" : "Delete"}
         cancelText={t("common_cancel", "Hủy")}
@@ -969,7 +1008,12 @@ export default function ProfilePage() {
         isLoading={deleteModalState.isLoading}
         onConfirm={handleDeleteMyCounter}
         onCancel={() =>
-          setDeleteModalState({ isOpen: false, counterId: null, isLoading: false })
+          setDeleteModalState({
+            isOpen: false,
+            counterId: null,
+            isLoading: false,
+            isLinkedToChallenge: false,
+          })
         }
       />
 

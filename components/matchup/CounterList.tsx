@@ -56,6 +56,7 @@ interface CounterListProps {
   enemyCount: number;
   defenseTeamNames?: string[];
   defenseTeamSlots?: (EquippedCharacter | null)[];
+  isResolvingChallenge?: boolean;
   onApplyCounter: (counterTeam: (string | SlotCharacter)[]) => void;
   onRefresh?: () => void;
 }
@@ -68,6 +69,7 @@ export default function CounterList({
   enemyCount,
   defenseTeamNames,
   defenseTeamSlots,
+  isResolvingChallenge = false,
   onApplyCounter,
   onRefresh,
 }: CounterListProps) {
@@ -157,6 +159,16 @@ export default function CounterList({
     return () => window.removeEventListener("ark-challenges-updated", onChallengesUpdated);
   }, [loadOpenChallenge]);
 
+  // Khóa cuộn nền khi mở Modal Đăng Thử Thách hoặc Modal Đăng nhập
+  useEffect(() => {
+    if (!postModalOpen && !loginPromptOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [postModalOpen, loginPromptOpen]);
+
   const handleOpenPostChallengeModal = async () => {
     if (!userId) {
       setLoginPromptReason("challenge");
@@ -213,7 +225,7 @@ export default function CounterList({
       );
       showToast(res.error || "Không thể cập nhật +1 Cần giải!");
     } else {
-      window.dispatchEvent(new Event("ark-challenges-updated"));
+      window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
     }
   };
 
@@ -266,7 +278,8 @@ export default function CounterList({
       setPostModalOpen(false);
       setChallengeNote("");
       await loadOpenChallenge();
-      window.dispatchEvent(new Event("ark-challenges-updated"));
+      window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
+      router.replace("/", { scroll: false });
       showToast(
         isVi
           ? "Đã đăng Thử Thách thành công! Cộng đồng sẽ sớm phá giải giúp bạn."
@@ -473,8 +486,8 @@ export default function CounterList({
         </div>
       </div>
 
-      {/* Nếu đội hình phòng thủ đã chọn đang có Thử Thách mở */}
-      {isReadyToSearch && openChallenge && (
+      {/* Nếu đội hình phòng thủ đã chọn đang có Thử Thách mở (ẩn khi đang phá giải để tránh lặp Banner) */}
+      {isReadyToSearch && openChallenge && !isResolvingChallenge && (
         <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 dark:bg-amber-950/25 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
           <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-1.5 flex-wrap font-bold text-amber-800 dark:text-amber-200">
@@ -526,7 +539,7 @@ export default function CounterList({
                 />
               )}
               <span>
-                +1 {isVi ? "Cần giải" : "Need"} ({openChallenge.boosts_count})
+                +1 {isVi ? "Cần giải" : "Need"} ({1 + openChallenge.boosts_count})
               </span>
             </button>
 
@@ -588,7 +601,7 @@ export default function CounterList({
               </>
             )}
           </p>
-          {!openChallenge && (
+          {!openChallenge && !isResolvingChallenge && (
             <button
               type="button"
               onClick={handleOpenPostChallengeModal}
@@ -905,7 +918,7 @@ export default function CounterList({
             );
           })}
 
-          {!openChallenge && (
+          {!openChallenge && !isResolvingChallenge && (
             <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
               <span className="text-slate-600 dark:text-slate-300 font-medium">
                 {isVi
@@ -1009,7 +1022,7 @@ export default function CounterList({
           onClick={() => !submittingChallenge && setPostModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-4"
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">

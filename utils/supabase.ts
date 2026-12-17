@@ -1459,10 +1459,13 @@ export async function fetchChallengeConfig(): Promise<ChallengeConfig> {
     }
 
     const raw = data.value as Partial<ChallengeConfig>;
+    const rawPenalty = Number(raw.default_spam_penalty);
     return {
       max_open_per_user: Math.max(1, Number(raw.max_open_per_user) || DEFAULT_CHALLENGE_CONFIG.max_open_per_user),
       max_daily_per_user: Math.max(1, Number(raw.max_daily_per_user) || DEFAULT_CHALLENGE_CONFIG.max_daily_per_user),
-      default_spam_penalty: Math.max(0, Number(raw.default_spam_penalty) || DEFAULT_CHALLENGE_CONFIG.default_spam_penalty),
+      default_spam_penalty: Number.isFinite(rawPenalty)
+        ? Math.max(0, rawPenalty)
+        : DEFAULT_CHALLENGE_CONFIG.default_spam_penalty,
       x3_boost_threshold: Math.max(2, Number(raw.x3_boost_threshold) || DEFAULT_CHALLENGE_CONFIG.x3_boost_threshold),
     };
   } catch {

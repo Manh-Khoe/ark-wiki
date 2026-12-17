@@ -230,15 +230,29 @@ export default function LeaderboardPage() {
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 relative">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 md:pb-12 space-y-4 sm:space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                <Trophy className="h-4 w-4" />
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-                {t("leaderboard_title", "Bảng Xếp Hạng Chiến Lược Gia")}
-              </h1>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
+                  <Trophy className="h-4 w-4" />
+                </span>
+                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase truncate">
+                  {t("leaderboard_title", "Bảng Xếp Hạng Chiến Lược Gia")}
+                </h1>
+              </div>
+
+              {/* Nút làm mới gọn cùng hàng tiêu đề trên Mobile (< sm) */}
+              <button
+                type="button"
+                onClick={fetchLeaderboard}
+                disabled={isLoading}
+                className="sm:hidden min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 shrink-0"
+                title={isVi ? "Làm mới bảng xếp hạng" : "Refresh leaderboard"}
+                aria-label={isVi ? "Làm mới bảng xếp hạng" : "Refresh leaderboard"}
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-cyan-500" : ""}`} />
+              </button>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {isVi
@@ -247,11 +261,11 @@ export default function LeaderboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0">
             <button
               type="button"
               onClick={() => setScoringModalOpen(true)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 whitespace-nowrap"
             >
               <Info className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
               <span>{isVi ? "Cách tính điểm" : "Scoring Rules"}</span>
@@ -261,25 +275,25 @@ export default function LeaderboardPage() {
               type="button"
               onClick={fetchLeaderboard}
               disabled={isLoading}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60"
+              className="hidden sm:inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 whitespace-nowrap"
               title={isVi ? "Làm mới bảng xếp hạng" : "Refresh leaderboard"}
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-cyan-500" : ""}`} />
-              <span className="hidden sm:inline">{isVi ? "Làm mới" : "Refresh"}</span>
+              <span>{isVi ? "Làm mới" : "Refresh"}</span>
             </button>
 
             <Link
               href="/"
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+              className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-3 sm:px-4 py-2 text-xs font-bold text-white shadow-xs transition whitespace-nowrap"
             >
-              <span>{isVi ? "Đóng góp giải pháp" : "Contribute Strategy"}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>{isVi ? "Đóng góp giải pháp" : "Contribute"}</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </Link>
           </div>
         </div>
 
-        {/* My Rank Banner (Chỉ hiện từ sm trở lên — Mobile đã có thanh sticky ở đáy) */}
-        {currentUser && (
+        {/* My Rank Banner (Chỉ hiện từ sm trở lên sau khi tải xong dữ liệu) */}
+        {currentUser && !isLoading && (
           <div className="hidden sm:flex rounded-xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-3 sm:px-4 flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
@@ -1073,8 +1087,8 @@ export default function LeaderboardPage() {
         )}
       </div>
 
-      {/* Sticky Bottom My Rank Bar (Chỉ hiển thị trên Mobile để tránh che nội dung Desktop) */}
-      {currentUser && (
+      {/* Sticky Bottom My Rank Bar (Chỉ hiển thị trên Mobile sau khi tải xong để tránh nháy "chưa xếp hạng") */}
+      {currentUser && !isLoading && (
         <div className="sticky bottom-3 z-30 mx-auto max-w-2xl px-3 pointer-events-none md:hidden">
           <div className="rounded-xl border border-cyan-500/40 bg-white/95 dark:bg-slate-900/95 shadow-lg backdrop-blur-md p-2.5 px-3.5 flex items-center justify-between gap-3 text-xs pointer-events-auto">
             <div className="flex items-center gap-2.5 min-w-0">
@@ -1137,7 +1151,7 @@ export default function LeaderboardPage() {
       {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn thanh sticky cá nhân trên Mobile để không đè nhau) */}
       <BackToTopButton
         bottomClassName={
-          currentUser
+          currentUser && !isLoading
             ? "bottom-20 right-3 md:bottom-6 md:right-6"
             : "bottom-4 right-3 sm:bottom-6 sm:right-6"
         }

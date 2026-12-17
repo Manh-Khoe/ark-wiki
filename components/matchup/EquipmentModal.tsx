@@ -114,6 +114,16 @@ export default function EquipmentModal({
     }
   }, [isOpen, currentBond, currentGears]);
 
+  // Khóa cuộn nền khi mở Modal Trang Bị & Bond
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   // Fetch telemetry stats & live rarity safely when modal is open and character exists
   useEffect(() => {
     if (isOpen && character) {

@@ -226,6 +226,16 @@ export default function ChallengesPage() {
     return () => window.removeEventListener("ark-challenges-updated", onUpdated);
   }, [fetchChallenges]);
 
+  // Khóa cuộn nền khi mở modal xác nhận đóng kèo hoặc mời đăng nhập
+  useEffect(() => {
+    if (!confirmCloseTarget && !loginPromptOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [confirmCloseTarget, loginPromptOpen]);
+
   useEffect(() => {
     if (!currentUserId && statusTab === "mine") {
       setStatusTab("open");
@@ -393,7 +403,7 @@ export default function ChallengesPage() {
         )
       );
       setConfirmCloseTarget(null);
-      window.dispatchEvent(new Event("ark-challenges-updated"));
+      window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
       showToast(
         isVi ? "Đã đóng Thử Thách thành công!" : "Challenge closed successfully!"
       );
@@ -618,18 +628,20 @@ export default function ChallengesPage() {
         ) : (
           <div className="space-y-3">
             {filteredAndSorted.slice(0, visibleCount).map((item) => {
+              const x3Threshold = Math.max(
+                2,
+                Number(config.x3_boost_threshold) ||
+                  DEFAULT_CHALLENGE_CONFIG.x3_boost_threshold
+              );
               const totalNeeds = 1 + item.boosts_count;
               const activeMultiplier =
                 item.status === "solved" && item.reward_multiplier
                   ? item.reward_multiplier
-                  : totalNeeds >= config.x3_boost_threshold
+                  : totalNeeds >= x3Threshold
                   ? 3
                   : 2;
               const isX3 = activeMultiplier === 3;
-              const neededForX3 = Math.max(
-                0,
-                config.x3_boost_threshold - totalNeeds
-              );
+              const neededForX3 = Math.max(0, x3Threshold - totalNeeds);
               const isOwner = Boolean(
                 currentUserId && item.author_id === currentUserId
               );
@@ -675,7 +687,7 @@ export default function ChallengesPage() {
                         </span>
                       )}
 
-                      {item.status === "open" && !isX3 && neededForX3 > 0 && (
+                      {item.status === "open" && totalNeeds < x3Threshold && neededForX3 > 0 && (
                         <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
                           {isVi
                             ? `Cần thêm ${neededForX3} người +1 để lên x3`
@@ -879,7 +891,7 @@ export default function ChallengesPage() {
           onClick={() => !isClosing && setConfirmCloseTarget(null)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4"
+            className="w-full max-w-sm max-h-[90vh] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">

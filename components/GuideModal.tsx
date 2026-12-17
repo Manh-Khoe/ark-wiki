@@ -22,16 +22,21 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
   const isVi = language === "vi";
   const [activeTab, setActiveTab] = useState<GuideTab>("matchup");
 
-  // Đóng modal khi bấm phím Escape
+  // Đóng modal khi bấm phím Escape & khóa cuộn nền
   useEffect(() => {
     if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -108,7 +113,7 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 text-xs text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 text-xs text-slate-600 dark:text-slate-300 space-y-3 leading-relaxed">
           {/* TAB 1: BÀN CHIẾN THUẬT & META */}
           {activeTab === "matchup" && (
             <div className="space-y-3 animate-in fade-in duration-100">
@@ -243,14 +248,14 @@ export default function GuideModal({ isOpen, onClose }: GuideModalProps) {
         </div>
 
         {/* Modal Footer */}
-        <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between shrink-0">
-          <span className="text-[11px] text-slate-400">
+        <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-between gap-3 shrink-0">
+          <span className="text-[11px] text-slate-400 truncate">
             Ark Re:Code Hub • {isVi ? "Phiên bản chiến thuật 2.0" : "Tactical Edition 2.0"}
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-xs transition"
+            className="shrink-0 whitespace-nowrap rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-xs transition"
           >
             {isVi ? "Đã hiểu" : "Got it"}
           </button>

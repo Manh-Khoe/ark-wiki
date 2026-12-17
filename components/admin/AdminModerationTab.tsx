@@ -18,10 +18,13 @@ import {
   fetchChallengeConfig,
 } from "@/utils/supabase";
 import {
+  Character,
+  findCharacterByName,
   getBondById,
   getGearById,
   getElementConfig,
 } from "@/data/mockCharacters";
+import CharacterCard from "@/components/matchup/CharacterCard";
 import { MasterCharacterItem } from "./AdminTelemetryTab";
 import PlayerIdBadge from "@/components/ui/PlayerIdBadge";
 import UserAvatar from "@/components/ui/UserAvatar";
@@ -588,6 +591,7 @@ export default function AdminModerationTab({
 
       setChallengeConfig(nextConfig);
       setChallengeConfigDraft(nextConfig);
+      window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
       showToast("Đã lưu cấu hình Thử Thách thành công!");
     } catch (err: any) {
       showToast(err?.message || "Không thể lưu cấu hình!", "error");
@@ -613,7 +617,7 @@ export default function AdminModerationTab({
           });
           if (error) throw error;
           setChallengesList((prev) => prev.filter((c) => c.id !== item.id));
-          window.dispatchEvent(new Event("ark-challenges-updated"));
+          window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
           showToast("Đã xóa thử thách thành công!");
         } catch (err: any) {
           showToast(err?.message || "Không thể xóa thử thách!", "error");
@@ -719,7 +723,7 @@ export default function AdminModerationTab({
           });
           if (error) throw error;
           setChallengesList((prev) => prev.filter((c) => c.id !== item.id));
-          window.dispatchEvent(new Event("ark-challenges-updated"));
+          window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
           showToast(
             penaltyPoints > 0
               ? `Đã xóa thử thách rác và phạt ${penaltyPoints}đ tác giả!`
@@ -966,8 +970,22 @@ export default function AdminModerationTab({
       userSortBy !== "newest"
   );
 
-  // Xóa bài counter với Modal xác nhận + Trừ điểm spam
-  const handleDeleteCounterPrompt = (counter: CounterAdminItem) => {
+  // Xóa bài counter với Modal xác nhận + Trừ điểm spam + Cảnh báo liên kết Thử Thách
+  const handleDeleteCounterPrompt = async (counter: CounterAdminItem) => {
+    let isLinkedToChallenge = false;
+    if (isSupabaseConfigured) {
+      try {
+        const { data: linkedChallenge } = await supabase
+          .from("challenges")
+          .select("id")
+          .eq("solved_by_counter_id", counter.id)
+          .maybeSingle();
+        isLinkedToChallenge = Boolean(linkedChallenge?.id);
+      } catch {
+        isLinkedToChallenge = false;
+      }
+    }
+
     let penaltyPoints = 0;
     const authorName =
       counter.profiles?.ingame_name ||
@@ -985,6 +1003,13 @@ export default function AdminModerationTab({
 
       return (
         <div className="space-y-3.5 text-xs text-slate-600 dark:text-slate-300">
+          {isLinkedToChallenge && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-800 dark:text-amber-300 text-xs font-semibold leading-relaxed">
+              ⚠️ Bài này là lời giải của một Thử Thách. Nếu xóa, điểm thưởng phá
+              giải sẽ bị thu hồi và Thử Thách có thể được mở lại.
+            </div>
+          )}
+
           <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs leading-relaxed">
             <span className="font-bold flex items-center gap-1.5 mb-1 text-rose-600 dark:text-rose-400">
               <AlertTriangle className="h-4 w-4" />
@@ -1088,6 +1113,7 @@ export default function AdminModerationTab({
           }
 
           setCountersList((prev) => prev.filter((c) => c.id !== counter.id));
+          window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
           showToast("Đã xóa giải pháp counter thành công!");
 
           // Kiểm tra xem matchup có còn giải pháp nào không
@@ -3053,19 +3079,36 @@ export default function AdminModerationTab({
                         </span>
                       </div>
 
-                      {/* Defense Team 1-row Grid */}
-                      <div
-                        className={`grid gap-1.5 sm:gap-2 ${
-                          isArena ? "grid-cols-4" : "grid-cols-3"
-                        }`}
-                      >
-                        {item.defense_team.map((member, mIdx) =>
-                          renderCharacterCardWithEquipment(
-                            member,
-                            `ch-${item.id}-def-${mIdx}`,
-                            isArena
-                          )
-                        )}
+                      {/* Defense Team Compact Flex-Wrap (đồng bộ kích thước gọn như /challenges) */}
+                      <div className="flex flex-wrap items-center gap-2">
+                        {item.defense_team.map((member, mIdx) => {
+                          const fromJson = findCharacterByName(member.character_name);
+                          const fromMap = characterMap.get(
+                            member.character_name.toLowerCase().trim()
+                          );
+                          const resolvedChar: Character = fromJson
+                            ? fromJson
+                            : {
+                                id: fromMap?.id || `ch-${member.character_name}-${mIdx}`,
+                                name: member.character_name,
+                                element: (fromMap?.element as Character["element"]) || "Flame",
+                                role: (fromMap?.role as Character["role"]) || "Warrior",
+                                rarity: (Number(fromMap?.rarity || 5) as 3 | 4 | 5),
+                                stars: (Number(fromMap?.rarity || 5) as 3 | 4 | 5),
+                                avatarUrl: fromMap?.avatar_url || "",
+                              };
+
+                          return (
+                            <CharacterCard
+                              key={`ch-${item.id}-def-${mIdx}`}
+                              character={resolvedChar}
+                              bond={member.bond_id || null}
+                              gears={member.gears || []}
+                              isDraggable={false}
+                              size="sm"
+                            />
+                          );
+                        })}
                       </div>
 
                       {/* Note */}
