@@ -44,6 +44,7 @@ function MatchupPageContent() {
   const editCounterId = searchParams.get("edit");
   const challengeParam = searchParams.get("challenge");
   const defParam = searchParams.get("def");
+  const offParam = searchParams.get("off");
   const modeParam = searchParams.get("mode");
   const postChallengeParam = searchParams.get("post_challenge");
   const { language, t } = useLanguage();
@@ -82,11 +83,27 @@ function MatchupPageContent() {
         slots[idx] = { ...char, bond: null, gears: [] };
       }
     });
+
+    const allySlots: (EquippedCharacter | null)[] = new Array(count).fill(null);
+    if (offParam) {
+      const offNames = offParam
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, count);
+      offNames.forEach((name, idx) => {
+        const char = findCharacterByName(name);
+        if (char) {
+          allySlots[idx] = { ...char, bond: null, gears: [] };
+        }
+      });
+    }
+
     setMode(targetMode);
     setEnemyTeam(slots);
-    setAllyTeam(new Array(count).fill(null));
+    setAllyTeam(allySlots);
     setActiveTab("gvg");
-  }, [defParam, modeParam, editCounterId]);
+  }, [defParam, offParam, modeParam, editCounterId, challengeParam]);
 
   useEffect(() => {
     if (activeTab !== "gvg") {

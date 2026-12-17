@@ -232,12 +232,12 @@ export default function LeaderboardPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
                   <Trophy className="h-4 w-4" />
                 </span>
-                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase truncate">
+                <h1 className="text-base sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight">
                   {t("leaderboard_title", "Bảng Xếp Hạng Chiến Lược Gia")}
                 </h1>
               </div>
@@ -867,7 +867,7 @@ export default function LeaderboardPage() {
               <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 text-cyan-500" />
-                  {isVi ? "Toàn Server" : "All Server"}
+                  {isVi ? "Bảng Xếp Hạng Toàn Server" : "Server Leaderboard"}
                 </h2>
                 <span className="text-xs text-slate-400 hidden sm:inline">
                   {isVi ? "Tự động cập nhật theo số liệu thực chiến" : "Updated automatically"}
