@@ -4,76 +4,14 @@
 
 @theme {
   --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-surface-subtle: var(--surface-subtle);
-  --color-border-subtle: var(--border-subtle);
-  --color-border-strong: var(--border-strong);
 }
 
 :root {
-  --background: #F4F6F9;
-  --surface: #FFFFFF;
-  --surface-subtle: #F8FAFC;
-  --border-subtle: #E2E8F0;
-  --border-strong: #CBD5E1;
-  color-scheme: light;
+  --background: #f8fafc;
 }
 
 .dark {
-  --background: #0B0E14;
-  --surface: #131822;
-  --surface-subtle: #1A2130;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.15);
-  color-scheme: dark;
-}
-
-@layer base {
-  html,
-  body {
-    background-color: var(--background);
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
-  }
-
-  .dark * {
-    scrollbar-color: rgba(148, 163, 184, 0.22) transparent;
-  }
-
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    background-color: rgba(148, 163, 184, 0.35);
-    border-radius: 9999px;
-  }
-
-  .dark ::-webkit-scrollbar-thumb {
-    background-color: rgba(148, 163, 184, 0.22);
-  }
-}
-
-@layer components {
-  .ark-card {
-    background-color: var(--surface);
-    border: 1px solid var(--border-subtle);
-    border-radius: 0.75rem;
-  }
-
-  .ark-panel-subtle {
-    background-color: var(--surface-subtle);
-    border: 1px solid var(--border-subtle);
-    border-radius: 0.5rem;
-  }
+  --background: #020617;
 }
 
 /* =========================================================================

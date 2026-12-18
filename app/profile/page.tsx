@@ -577,7 +577,7 @@ export default function ProfilePage() {
               <span className="hidden sm:flex h-6 w-6 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 shrink-0">
                 <UserIcon className="h-3.5 w-3.5" />
               </span>
-              <h1 className="text-sm sm:text-lg font-black tracking-tight text-slate-900 dark:text-white uppercase truncate">
+              <h1 className="text-sm sm:text-lg font-black tracking-tight text-slate-900 dark:text-white uppercase whitespace-nowrap">
                 {t("profile_title", "Hồ Sơ Cá Nhân")}
               </h1>
             </div>
@@ -588,7 +588,17 @@ export default function ProfilePage() {
             className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition shrink-0 whitespace-nowrap"
           >
             <Settings className="h-3.5 w-3.5" />
-            <span>{t("nav_settings", "Cài đặt")}</span>
+            <span>
+              {isVi ? (
+                <>
+                  Cài đặt<span className="hidden sm:inline"> &amp; Giao diện</span>
+                </>
+              ) : (
+                <>
+                  Settings<span className="hidden sm:inline"> &amp; Theme</span>
+                </>
+              )}
+            </span>
           </Link>
         </div>
 

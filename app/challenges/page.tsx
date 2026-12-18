@@ -655,7 +655,7 @@ export default function ChallengesPage() {
 
             <Link
               href="/?post_challenge=1"
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition whitespace-nowrap"
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
               <span>{isVi ? "Đăng Thử Thách" : "Post Challenge"}</span>
@@ -800,13 +800,6 @@ export default function ChallengesPage() {
                 ? "Bạn đang gặp đội hình phòng thủ khó đánh? Vào Bàn Chiến Thuật xếp đội thủ và đăng Thử Thách nhờ cộng đồng giải mã ngay!"
                 : "Stuck against a tough defense? Place the enemy defense on the Tactical Board and post a Challenge!"}
             </p>
-            <Link
-              href="/?post_challenge=1"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{isVi ? "Đăng Thử Thách Ngay" : "Post a Challenge"}</span>
-            </Link>
           </div>
         ) : (
           <div className="space-y-3">

@@ -1358,10 +1358,10 @@ export default function GVGMatchupTab({
         </Link>
       )}
 
-      {/* Bàn Chiến Thuật container (Tactical Minimal Surface) */}
+      {/* Bàn Chiến Thuật container */}
       <div
         id="tactical-board-top"
-        className={`w-full rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] scroll-mt-20 transition-colors ${
+        className={`w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 scroll-mt-20 transition-colors ${
           isGvg ? "p-3 sm:p-4" : "p-2.5 sm:p-4"
         }`}
       >
@@ -1474,10 +1474,10 @@ export default function GVGMatchupTab({
         )}
 
         {/* Top Header: 1 hàng điều khiển duy nhất trên cả PC & Mobile */}
-        <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-3 border-b border-[#E2E8F0] dark:border-white/[0.08] min-w-0">
+        <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-3 border-b border-slate-200 dark:border-slate-800 min-w-0">
           {/* Mode Switcher: GVG 3v3 vs Arena 4v4 (luôn hiện đủ chữ, không cắt chữ Arena) */}
           <div
-            className={`inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#F4F6F9] dark:bg-[#1A2130] border border-[#E2E8F0] dark:border-white/[0.08] shrink-0 ${
+            className={`inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 shrink-0 ${
               isDefenseLocked ? "opacity-65" : ""
             }`}
           >
@@ -1551,7 +1551,7 @@ export default function GVGMatchupTab({
                 }
                 router.push(targetUrl);
               }}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-[#1A2130] hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
               title={
                 enemyCount === 0 && allyCount === 0
                   ? isVi
@@ -1569,7 +1569,7 @@ export default function GVGMatchupTab({
             <button
               type="button"
               onClick={() => setMobileActionsOpen((prev) => !prev)}
-              className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-[#1A2130] hover:border-slate-300 dark:hover:border-white/[0.18] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:border-slate-300 dark:hover:border-slate-600 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0"
             >
               <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden xs:inline sm:inline">{isVi ? "Thao tác" : "Actions"}</span>
@@ -1581,7 +1581,7 @@ export default function GVGMatchupTab({
             </button>
 
             {mobileActionsOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
                 <button
                   type="button"
                   disabled={isDefenseLocked}
@@ -1589,7 +1589,7 @@ export default function GVGMatchupTab({
                     onSwapTeams();
                     setMobileActionsOpen(false);
                   }}
-                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1A2130] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <ArrowUpDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
                   <span>{isVi ? "Đổi phe" : "Swap teams"}</span>
@@ -1623,7 +1623,7 @@ export default function GVGMatchupTab({
                     handleCopyStrategy();
                     setMobileActionsOpen(false);
                   }}
-                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1A2130]"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
@@ -1632,7 +1632,7 @@ export default function GVGMatchupTab({
                   )}
                   <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
                 </button>
-                <div className="my-1 border-t border-[#E2E8F0] dark:border-white/[0.08]" />
+                <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
                 <button
                   type="button"
                   disabled={isDefenseLocked}
@@ -1642,7 +1642,7 @@ export default function GVGMatchupTab({
                     onClearAll();
                     setMobileActionsOpen(false);
                   }}
-                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1A2130] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Trash2 className="h-3.5 w-3.5 shrink-0" />
                   <span>{isVi ? "Làm trống tất cả" : "Reset All"}</span>
@@ -1695,7 +1695,7 @@ export default function GVGMatchupTab({
 
           {/* Center: Sleek VS Badge */}
           <div className="shrink-0 flex items-center justify-center my-1 md:my-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 dark:bg-[#1A2130] text-white font-black text-[11px] border border-[#E2E8F0] dark:border-white/[0.12]">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 dark:bg-slate-800 text-white font-black text-[11px] border border-slate-200 dark:border-slate-700">
               VS
             </div>
           </div>
@@ -1734,9 +1734,9 @@ export default function GVGMatchupTab({
           </div>
         </div>
 
-        {/* Cụm Đóng Góp Bên Dưới Đội Hình Tấn Công (Tag + Ghi chú + Nút Lưu Cyan duy nhất) */}
-        <div className="mt-3.5 pt-3 border-t border-[#E2E8F0] dark:border-white/[0.08] space-y-2.5">
-          {/* Hàng nút chọn Tag Chiến Thuật (Trung tính viền mảnh, chỉ tô nhấn khi chọn) */}
+        {/* Cụm Đóng Góp Bên Dưới Đội Hình Tấn Công (Tag màu chuẩn main + Ghi chú & Nút Lưu cùng 1 hàng) */}
+        <div className="mt-3.5 pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+          {/* Hàng nút chọn Tag Chiến Thuật (Giữ nguyên bộ màu phân biệt đặc trưng khớp Meta Tier List & CounterList) */}
           {tacticalTags.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0 mr-0.5">
@@ -1750,10 +1750,11 @@ export default function GVGMatchupTab({
                     key={tag.id}
                     type="button"
                     onClick={() => toggleTag(tag.label)}
-                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-colors active:scale-95 select-none ${
+                    style={isSelected ? tag.customActiveStyle : tag.customStyle}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border transition-all active:scale-95 select-none ${
                       isSelected
-                        ? "bg-cyan-600 text-white border-cyan-600 font-bold"
-                        : "bg-[#F8FAFC] dark:bg-[#1A2130] text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]"
+                        ? `${tag.activeClass} ring-2 ring-offset-1 ring-offset-white dark:ring-offset-slate-900 ring-cyan-500/50`
+                        : `${tag.bgClass} ${tag.textClass} ${tag.borderClass} hover:opacity-85`
                     }`}
                     title={`Gắn tag: ${tag.label}`}
                   >
@@ -1765,9 +1766,23 @@ export default function GVGMatchupTab({
             </div>
           )}
 
-          {/* Expandable Strategy Note */}
+          {/* Expandable Strategy Note (nút Ẩn ghi chú đặt ở hàng tiêu đề phía trên textarea) */}
           {showNote && (
-            <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="space-y-1.5 animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1">
+                  <FileText className="h-3 w-3 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                  <span>{isVi ? "Ghi chú chiến thuật" : "Strategy Note"}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowNote(false)}
+                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <span>{isVi ? "Ẩn ghi chú" : "Hide Note"}</span>
+                  <ChevronUp className="h-3 w-3 shrink-0" />
+                </button>
+              </div>
               <textarea
                 rows={2}
                 value={strategyNote}
@@ -1777,14 +1792,14 @@ export default function GVGMatchupTab({
                     ? "Ghi chú chiến thuật (thứ tự kỹ năng, tốc độ tối thiểu, lưu ý dồn sát thương)..."
                     : "Strategy note (skill turn order, speed tuning, priority target)..."
                 }
-                className="w-full rounded-lg border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F8FAFC] dark:bg-[#1A2130] text-slate-900 dark:text-slate-100 placeholder-slate-400 p-2.5 text-xs outline-none transition-colors focus:border-cyan-500"
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder-slate-400 p-2.5 text-xs outline-none transition-colors focus:border-cyan-500"
               />
             </div>
           )}
 
           {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer */}
           {user && !canContribute && !isEditing && (
-            <div className="flex items-center gap-2 rounded-lg bg-[#F8FAFC] dark:bg-[#1A2130] border border-[#E2E8F0] dark:border-white/[0.08] px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
+            <div className="flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
               <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
               <span>
                 {t(
@@ -1829,27 +1844,19 @@ export default function GVGMatchupTab({
             </div>
           )}
 
-          {/* Footer Action Row: Nút Ghi chú (trung tính) + 1 nút chính màu Cyan duy nhất */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
+          {/* Footer Action Row: Nút Ghi chú (~1/3) + Nút chính Cyan (flex-1) cùng 1 hàng ngang trên cả Mobile & PC */}
+          <div className="flex items-center gap-2 pt-0.5">
             <button
               type="button"
               onClick={() => setShowNote(!showNote)}
-              className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`shrink-0 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                 showNote
                   ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"
-                  : "border-[#E2E8F0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-[#1A2130] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/[0.18]"
+                  : "border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-slate-600"
               }`}
             >
               <FileText className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
-              <span>
-                {showNote
-                  ? isVi
-                    ? "Ẩn ghi chú"
-                    : "Hide Note"
-                  : isVi
-                  ? "Thêm ghi chú"
-                  : "Add Note"}
-              </span>
+              <span>{isVi ? "Ghi chú" : "Note"}</span>
               {showNote ? (
                 <ChevronUp className="h-3.5 w-3.5 shrink-0" />
               ) : (
@@ -1861,9 +1868,9 @@ export default function GVGMatchupTab({
               type="button"
               disabled={isSaving || isLoadingEdit || isLoadingChallenge || !canSaveOrUpdate}
               onClick={handleSaveStrategy}
-              className={`w-full sm:w-auto sm:min-w-[200px] min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors select-none whitespace-nowrap ${
+              className={`flex-1 min-w-0 min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors select-none whitespace-nowrap ${
                 !canSaveOrUpdate
-                  ? "bg-slate-200 dark:bg-[#1A2130] text-slate-500 dark:text-slate-400 border border-[#E2E8F0] dark:border-white/[0.08] opacity-75 cursor-not-allowed"
+                  ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 opacity-75 cursor-not-allowed"
                   : "bg-cyan-600 hover:bg-cyan-500 active:scale-[0.99] text-white"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
               title={

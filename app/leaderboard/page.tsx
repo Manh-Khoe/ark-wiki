@@ -227,10 +227,10 @@ export default function LeaderboardPage() {
   }, [leaderboard, searchQuery, isSearching]);
 
   return (
-    <main className="flex-1 w-full bg-[#F4F6F9] dark:bg-[#0B0E14] transition-colors duration-150 relative">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 md:pb-12 space-y-4 sm:space-y-5">
+    <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 relative">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-10 md:pb-12 space-y-4 sm:space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
             <div className="flex items-start sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -292,62 +292,6 @@ export default function LeaderboardPage() {
           </div>
         </div>
 
-        {/* My Rank Banner (Chỉ hiện từ sm trở lên sau khi tải xong dữ liệu) */}
-        {currentUser && !isLoading && (
-          <div className="hidden sm:flex rounded-xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-3 sm:px-4 flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
-                <Trophy className="h-3.5 w-3.5" />
-              </span>
-              <div className="min-w-0">
-                {myRank ? (
-                  <span className="text-slate-700 dark:text-slate-200">
-                    {isVi ? "Vị trí của bạn: " : "Your Rank: "}
-                    <strong className="text-cyan-600 dark:text-cyan-400 font-black">
-                      {isVi ? `Hạng #${myRank}` : `#${myRank}`}
-                    </strong>{" "}
-                    / {isVi ? `Tổng ${leaderboard.length} chiến lược gia` : `${leaderboard.length} tacticians`} •{" "}
-                    <strong className="text-slate-900 dark:text-white font-bold">
-                      {myStats?.total_points || 0} {isVi ? "điểm" : "pts"}
-                    </strong>{" "}
-                    (
-                    <span
-                      className={`inline-block px-1.5 py-0.2 rounded text-[10px] font-bold border ${getUserRankBadgeClass(
-                        myStats?.total_points || 0,
-                        myStats?.custom_title
-                      )}`}
-                    >
-                      {getUserRankTitle(
-                        myStats?.total_points || 0,
-                        myStats?.custom_title
-                      )}
-                    </span>
-                    )
-                  </span>
-                ) : (
-                  <span className="text-slate-500 dark:text-slate-400">
-                    {isVi ? "Vị trí của bạn: " : "Your Rank: "}
-                    <strong className="text-slate-700 dark:text-slate-300">
-                      {isVi ? "Chưa xếp hạng (0 điểm)" : "Unranked (0 pts)"}
-                    </strong>{" "}
-                    • {isVi
-                      ? "Hãy đóng góp giải pháp đầu tiên để ghi danh vào bảng vàng!"
-                      : "Contribute your first counter strategy to enter the leaderboard!"}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <Link
-              href="/profile"
-              className="shrink-0 text-xs font-bold text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1"
-            >
-              <span>{t("nav_profile", "Hồ sơ cá nhân")}</span>
-              <ArrowRight className="h-3 w-3" />
-            </Link>
-          </div>
-        )}
-
         {/* Thanh Tìm Kiếm Chiến Lược Gia (Tiếng Việt thông minh không dấu) */}
         <div className="relative w-full">
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
@@ -372,6 +316,93 @@ export default function LeaderboardPage() {
             </button>
           )}
         </div>
+
+        {/* My Rank Banner (Hiển thị trực tiếp dưới ô tìm kiếm trên cả Mobile & Desktop, không dính đáy) */}
+        {currentUser && !isLoading && (
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-2.5 sm:px-4 flex items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
+                {myRank ? (
+                  <span className="text-[11px] font-black">#{myRank}</span>
+                ) : (
+                  <Trophy className="h-3.5 w-3.5" />
+                )}
+              </span>
+              <div className="min-w-0">
+                {myRank ? (
+                  <>
+                    <div className="sm:hidden text-slate-700 dark:text-slate-200 truncate">
+                      <strong className="text-cyan-600 dark:text-cyan-400 font-black">
+                        {isVi ? `Thứ hạng #${myRank}` : `Rank #${myRank}`}
+                      </strong>{" "}
+                      •{" "}
+                      <strong className="text-slate-900 dark:text-white font-bold">
+                        {myStats?.total_points || 0} {isVi ? "điểm" : "pts"}
+                      </strong>
+                    </div>
+                    <span className="hidden sm:inline text-slate-700 dark:text-slate-200">
+                      {isVi ? "Vị trí của bạn: " : "Your Rank: "}
+                      <strong className="text-cyan-600 dark:text-cyan-400 font-black">
+                        {isVi ? `Hạng #${myRank}` : `#${myRank}`}
+                      </strong>{" "}
+                      / {isVi ? `Tổng ${leaderboard.length} chiến lược gia` : `${leaderboard.length} tacticians`} •{" "}
+                      <strong className="text-slate-900 dark:text-white font-bold">
+                        {myStats?.total_points || 0} {isVi ? "điểm" : "pts"}
+                      </strong>{" "}
+                      (
+                      <span
+                        className={`inline-block px-1.5 py-0.2 rounded text-[10px] font-bold border ${getUserRankBadgeClass(
+                          myStats?.total_points || 0,
+                          myStats?.custom_title
+                        )}`}
+                      >
+                        {getUserRankTitle(
+                          myStats?.total_points || 0,
+                          myStats?.custom_title
+                        )}
+                      </span>
+                      )
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="sm:hidden text-slate-600 dark:text-slate-300 truncate">
+                      <strong className="text-slate-800 dark:text-slate-200">
+                        {isVi ? "Chưa xếp hạng" : "Unranked"}
+                      </strong>{" "}
+                      • {myStats?.total_points || 0} {isVi ? "điểm" : "pts"}
+                    </div>
+                    <span className="hidden sm:inline text-slate-500 dark:text-slate-400">
+                      {isVi ? "Vị trí của bạn: " : "Your Rank: "}
+                      <strong className="text-slate-700 dark:text-slate-300">
+                        {isVi ? "Chưa xếp hạng (0 điểm)" : "Unranked (0 pts)"}
+                      </strong>{" "}
+                      • {isVi
+                        ? "Hãy đóng góp giải pháp đầu tiên để ghi danh vào bảng vàng!"
+                        : "Contribute your first counter strategy to enter the leaderboard!"}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+
+            <Link
+              href={myRank ? "/profile" : "/"}
+              className="shrink-0 whitespace-nowrap rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 px-2.5 py-1.5 text-[11px] sm:text-xs font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1 transition-colors"
+            >
+              <span>
+                {myRank
+                  ? isVi
+                    ? "Xem hồ sơ"
+                    : "Profile"
+                  : isVi
+                  ? "Đóng góp ngay"
+                  : "Contribute"}
+              </span>
+              <ArrowRight className="h-3 w-3 shrink-0" />
+            </Link>
+          </div>
+        )}
 
         {/* Loading State */}
         {isLoading ? (
@@ -1087,75 +1118,8 @@ export default function LeaderboardPage() {
         )}
       </div>
 
-      {/* Sticky Bottom My Rank Bar (Đẩy cao hơn thanh Bottom Nav Mobile 60px để không che nhau) */}
-      {currentUser && !isLoading && (
-        <div className="sticky bottom-[68px] z-30 mx-auto max-w-2xl px-3 pointer-events-none md:hidden">
-          <div className="rounded-xl border border-cyan-500/35 bg-white/95 dark:bg-[#131822]/95 shadow-lg backdrop-blur-md p-2.5 px-3.5 flex items-center justify-between gap-3 text-xs pointer-events-auto">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-600 text-white font-black text-xs">
-                {myRank ? `#${myRank}` : "—"}
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-slate-900 dark:text-white truncate">
-                    {myRank
-                      ? isVi
-                        ? `Thứ hạng #${myRank}`
-                        : `Rank #${myRank}`
-                      : isVi
-                      ? "Bạn chưa được xếp hạng"
-                      : "Unranked"}
-                  </span>
-                  {myRank && (
-                    <span
-                      className={`px-1.5 py-0.2 rounded text-[9px] font-bold border shrink-0 ${getUserRankBadgeClass(
-                        myStats?.total_points || 0,
-                        myStats?.custom_title
-                      )}`}
-                    >
-                      {getUserRankTitle(
-                        myStats?.total_points || 0,
-                        myStats?.custom_title
-                      )}
-                    </span>
-                  )}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                  {myStats
-                    ? isVi
-                      ? `${myStats.total_points} điểm tích lũy • ${myStats.total_counters} giải pháp`
-                      : `${myStats.total_points} total pts • ${myStats.total_counters} solutions`
-                    : isVi
-                    ? "Đóng góp giải pháp trên Bàn Chiến Thuật để ghi danh"
-                    : "Contribute a strategy on the Tactical Board to rank"}
-                </div>
-              </div>
-            </div>
-
-            <Link
-              href={myRank ? "/profile" : "/"}
-              className="min-h-[36px] inline-flex items-center shrink-0 rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition"
-            >
-              {myRank
-                ? isVi
-                  ? "Xem hồ sơ"
-                  : "View Profile"
-                : isVi
-                ? "Đóng góp ngay"
-                : "Contribute"}
-            </Link>
-          </div>
-        </div>
-      )}
-
-      {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn thanh Bottom Nav & thanh sticky cá nhân trên Mobile) */}
-      <BackToTopButton
-        bottomClassName={
-          currentUser && !isLoading
-            ? "bottom-[138px] right-3 md:bottom-6 md:right-6"
-            : "bottom-20 right-3 md:bottom-6 md:right-6"
-        }
-      />
+      {/* Nút cuộn nhanh lên đầu trang */}
+      <BackToTopButton />
       <ScoringRulesModal
         isOpen={scoringModalOpen}
         onClose={() => setScoringModalOpen(false)}

@@ -847,18 +847,22 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ---
 
-## 🎨 34. TÁI CẤU TRÚC UX BÀN CHIẾN THUẬT, BOTTOM NAV MOBILE & LÀM DỊU BẢNG MÀU (GÓI 6.1)
+## 🎨 34. TÁI CẤU TRÚC UX BÀN CHIẾN THUẬT, BOTTOM NAV MOBILE & HOÀN THIỆN GIAO DIỆN (GÓI 6.1 & 6.1.1)
 
-1. **Làm Dịu Bảng Màu & Quy Tắc 1 Nút Chính Cyan (`app/globals.css`, `app/layout.tsx`)**:
-   - Giữ nguyên bộ icon `lucide-react` (không cài thư viện icon khác).
-   - **Dark Mode**: Nền `#0B0E14` (`--background`), bề mặt thẻ `#131822` (`--surface`), lớp phụ/input `#1A2130` (`--surface-subtle`), viền `rgba(255,255,255,0.08)` (hover `0.15`).
-   - **Light Mode**: Nền xám lạnh `#F4F6F9`, bề mặt thẻ `#FFFFFF`, viền `#E2E8F0`.
-   - Trong mỗi cụm thao tác chỉ có duy nhất 1 nút chính dùng nền **Cyan**; các nút phụ dùng nền trung tính viền mảnh; không trộn Emoji hệ điều hành với icon `lucide-react`.
+1. **Nền Màu Sâu Chuẩn `main` & Hạ Độ Chói Nút Hành Động (`app/globals.css`, `app/layout.tsx`, `app/challenges/page.tsx`, `components/GVGCalculator.tsx`)**:
+   - Giữ nguyên bộ icon `lucide-react`, giữ nguyên nền màu sâu sắc nét của `main` (`bg-slate-50 dark:bg-slate-950`, `bg-white dark:bg-slate-900`, `--background: #f8fafc` / `#020617`).
+   - Tại `/challenges`: hạ độ chói nút `+ Đăng Thử Thách` sang tông Cyan (`bg-cyan-600`) và xóa nút lặp `+ Đăng Thử Thách Ngay` trong trạng thái trống.
+   - Tại `GVGCalculator.tsx`: hạ độ chói nút `Lưu thực chiến` (vàng dịu viền mảnh) và `Xóa nhập` (đỏ dịu viền mảnh).
 2. **Thanh Điều Hướng Đáy Mobile (`components/Navbar.tsx`, `app/layout.tsx`)**:
    - Thanh **Bottom Navigation Bar** cố định đáy chỉ hiện trên Mobile (`md:hidden`, `pb-[env(safe-area-inset-bottom)]`) với 5 mục bấm 1 chạm: `Khắc Chế` (`/`), `Thử Thách` (`/challenges` kèm badge `openChallengesCount`), `Tính Tốc` (`/gvg`), `BXH` (`/leaderboard`), `Code` (`/codes`).
    - Mobile Top Header bỏ menu 3 gạch; chỉ giữ Logo, nút `?` Hướng dẫn, nút `Ủng hộ` gọn cho khách chưa đăng nhập, Avatar/Đăng nhập và Sáng/Tối.
-   - **Quy tắc chống che/đè trên Mobile**: `app/layout.tsx` đặt `pb-20 md:pb-0` cho vùng nội dung chính; toàn bộ nút nổi (`BackToTopButton`, nút `↓ Giải mã` ở `app/page.tsx`) nâng lên `bottom-20 md:bottom-6`, và thanh sticky hạng cá nhân trên `/leaderboard` đặt `bottom-[68px]` (đẩy `BackToTopButton` lên `bottom-[138px]` khi hiện thanh này).
-3. **Tái Cấu Trúc Bố Cục Bàn Chiến Thuật (`components/matchup/GVGMatchupTab.tsx`)**:
-   - **Thanh điều khiển 1 hàng gọn (PC & Mobile)**: Trái là công tắc `GVG 3v3` / `Arena 4v4` luôn hiển thị đủ chữ; phải là nút phụ `Tính tốc` (viền trung tính) + menu `Thao tác ▾` (`Đổi phe`, `Xóa Thủ`, `Xóa Công`, `Sao chép`, `Làm trống tất cả`).
-   - Đưa `ĐỘI HÌNH PHÒNG THỦ` VS `ĐỘI HÌNH TẤN CÔNG` lên ngay dưới thanh điều khiển.
-   - Chuyển cụm đóng góp (**Tag Chiến Thuật** nền trung tính viền mảnh khi chưa chọn / Cyan khi chọn, **Ghi chú**, và nút chính **Cyan** `Lưu Chiến Thuật` / `Lưu & Phá Giải` / `Cập nhật`) xuống bên dưới `ĐỘI HÌNH TẤN CÔNG` theo đúng luồng tư duy người dùng.
+   - `app/layout.tsx` giữ `pb-20 md:pb-0` cho vùng nội dung chính để không bị thanh Bottom Nav che khuất.
+3. **Tái Cấu Trúc Bàn Chiến Thuật & Khôi Phục Màu 4 Tag (`components/matchup/GVGMatchupTab.tsx`, `app/page.tsx`)**:
+   - **Thanh điều khiển 1 hàng gọn (PC & Mobile)**: Trái là công tắc `GVG 3v3` / `Arena 4v4` luôn hiển thị đủ chữ; phải là nút phụ `Tính tốc` (viền trung tính) + menu `Thao tác ▾`.
+   - Khôi phục bộ màu phân biệt đặc trưng của 4 Tag (`Đua Xe`, `Khắc Chế`, `Spam`, `RNG`) khớp 100% với `MetaTierListTab` và `CounterList` (kèm vòng viền sáng + dấu tick khi chọn).
+   - Gom nút `Ghi chú` (`shrink-0`) và nút chính `Lưu Chiến Thuật` / `Lưu & Phá Giải` / `Cập nhật` (`flex-1`) trên **cùng 1 hàng ngang** ngay dưới danh sách Tag; đặt hàng tiêu đề `Ẩn ghi chú ^` phía trên `<textarea>` khi mở rộng.
+   - Xóa bỏ nút nổi `↓ Giải mã` / `↑ Bàn đấu` ở góc dưới phải `app/page.tsx` để không che khuất Tag `RNG` hay nút `Hữu ích` trên Mobile.
+4. **Nút Cuộn Đầu Trang Gọn, Xóa Sticky `/leaderboard` & Hết Cắt Chữ Mobile (`BackToTopButton.tsx`, `app/leaderboard/page.tsx`, `app/profile/page.tsx`, `ScoringRulesModal.tsx`)**:
+   - `BackToTopButton.tsx`: Tròn gọn chỉ hiện icon mũi tên (`w-10 h-10 rounded-full`) trên Mobile tại `bottom-[76px] right-3 md:bottom-6 md:right-6`, giữ chữ `Lên đầu` trên Desktop (`hidden md:inline`).
+   - `app/leaderboard/page.tsx`: Xóa hoàn toàn thanh `sticky bottom-[68px]` trên Mobile; hiển thị banner `Vị trí của bạn` inline ngay bên dưới thanh tìm kiếm trên cả Mobile lẫn Desktop.
+   - `app/profile/page.tsx`: Bỏ `truncate` ở tiêu đề `HỒ SƠ CÁ NHÂN` và rút gọn nhãn nút `Cài đặt & Giao diện` thành `Cài đặt` trên Mobile.

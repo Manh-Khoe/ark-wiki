@@ -81,11 +81,11 @@ export default function ScoringRulesModal({
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
               <Info className="h-4 w-4" />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                 {isVi ? "Cách Tính Điểm & Cảnh Giới" : "Scoring Rules & Cultivation Realms"}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
                 {isVi
                   ? "Quy chuẩn cộng điểm đóng góp và bảng thăng cấp Cảnh Giới"
                   : "Contribution point formula and realm progression tiers"}

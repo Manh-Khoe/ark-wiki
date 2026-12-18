@@ -275,7 +275,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-[#E2E8F0] bg-white/95 dark:border-white/[0.08] dark:bg-[#0B0E14]/95 backdrop-blur-md transition-colors">
+      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
         <div className="mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
           <div className="flex items-center gap-4 shrink-0">
@@ -285,8 +285,8 @@ export default function Navbar() {
             >
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-black tracking-wider text-slate-900 dark:text-slate-100 text-base sm:text-lg">
-                    ARK<span className="text-cyan-600 dark:text-cyan-400">:</span>RECODE
+                  <span className="font-black tracking-wider text-slate-900 dark:text-white text-base sm:text-lg">
+                    ARK<span className="text-cyan-500 dark:text-cyan-400">:</span>RECODE
                   </span>
                   <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-300">
                     Hub
@@ -308,10 +308,10 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative flex items-center gap-1.5 lg:gap-2 rounded-lg px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors duration-150 shrink-0 ${
+                  className={`relative flex items-center gap-1.5 lg:gap-2 rounded-lg px-3 py-1.5 text-xs lg:text-sm font-medium transition-all duration-200 shrink-0 ${
                     isActive
-                      ? "bg-slate-100 text-cyan-600 dark:bg-[#131822] dark:text-cyan-400 font-bold"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#131822] dark:hover:text-slate-100"
+                      ? "bg-slate-100 text-cyan-600 dark:bg-slate-800/90 dark:text-cyan-400 font-bold shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
                   }`}
                 >
                   <Icon
@@ -344,7 +344,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => setHelpModalOpen(true)}
-              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-white/[0.08] dark:bg-[#131822] dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-colors focus:outline-none"
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-colors focus:outline-none"
               title={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
               aria-label={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
             >
@@ -355,7 +355,7 @@ export default function Navbar() {
             {!authLoading && !user && (
               <Link
                 href="/donate"
-                className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-rose-500 hover:border-rose-400 dark:border-white/[0.08] dark:bg-[#131822] transition-colors"
+                className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-rose-500 hover:border-rose-400 dark:border-slate-800 dark:bg-slate-900 transition-colors"
                 title={t("nav_donate", "Ủng hộ dự án")}
                 aria-label={t("nav_donate", "Ủng hộ dự án")}
               >
@@ -365,13 +365,13 @@ export default function Navbar() {
 
             {/* User Profile / Login */}
             {authLoading ? (
-              <div className="h-8 w-8 sm:w-24 rounded-lg bg-slate-100 dark:bg-[#131822] animate-pulse" />
+              <div className="h-8 w-8 sm:w-24 rounded-lg bg-slate-100 dark:bg-slate-800 animate-pulse" />
             ) : user ? (
               <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
                   onClick={() => setProfileDropdownOpen((prev) => !prev)}
-                  className="flex items-center gap-2 pl-0.5 sm:pl-1 pr-0.5 sm:pr-2 py-0.5 sm:py-1 rounded-full border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F8FAFC] dark:bg-[#131822] hover:border-cyan-500/50 transition-colors focus:outline-none"
+                  className="flex items-center gap-2 pl-0.5 sm:pl-1 pr-0.5 sm:pr-2 py-0.5 sm:py-1 rounded-full border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 hover:border-cyan-500/50 transition-colors focus:outline-none"
                   aria-expanded={profileDropdownOpen}
                 >
                   <UserAvatar
@@ -392,9 +392,9 @@ export default function Navbar() {
 
                 {/* Dropdown Menu */}
                 {profileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                     {/* User Info Header */}
-                    <div className="px-4 py-2 border-b border-[#E2E8F0] dark:border-white/[0.08] space-y-1">
+                    <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {userDisplayName}
                       </p>
@@ -404,7 +404,7 @@ export default function Navbar() {
                             ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
                             : userRole === "contributor"
                             ? "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
-                            : "bg-slate-100 dark:bg-[#1A2130] text-slate-500 dark:text-slate-400"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
                         }`}
                       >
                         {userRole === "admin"
@@ -420,7 +420,7 @@ export default function Navbar() {
                       <Link
                         href="/profile"
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1A2130] transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
                       >
                         <UserIcon className="h-4 w-4 text-cyan-500" />
                         <span>{t("nav_profile", "Hồ sơ cá nhân")}</span>
@@ -429,7 +429,7 @@ export default function Navbar() {
                       <Link
                         href="/settings"
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1A2130] transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
                       >
                         <Settings className="h-4 w-4 text-slate-400" />
                         <span>{t("nav_settings", "Cài đặt & Giao diện")}</span>
@@ -438,7 +438,7 @@ export default function Navbar() {
                       <Link
                         href="/donate"
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1A2130] transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 transition-colors"
                       >
                         <Heart className="h-4 w-4 text-rose-500" />
                         <span>{t("nav_donate", "Ủng hộ dự án")}</span>
@@ -457,7 +457,7 @@ export default function Navbar() {
                     </div>
 
                     {/* Divider & Logout */}
-                    <div className="border-t border-[#E2E8F0] dark:border-white/[0.08] pt-1 mt-1">
+                    <div className="border-t border-slate-100 dark:border-slate-800 pt-1 mt-1">
                       <button
                         type="button"
                         onClick={handleLogout}
@@ -475,7 +475,7 @@ export default function Navbar() {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={isLoggingIn}
-                className="inline-flex h-8 sm:h-9 items-center gap-2 rounded-lg border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] hover:border-slate-300 dark:hover:border-white/[0.15] px-2.5 sm:px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors active:scale-95 shrink-0"
+                className="inline-flex h-8 sm:h-9 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-2.5 sm:px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors active:scale-95 shrink-0"
                 title={t("nav_login", "Đăng nhập với Google")}
               >
                 {isLoggingIn ? (
@@ -496,7 +496,7 @@ export default function Navbar() {
       {/* Mobile Bottom Navigation Bar (Fixed 5-item thumb bar) */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[#E2E8F0] dark:border-white/[0.08] bg-white/95 dark:bg-[#0B0E14]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
           {[
@@ -545,7 +545,7 @@ export default function Navbar() {
                 <div className="relative flex items-center justify-center">
                   <Icon className="h-[19px] w-[19px]" />
                   {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-[#0B0E14]">
+                    <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-slate-950">
                       {item.badge > 99 ? "99+" : item.badge}
                     </span>
                   )}

@@ -722,7 +722,7 @@ function TowerCard({
               type="button"
               onClick={handleSaveTelemetry}
               disabled={isSavingTelemetry}
-              className="min-h-[38px] flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
+              className="min-h-[38px] flex items-center justify-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/35 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
               title={
                 isVi
                   ? "Lưu chỉ số tốc độ và trang bị phe địch lên cơ sở dữ liệu Telemetry"
@@ -741,7 +741,7 @@ function TowerCard({
           <button
             type="button"
             onClick={handleClear}
-            className="min-h-[38px] flex items-center justify-center bg-[#fee2e2] hover:bg-red-200 text-[#991b1b] dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border dark:border-rose-900/50 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap"
+            className="min-h-[38px] flex items-center justify-center bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:hover:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap"
           >
             {t("gvg_clear", "Xóa nhập")}
           </button>
@@ -1250,7 +1250,7 @@ function TowerCard({
                   type="button"
                   onClick={handleSaveTelemetry}
                   disabled={isSavingTelemetry}
-                  className="col-span-2 sm:col-span-1 min-h-[40px] flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
+                  className="col-span-2 sm:col-span-1 min-h-[40px] flex items-center justify-center gap-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/80 dark:bg-amber-500/15 dark:hover:bg-amber-500/25 dark:text-amber-300 dark:border-amber-500/35 px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
                 >
                   {isSavingTelemetry ? (
                     <Loader2 size={14} className="animate-spin" />
