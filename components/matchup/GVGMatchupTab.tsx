@@ -50,6 +50,7 @@ import {
   X,
   Flame,
   ArrowRight,
+  AlertCircle,
 } from "lucide-react";
 
 interface GVGMatchupTabProps {
@@ -794,6 +795,7 @@ export default function GVGMatchupTab({
           x3Threshold,
           multiplier,
         });
+        setShowNote(true);
         onSolvingChallengeStateChange?.(true);
       } catch (err: any) {
         console.error("Lỗi khi tải Thử Thách:", err);
@@ -1356,10 +1358,10 @@ export default function GVGMatchupTab({
         </Link>
       )}
 
-      {/* Bàn Chiến Thuật container (Phong cách phẳng sắc nét) */}
+      {/* Bàn Chiến Thuật container (Tactical Minimal Surface) */}
       <div
         id="tactical-board-top"
-        className={`w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 scroll-mt-20 transition-all ${
+        className={`w-full rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] scroll-mt-20 transition-colors ${
           isGvg ? "p-3 sm:p-4" : "p-2.5 sm:p-4"
         }`}
       >
@@ -1471,238 +1473,63 @@ export default function GVGMatchupTab({
           </div>
         )}
 
-        {/* Top Header: Mode Switcher & Controls (Thu gọn menu thao tác trên Mobile) */}
-        <div className="flex flex-col gap-2 pb-2.5 sm:pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
-          {/* Row 1 on Mobile: Mode Switcher (co giãn động bên nhiều bên ít) + Menu Thao tác ▾ + Ghi chú */}
-          <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
-            {/* Mode Switcher Toggle: GVG vs Arena */}
-            <div
-              className={`flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 min-w-0 sm:flex-none sm:inline-flex sm:w-auto ${
-                isDefenseLocked ? "opacity-65" : ""
+        {/* Top Header: 1 hàng điều khiển duy nhất trên cả PC & Mobile */}
+        <div className="flex items-center justify-between gap-2 pb-2.5 sm:pb-3 mb-3 border-b border-[#E2E8F0] dark:border-white/[0.08] min-w-0">
+          {/* Mode Switcher: GVG 3v3 vs Arena 4v4 (luôn hiện đủ chữ, không cắt chữ Arena) */}
+          <div
+            className={`inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[#F4F6F9] dark:bg-[#1A2130] border border-[#E2E8F0] dark:border-white/[0.08] shrink-0 ${
+              isDefenseLocked ? "opacity-65" : ""
+            }`}
+          >
+            <button
+              type="button"
+              disabled={isDefenseLocked}
+              onClick={() => onModeChange("gvg")}
+              className={`min-h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
+                isGvg
+                  ? "bg-cyan-600 text-white"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
+              title={
+                isDefenseLocked
+                  ? isVi
+                    ? "Không thể đổi chế độ khi đội hình phòng thủ đang khóa"
+                    : "Cannot switch mode while defense team is locked"
+                  : isVi
+                  ? "Chế độ GVG: Tối đa 3 tướng mỗi bên"
+                  : "GVG Mode: Up to 3 heroes per side"
+              }
             >
-              <button
-                type="button"
-                disabled={isDefenseLocked}
-                onClick={() => onModeChange("gvg")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
-                  isGvg
-                    ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-cyan-500 text-white shadow-xs"
-                    : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-                title={
-                  isDefenseLocked
-                    ? isVi
-                      ? "Không thể đổi chế độ khi đội hình phòng thủ đang khóa"
-                      : "Cannot switch mode while defense team is locked"
-                    : isVi
-                    ? "Chế độ GVG: Tối đa 3 tướng mỗi bên"
-                    : "GVG Mode: Up to 3 heroes per side"
-                }
-              >
-                <Swords className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">{isGvg ? "GVG 3v3" : "GVG"}</span>
-                <span className="hidden sm:inline">GVG (3v3)</span>
-              </button>
-
-              <button
-                type="button"
-                disabled={isDefenseLocked}
-                onClick={() => onModeChange("arena")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
-                  !isGvg
-                    ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-purple-600 text-white shadow-xs"
-                    : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
-                }`}
-                title={
-                  isDefenseLocked
-                    ? isVi
-                      ? "Không thể đổi chế độ khi đội hình phòng thủ đang khóa"
-                      : "Cannot switch mode while defense team is locked"
-                    : isVi
-                    ? "Chế độ Arena: Tối đa 4 tướng mỗi bên"
-                    : "Arena Mode: Up to 4 heroes per side"
-                }
-              >
-                <Trophy className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">{!isGvg ? "Arena 4v4" : "Arena"}</span>
-                <span className="hidden sm:inline">Arena (4v4)</span>
-              </button>
-            </div>
-
-            {/* Mobile Compact Actions Dropdown + Ghi chú (< sm) */}
-            <div ref={mobileActionsRef} className="relative flex sm:hidden items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowNote(!showNote)}
-                className={`min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap ${
-                  showNote
-                    ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
-                    : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
-                }`}
-              >
-                <FileText className="h-3 w-3 text-amber-500 shrink-0" />
-                <span>{isVi ? "Ghi chú" : "Note"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMobileActionsOpen((prev) => !prev)}
-                className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 transition whitespace-nowrap"
-              >
-                <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
-                <span>{isVi ? "Thao tác" : "Actions"}</span>
-                {mobileActionsOpen ? (
-                  <ChevronUp className="h-3 w-3 shrink-0" />
-                ) : (
-                  <ChevronDown className="h-3 w-3 shrink-0" />
-                )}
-              </button>
-
-              {mobileActionsOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
-                  <button
-                    type="button"
-                    disabled={isDefenseLocked}
-                    onClick={() => {
-                      onSwapTeams();
-                      setMobileActionsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <ArrowUpDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
-                    <span>{isVi ? "Đổi phe" : "Swap teams"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isDefenseLocked}
-                    onClick={() => {
-                      onClearEnemy();
-                      setMobileActionsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isVi ? "Xóa Thủ" : "Clear Def"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClearAlly();
-                      setMobileActionsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/30"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isVi ? "Xóa Công" : "Clear Atk"}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      handleCopyStrategy();
-                      setMobileActionsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    {copied ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5 shrink-0" />
-                    )}
-                    <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
-                  </button>
-                  <div className="my-1 border-t border-slate-100 dark:border-slate-800" />
-                  <button
-                    type="button"
-                    disabled={isDefenseLocked}
-                    onClick={() => {
-                      setStrategyNote("");
-                      setShowNote(false);
-                      onClearAll();
-                      setMobileActionsOpen(false);
-                    }}
-                    className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isVi ? "Làm trống tất cả" : "Reset All"}</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Desktop Hàng nút thao tác 1 & 2 (ẩn trên Mobile < sm để tiết kiệm chiều cao) */}
-          <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
-            <button
-              type="button"
-              disabled={isDefenseLocked}
-              onClick={onSwapTeams}
-              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-              title={isVi ? "Đổi phe Phòng thủ và Tấn công" : "Swap Defense and Offense teams"}
-            >
-              <ArrowUpDown className="h-3 w-3 text-cyan-500 shrink-0" />
-              <span>{isVi ? "Đổi phe" : "Swap"}</span>
+              <Swords className="h-3.5 w-3.5 shrink-0" />
+              <span>GVG 3v3</span>
             </button>
 
             <button
               type="button"
               disabled={isDefenseLocked}
-              onClick={onClearEnemy}
-              className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-rose-200 bg-rose-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-              title={isVi ? "Xóa tướng phòng thủ" : "Clear defense heroes"}
+              onClick={() => onModeChange("arena")}
+              className={`min-h-[34px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
+                !isGvg
+                  ? "bg-cyan-600 text-white"
+                  : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              }`}
+              title={
+                isDefenseLocked
+                  ? isVi
+                    ? "Không thể đổi chế độ khi đội hình phòng thủ đang khóa"
+                    : "Cannot switch mode while defense team is locked"
+                  : isVi
+                  ? "Chế độ Arena: Tối đa 4 tướng mỗi bên"
+                  : "Arena Mode: Up to 4 heroes per side"
+              }
             >
-              {isVi ? "Xóa Thủ" : "Clear Def"}
-            </button>
-
-            <button
-              type="button"
-              onClick={onClearAlly}
-              className="min-h-[38px] inline-flex items-center justify-center rounded-lg border border-cyan-200 bg-cyan-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-cyan-700 hover:bg-cyan-100 dark:border-cyan-900/50 dark:bg-cyan-950/30 dark:text-cyan-400 transition whitespace-nowrap"
-              title={isVi ? "Xóa tướng tấn công" : "Clear offense heroes"}
-            >
-              {isVi ? "Xóa Công" : "Clear Atk"}
-            </button>
-          </div>
-
-          <div className="hidden sm:grid sm:grid-cols-3 gap-2 w-full">
-            <button
-              type="button"
-              disabled={isDefenseLocked}
-              onClick={() => {
-                setStrategyNote("");
-                setShowNote(false);
-                onClearAll();
-              }}
-              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 transition whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
-              title={isVi ? "Làm trống tất cả ô" : "Clear all slots"}
-            >
-              <Trash2 className="h-3 w-3 shrink-0" />
-              <span>{isVi ? "Làm trống" : "Reset"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowNote(!showNote)}
-              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 transition whitespace-nowrap"
-            >
-              <FileText className="h-3 w-3 text-amber-500 shrink-0" />
-              <span>{isVi ? "Ghi chú" : "Note"}</span>
-              {showNote ? <ChevronUp className="h-3 w-3 shrink-0" /> : <ChevronDown className="h-3 w-3 shrink-0" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyStrategy}
-              className="min-h-[38px] inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2 py-1.5 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition whitespace-nowrap"
-              title={isVi ? "Sao chép nội dung chiến thuật vào clipboard" : "Copy formation text to clipboard"}
-            >
-              {copied ? <Check className="h-3 w-3 text-emerald-500 shrink-0" /> : <Copy className="h-3 w-3 shrink-0" />}
-              <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
+              <Trophy className="h-3.5 w-3.5 shrink-0" />
+              <span>Arena 4v4</span>
             </button>
           </div>
 
-          {/* Hàng nút hành động chính: Tính tốc GVG & Lưu Chiến Thuật / Cập Nhật Bài */}
-          <div className="grid grid-cols-2 gap-2 w-full">
+          {/* Right Utilities: Tính tốc (phụ, viền trung tính) + Thao tác ▾ */}
+          <div ref={mobileActionsRef} className="relative flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               disabled={enemyCount === 0 && allyCount === 0}
@@ -1724,7 +1551,7 @@ export default function GVGMatchupTab({
                 }
                 router.push(targetUrl);
               }}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-[#1A2130] hover:border-cyan-500/50 hover:text-cyan-600 dark:hover:text-cyan-400 px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
               title={
                 enemyCount === 0 && allyCount === 0
                   ? isVi
@@ -1735,22 +1562,309 @@ export default function GVGMatchupTab({
                   : "Send this matchup to the GVG Speed Calculator"
               }
             >
-              <Zap className="h-3.5 w-3.5 fill-current shrink-0" />
-              <span>{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
+              <Zap className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
+              <span>{isVi ? "Tính tốc" : "Speed"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setMobileActionsOpen((prev) => !prev)}
+              className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-[#1A2130] hover:border-slate-300 dark:hover:border-white/[0.18] px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap shrink-0"
+            >
+              <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden xs:inline sm:inline">{isVi ? "Thao tác" : "Actions"}</span>
+              {mobileActionsOpen ? (
+                <ChevronUp className="h-3 w-3 shrink-0" />
+              ) : (
+                <ChevronDown className="h-3 w-3 shrink-0" />
+              )}
+            </button>
+
+            {mobileActionsOpen && (
+              <div className="absolute right-0 top-full mt-1.5 w-44 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] shadow-xl py-1.5 z-40 animate-in fade-in slide-in-from-top-1 duration-150">
+                <button
+                  type="button"
+                  disabled={isDefenseLocked}
+                  onClick={() => {
+                    onSwapTeams();
+                    setMobileActionsOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1A2130] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <ArrowUpDown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+                  <span>{isVi ? "Đổi phe" : "Swap teams"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isDefenseLocked}
+                  onClick={() => {
+                    onClearEnemy();
+                    setMobileActionsOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isVi ? "Xóa Thủ" : "Clear Def"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClearAlly();
+                    setMobileActionsOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:bg-cyan-50 dark:hover:bg-cyan-950/30"
+                >
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isVi ? "Xóa Công" : "Clear Atk"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleCopyStrategy();
+                    setMobileActionsOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1A2130]"
+                >
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span>{copied ? (isVi ? "Đã chép" : "Copied") : (isVi ? "Sao chép" : "Copy")}</span>
+                </button>
+                <div className="my-1 border-t border-[#E2E8F0] dark:border-white/[0.08]" />
+                <button
+                  type="button"
+                  disabled={isDefenseLocked}
+                  onClick={() => {
+                    setStrategyNote("");
+                    setShowNote(false);
+                    onClearAll();
+                    setMobileActionsOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1A2130] disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isVi ? "Làm trống tất cả" : "Reset All"}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Main Slots Area: Hiển thị ngay sau thanh Mode */}
+        <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
+          {/* Left: Slots ĐỘI HÌNH PHÒNG THỦ */}
+          <div className="flex-1 w-full flex flex-col items-center sm:items-start">
+            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              <Swords className="h-3.5 w-3.5" />
+              <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
+              {isDefenseLocked && (
+                <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30 normal-case tracking-normal">
+                  <Lock className="h-2.5 w-2.5" />
+                  {isVi ? "Đã khóa" : "Locked"}
+                </span>
+              )}
+            </div>
+
+            <div
+              className={`grid ${
+                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
+              } w-full justify-items-center sm:justify-items-start`}
+            >
+              {enemyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
+                <DroppableSlot
+                  key={`enemy-slot-${idx}`}
+                  slotId={`enemy-${idx}`}
+                  slotIndex={idx}
+                  label={isVi ? `Thủ ${idx + 1}` : `Def ${idx + 1}`}
+                  hideLabelOnMobile={!isGvg}
+                  disabled={isDefenseLocked}
+                  teamType="enemy"
+                  character={char}
+                  bond={activeChallenge ? char?.bond || null : null}
+                  gears={activeChallenge ? char?.gears || [] : []}
+                  onRemove={onRemoveSlot}
+                  onSelectSlot={onSelectSlot}
+                  isSelected={selectedSlotId === `enemy-${idx}`}
+                  size="md"
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Center: Sleek VS Badge */}
+          <div className="shrink-0 flex items-center justify-center my-1 md:my-0">
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 dark:bg-[#1A2130] text-white font-black text-[11px] border border-[#E2E8F0] dark:border-white/[0.12]">
+              VS
+            </div>
+          </div>
+
+          {/* Right: Slots ĐỘI HÌNH TẤN CÔNG */}
+          <div className="flex-1 w-full flex flex-col items-center sm:items-end">
+            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
+              <Shield className="h-3.5 w-3.5" />
+              <span>{isVi ? "ĐỘI HÌNH TẤN CÔNG" : "OFFENSE TEAM"}</span>
+            </div>
+
+            <div
+              className={`grid ${
+                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
+              } w-full justify-items-center sm:justify-items-end`}
+            >
+              {allyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
+                <DroppableSlot
+                  key={`ally-slot-${idx}`}
+                  slotId={`ally-${idx}`}
+                  slotIndex={idx}
+                  label={isVi ? `Công ${idx + 1}` : `Atk ${idx + 1}`}
+                  hideLabelOnMobile={!isGvg}
+                  teamType="ally"
+                  character={char}
+                  bond={char?.bond}
+                  gears={char?.gears}
+                  onRemove={onRemoveSlot}
+                  onOpenEquipment={onOpenEquipment}
+                  onSelectSlot={onSelectSlot}
+                  isSelected={selectedSlotId === `ally-${idx}`}
+                  size="md"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Cụm Đóng Góp Bên Dưới Đội Hình Tấn Công (Tag + Ghi chú + Nút Lưu Cyan duy nhất) */}
+        <div className="mt-3.5 pt-3 border-t border-[#E2E8F0] dark:border-white/[0.08] space-y-2.5">
+          {/* Hàng nút chọn Tag Chiến Thuật (Trung tính viền mảnh, chỉ tô nhấn khi chọn) */}
+          {tacticalTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0 mr-0.5">
+                <Tag className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
+                <span>{isVi ? "Tag:" : "Tags:"}</span>
+              </span>
+              {tacticalTags.map((tag) => {
+                const isSelected = selectedTags.includes(tag.label);
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => toggleTag(tag.label)}
+                    className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold border transition-colors active:scale-95 select-none ${
+                      isSelected
+                        ? "bg-cyan-600 text-white border-cyan-600 font-bold"
+                        : "bg-[#F8FAFC] dark:bg-[#1A2130] text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/[0.16]"
+                    }`}
+                    title={`Gắn tag: ${tag.label}`}
+                  >
+                    <span>{tag.label}</span>
+                    {isSelected && <Check className="h-3 w-3 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Expandable Strategy Note */}
+          {showNote && (
+            <div className="animate-in fade-in slide-in-from-top-1 duration-150">
+              <textarea
+                rows={2}
+                value={strategyNote}
+                onChange={(e) => setStrategyNote(e.target.value)}
+                placeholder={
+                  isVi
+                    ? "Ghi chú chiến thuật (thứ tự kỹ năng, tốc độ tối thiểu, lưu ý dồn sát thương)..."
+                    : "Strategy note (skill turn order, speed tuning, priority target)..."
+                }
+                className="w-full rounded-lg border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F8FAFC] dark:bg-[#1A2130] text-slate-900 dark:text-slate-100 placeholder-slate-400 p-2.5 text-xs outline-none transition-colors focus:border-cyan-500"
+              />
+            </div>
+          )}
+
+          {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer */}
+          {user && !canContribute && !isEditing && (
+            <div className="flex items-center gap-2 rounded-lg bg-[#F8FAFC] dark:bg-[#1A2130] border border-[#E2E8F0] dark:border-white/[0.08] px-3 py-2 text-[11px] text-slate-600 dark:text-slate-300">
+              <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+              <span>
+                {t(
+                  "role_gate_save_locked",
+                  "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới. Liên hệ Admin Guild để nâng quyền."
+                )}
+              </span>
+            </div>
+          )}
+
+          {/* Thông báo trạng thái lưu chiến thuật (không trộn emoji hệ điều hành) */}
+          {saveStatus.type !== "idle" && (
+            <div
+              className={`flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-150 border ${
+                saveStatus.type === "success"
+                  ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
+                  : saveStatus.type === "warning"
+                  ? "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-300 dark:border-amber-800"
+                  : "bg-rose-50 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {saveStatus.type === "success" ? (
+                  <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+                ) : (
+                  <AlertCircle
+                    className={`h-4 w-4 shrink-0 ${
+                      saveStatus.type === "warning" ? "text-amber-500" : "text-rose-500"
+                    }`}
+                  />
+                )}
+                <span>{saveStatus.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSaveStatus({ type: "idle", message: "" })}
+                className="ml-3 text-current opacity-60 hover:opacity-100 font-bold shrink-0"
+                aria-label="Đóng thông báo"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Footer Action Row: Nút Ghi chú (trung tính) + 1 nút chính màu Cyan duy nhất */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              onClick={() => setShowNote(!showNote)}
+              className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                showNote
+                  ? "border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"
+                  : "border-[#E2E8F0] dark:border-white/[0.1] bg-[#F8FAFC] dark:bg-[#1A2130] text-slate-700 dark:text-slate-200 hover:border-slate-300 dark:hover:border-white/[0.18]"
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5 text-cyan-600 dark:text-cyan-400 shrink-0" />
+              <span>
+                {showNote
+                  ? isVi
+                    ? "Ẩn ghi chú"
+                    : "Hide Note"
+                  : isVi
+                  ? "Thêm ghi chú"
+                  : "Add Note"}
+              </span>
+              {showNote ? (
+                <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+              )}
             </button>
 
             <button
               type="button"
               disabled={isSaving || isLoadingEdit || isLoadingChallenge || !canSaveOrUpdate}
               onClick={handleSaveStrategy}
-              className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap ${
+              className={`w-full sm:w-auto sm:min-w-[200px] min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-colors select-none whitespace-nowrap ${
                 !canSaveOrUpdate
-                  ? "bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 opacity-75 cursor-not-allowed"
-                  : isEditing
-                  ? "bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white shadow-xs"
-                  : isSolvingChallenge
-                  ? "bg-amber-600 hover:bg-amber-500 active:scale-[0.99] text-white shadow-xs"
-                  : "bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] text-white"
+                  ? "bg-slate-200 dark:bg-[#1A2130] text-slate-500 dark:text-slate-400 border border-[#E2E8F0] dark:border-white/[0.08] opacity-75 cursor-not-allowed"
+                  : "bg-cyan-600 hover:bg-cyan-500 active:scale-[0.99] text-white"
               } disabled:opacity-60 disabled:cursor-not-allowed`}
               title={
                 !user
@@ -1797,7 +1911,7 @@ export default function GVGMatchupTab({
                     : "Saving..."
                   : isEditing
                   ? isVi
-                    ? "Cập Nhật Bài"
+                    ? "Cập nhật"
                     : "Update Solution"
                   : !user
                   ? isVi
@@ -1816,179 +1930,6 @@ export default function GVGMatchupTab({
             </button>
           </div>
         </div>
-
-        {/* Ghi chú phân quyền Contributor khi tài khoản là Viewer (ẩn nếu đang sửa bài hợp lệ) */}
-        {user && !canContribute && !isEditing && (
-          <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
-            <Lock className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <span>
-              {t(
-                "role_gate_save_locked",
-                "Chỉ thành viên Contributor trở lên mới được đóng góp chiến thuật mới. Liên hệ Admin Guild để nâng quyền."
-              )}
-            </span>
-          </div>
-        )}
-
-        {/* Thông báo trạng thái lưu chiến thuật */}
-        {saveStatus.type !== "idle" && (
-          <div
-            className={`mb-2.5 flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium animate-in fade-in slide-in-from-top-1 duration-150 ${
-              saveStatus.type === "success"
-                ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800"
-                : saveStatus.type === "warning"
-                ? "bg-amber-50 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border border-amber-300 dark:border-amber-800"
-                : "bg-rose-50 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-800"
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span>
-                {saveStatus.type === "success" && "✅"}
-                {saveStatus.type === "warning" && "⚠️"}
-                {saveStatus.type === "error" && "❌"}
-              </span>
-              <span>{saveStatus.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSaveStatus({ type: "idle", message: "" })}
-              className="ml-3 text-current opacity-60 hover:opacity-100 font-bold"
-            >
-              ×
-            </button>
-          </div>
-        )}
-
-        {/* Hàng nút chọn Tag Chiến Thuật (chỉ hiện khi có tag đang bật trong DB) */}
-        {tacticalTags.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 py-2 px-0.5 border-t border-slate-200/70 dark:border-slate-800/70">
-            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1 shrink-0">
-              <Tag className="h-3.5 w-3.5 text-cyan-500" />
-              <span className="font-semibold">{isVi ? "Tag Chiến Thuật:" : "Tactical Tags:"}</span>
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {tacticalTags.map((tag) => {
-                const isSelected = selectedTags.includes(tag.label);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.label)}
-                    style={isSelected ? tag.customActiveStyle : tag.customStyle}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border transition-all active:scale-95 select-none ${
-                      isSelected
-                        ? tag.activeClass
-                        : `${tag.bgClass} ${tag.textClass} ${tag.borderClass} hover:opacity-85`
-                    }`}
-                    title={`Gắn tag: ${tag.label}`}
-                  >
-                    <span>{tag.label}</span>
-                    {isSelected && <span className="text-[10px]">✓</span>}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Main Slots Area: 3 Slots (GVG) hoặc 4 Slots (Arena) */}
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
-          {/* Left: Slots ĐỘI HÌNH PHÒNG THỦ */}
-          <div className="flex-1 w-full flex flex-col items-center sm:items-start">
-            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-              <Swords className="h-3.5 w-3.5" />
-              <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
-              {isDefenseLocked && (
-                <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30 normal-case tracking-normal">
-                  <Lock className="h-2.5 w-2.5" />
-                  {isVi ? "Đã khóa" : "Locked"}
-                </span>
-              )}
-            </div>
-
-            <div
-              className={`grid ${
-                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
-              } w-full justify-items-center sm:justify-items-start`}
-            >
-              {enemyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
-                <DroppableSlot
-                  key={`enemy-slot-${idx}`}
-                  slotId={`enemy-${idx}`}
-                  slotIndex={idx}
-                  label={isVi ? `Thủ ${idx + 1}` : `Def ${idx + 1}`}
-                  hideLabelOnMobile={!isGvg}
-                  disabled={isDefenseLocked}
-                  teamType="enemy"
-                  character={char}
-                  bond={activeChallenge ? char?.bond || null : null}
-                  gears={activeChallenge ? char?.gears || [] : []}
-                  onRemove={onRemoveSlot}
-                  onSelectSlot={onSelectSlot}
-                  isSelected={selectedSlotId === `enemy-${idx}`}
-                  size="md"
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Center: Sleek VS Badge */}
-          <div className="shrink-0 flex items-center justify-center my-1 md:my-0">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-900 dark:bg-slate-800 text-white font-black text-[11px] shadow-sm border border-slate-700">
-              VS
-            </div>
-          </div>
-
-          {/* Right: Slots ĐỘI HÌNH TẤN CÔNG */}
-          <div className="flex-1 w-full flex flex-col items-center sm:items-end">
-            <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-              <Shield className="h-3.5 w-3.5" />
-              <span>{isVi ? "ĐỘI HÌNH TẤN CÔNG" : "OFFENSE TEAM"}</span>
-            </div>
-
-            <div
-              className={`grid ${
-                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
-              } w-full justify-items-center sm:justify-items-end`}
-            >
-              {allyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
-                <DroppableSlot
-                  key={`ally-slot-${idx}`}
-                  slotId={`ally-${idx}`}
-                  slotIndex={idx}
-                  label={isVi ? `Công ${idx + 1}` : `Atk ${idx + 1}`}
-                  hideLabelOnMobile={!isGvg}
-                  teamType="ally"
-                  character={char}
-                  bond={char?.bond}
-                  gears={char?.gears}
-                  onRemove={onRemoveSlot}
-                  onOpenEquipment={onOpenEquipment}
-                  onSelectSlot={onSelectSlot}
-                  isSelected={selectedSlotId === `ally-${idx}`}
-                  size="md"
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Expandable Strategy Note */}
-        {showNote && (
-          <div className="mt-3 pt-3 border-t border-slate-200 dark:border-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
-            <textarea
-              rows={2}
-              value={strategyNote}
-              onChange={(e) => setStrategyNote(e.target.value)}
-              placeholder={
-                isVi
-                  ? "Ghi chú chiến thuật (ví dụ: Thứ tự kỹ năng, dồn sát thương mục tiêu chủ lực, lưu ý xếp đội hình)..."
-                  : "Strategy note (e.g. skill turn order, speed tuning, priority target)..."
-              }
-              className="w-full rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 p-2.5 text-xs outline-none transition focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-xs"
-            />
-          </div>
-        )}
       </div>
 
       {/* Phần 3: Danh Sách Đội Hình Giải Mã Tự Động Tìm Kiếm (Crowdsourced CounterList) */}

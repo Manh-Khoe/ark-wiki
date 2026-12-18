@@ -843,3 +843,22 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 6. **Gói 5B.2 (`Xem counter` tại chỗ trên `/challenges` & Chuẩn hóa tiêu đề BXH)**:
    - **`app/challenges/page.tsx` & `app/page.tsx`**: Truy vấn kèm đếm `counters` theo `matchup_id`, đổi nút sang `Nạp vào Bàn Chiến Thuật →` (hỗ trợ cả `?def=` và `?off=`), bổ sung accordion `Xem counter (X) ▾` tải lazy & cache theo `matchup_id`, hiển thị đội hình công + Bond/Gear + tag + ghi chú + tác giả + lượt thích + `Tính tốc GVG`; với kèo `Đã phá giải` ưu tiên đưa bài khớp `solved_by_counter_id` lên đầu kèm nhãn `Lời giải phá giải`.
    - **`app/leaderboard/page.tsx`**: Bỏ `truncate` trên `<h1>` (`text-base sm:text-2xl leading-tight`) để Mobile hiển thị trọn vẹn `BẢNG XẾP HẠNG CHIẾN LƯỢC GIA` cùng nút `Làm mới` trên cùng hàng, và đổi tiêu đề bảng dưới Top 3 thành `Bảng Xếp Hạng Toàn Server`.
+
+
+---
+
+## 🎨 34. TÁI CẤU TRÚC UX BÀN CHIẾN THUẬT, BOTTOM NAV MOBILE & LÀM DỊU BẢNG MÀU (GÓI 6.1)
+
+1. **Làm Dịu Bảng Màu & Quy Tắc 1 Nút Chính Cyan (`app/globals.css`, `app/layout.tsx`)**:
+   - Giữ nguyên bộ icon `lucide-react` (không cài thư viện icon khác).
+   - **Dark Mode**: Nền `#0B0E14` (`--background`), bề mặt thẻ `#131822` (`--surface`), lớp phụ/input `#1A2130` (`--surface-subtle`), viền `rgba(255,255,255,0.08)` (hover `0.15`).
+   - **Light Mode**: Nền xám lạnh `#F4F6F9`, bề mặt thẻ `#FFFFFF`, viền `#E2E8F0`.
+   - Trong mỗi cụm thao tác chỉ có duy nhất 1 nút chính dùng nền **Cyan**; các nút phụ dùng nền trung tính viền mảnh; không trộn Emoji hệ điều hành với icon `lucide-react`.
+2. **Thanh Điều Hướng Đáy Mobile (`components/Navbar.tsx`, `app/layout.tsx`)**:
+   - Thanh **Bottom Navigation Bar** cố định đáy chỉ hiện trên Mobile (`md:hidden`, `pb-[env(safe-area-inset-bottom)]`) với 5 mục bấm 1 chạm: `Khắc Chế` (`/`), `Thử Thách` (`/challenges` kèm badge `openChallengesCount`), `Tính Tốc` (`/gvg`), `BXH` (`/leaderboard`), `Code` (`/codes`).
+   - Mobile Top Header bỏ menu 3 gạch; chỉ giữ Logo, nút `?` Hướng dẫn, nút `Ủng hộ` gọn cho khách chưa đăng nhập, Avatar/Đăng nhập và Sáng/Tối.
+   - **Quy tắc chống che/đè trên Mobile**: `app/layout.tsx` đặt `pb-20 md:pb-0` cho vùng nội dung chính; toàn bộ nút nổi (`BackToTopButton`, nút `↓ Giải mã` ở `app/page.tsx`) nâng lên `bottom-20 md:bottom-6`, và thanh sticky hạng cá nhân trên `/leaderboard` đặt `bottom-[68px]` (đẩy `BackToTopButton` lên `bottom-[138px]` khi hiện thanh này).
+3. **Tái Cấu Trúc Bố Cục Bàn Chiến Thuật (`components/matchup/GVGMatchupTab.tsx`)**:
+   - **Thanh điều khiển 1 hàng gọn (PC & Mobile)**: Trái là công tắc `GVG 3v3` / `Arena 4v4` luôn hiển thị đủ chữ; phải là nút phụ `Tính tốc` (viền trung tính) + menu `Thao tác ▾` (`Đổi phe`, `Xóa Thủ`, `Xóa Công`, `Sao chép`, `Làm trống tất cả`).
+   - Đưa `ĐỘI HÌNH PHÒNG THỦ` VS `ĐỘI HÌNH TẤN CÔNG` lên ngay dưới thanh điều khiển.
+   - Chuyển cụm đóng góp (**Tag Chiến Thuật** nền trung tính viền mảnh khi chưa chọn / Cyan khi chọn, **Ghi chú**, và nút chính **Cyan** `Lưu Chiến Thuật` / `Lưu & Phá Giải` / `Cập nhật`) xuống bên dưới `ĐỘI HÌNH TẤN CÔNG` theo đúng luồng tư duy người dùng.

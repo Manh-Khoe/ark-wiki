@@ -755,10 +755,10 @@ function MatchupPageContent() {
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveCharacter(null)}
     >
-      <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-20 sm:pb-10 space-y-2.5 sm:space-y-4">
+      <main className="flex-1 w-full bg-[#F4F6F9] dark:bg-[#0B0E14] transition-colors duration-150">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-10 space-y-2.5 sm:space-y-4">
           {/* Page Header: Title & Clean 3-Tab Grid (thu gọn trên Mobile để đẩy Bàn Chiến Thuật lên cao) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-[#E2E8F0] dark:border-white/[0.08]">
             <div>
               <h1 className="text-base sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
                 {t("home_title", "Khắc Chế & Đội Hình Meta")}
@@ -769,13 +769,13 @@ function MatchupPageContent() {
             </div>
 
             {/* Mode Switcher Tabs — grid-cols-3 hiển thị trọn vẹn cả 3 chữ trên Mobile 360px */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg w-full sm:w-auto bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg w-full sm:w-auto bg-white dark:bg-[#131822] border border-[#E2E8F0] dark:border-white/[0.08] shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab("gvg")}
-                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-colors ${
                   activeTab === "gvg"
-                    ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
+                    ? "bg-cyan-600 text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -786,9 +786,9 @@ function MatchupPageContent() {
               <button
                 type="button"
                 onClick={() => setActiveTab("single")}
-                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-colors ${
                   activeTab === "single"
-                    ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
+                    ? "bg-cyan-600 text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -799,9 +799,9 @@ function MatchupPageContent() {
               <button
                 type="button"
                 onClick={() => setActiveTab("meta")}
-                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-colors ${
                   activeTab === "meta"
-                    ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
+                    ? "bg-cyan-600 text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
@@ -978,7 +978,7 @@ function MatchupPageContent() {
               block: "start",
             });
           }}
-          className="md:hidden fixed bottom-4 right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 text-white px-3.5 py-2 text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md active:scale-95 transition-all"
+          className="md:hidden fixed bottom-20 right-3 z-40 inline-flex items-center gap-1.5 rounded-lg bg-white/95 dark:bg-[#131822]/95 text-slate-900 dark:text-slate-100 border border-[#CBD5E1] dark:border-white/[0.12] hover:border-cyan-500 hover:text-cyan-600 dark:hover:text-cyan-400 px-3 py-2 text-[11px] font-bold shadow-sm backdrop-blur-md active:scale-95 transition-all"
           aria-label={isVi ? "Nhảy nhanh tới Bàn đấu hoặc Giải mã" : "Quick jump"}
         >
           {isViewingSolutions ? (
@@ -997,7 +997,7 @@ function MatchupPageContent() {
 
       {/* Toast cảnh báo trùng tướng hoặc thao tác trên Bàn Chiến Thuật */}
       {boardToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold shadow-2xl border border-amber-400/50 animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-[90vw]">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold shadow-xl border border-amber-400/50 animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-[90vw]">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{boardToast}</span>
         </div>

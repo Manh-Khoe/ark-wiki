@@ -227,10 +227,10 @@ export default function LeaderboardPage() {
   }, [leaderboard, searchQuery, isSearching]);
 
   return (
-    <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 relative">
+    <main className="flex-1 w-full bg-[#F4F6F9] dark:bg-[#0B0E14] transition-colors duration-150 relative">
       <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24 md:pb-12 space-y-4 sm:space-y-5">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4 border-b border-[#E2E8F0] dark:border-white/[0.08]">
           <div className="min-w-0">
             <div className="flex items-start sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -297,7 +297,7 @@ export default function LeaderboardPage() {
           <div className="hidden sm:flex rounded-xl border border-cyan-500/30 bg-cyan-500/5 dark:bg-cyan-950/20 p-3 sm:px-4 flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 font-bold border border-cyan-500/30">
-                ⭐
+                <Trophy className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
                 {myRank ? (
@@ -1087,12 +1087,12 @@ export default function LeaderboardPage() {
         )}
       </div>
 
-      {/* Sticky Bottom My Rank Bar (Chỉ hiển thị trên Mobile sau khi tải xong để tránh nháy "chưa xếp hạng") */}
+      {/* Sticky Bottom My Rank Bar (Đẩy cao hơn thanh Bottom Nav Mobile 60px để không che nhau) */}
       {currentUser && !isLoading && (
-        <div className="sticky bottom-3 z-30 mx-auto max-w-2xl px-3 pointer-events-none md:hidden">
-          <div className="rounded-xl border border-cyan-500/40 bg-white/95 dark:bg-slate-900/95 shadow-lg backdrop-blur-md p-2.5 px-3.5 flex items-center justify-between gap-3 text-xs pointer-events-auto">
+        <div className="sticky bottom-[68px] z-30 mx-auto max-w-2xl px-3 pointer-events-none md:hidden">
+          <div className="rounded-xl border border-cyan-500/35 bg-white/95 dark:bg-[#131822]/95 shadow-lg backdrop-blur-md p-2.5 px-3.5 flex items-center justify-between gap-3 text-xs pointer-events-auto">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-cyan-500 text-white font-black text-xs shadow-xs">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-600 text-white font-black text-xs">
                 {myRank ? `#${myRank}` : "—"}
               </span>
               <div className="min-w-0">
@@ -1148,12 +1148,12 @@ export default function LeaderboardPage() {
         </div>
       )}
 
-      {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn thanh sticky cá nhân trên Mobile để không đè nhau) */}
+      {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn thanh Bottom Nav & thanh sticky cá nhân trên Mobile) */}
       <BackToTopButton
         bottomClassName={
           currentUser && !isLoading
-            ? "bottom-20 right-3 md:bottom-6 md:right-6"
-            : "bottom-4 right-3 sm:bottom-6 sm:right-6"
+            ? "bottom-[138px] right-3 md:bottom-6 md:right-6"
+            : "bottom-20 right-3 md:bottom-6 md:right-6"
         }
       />
       <ScoringRulesModal

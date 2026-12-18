@@ -12,7 +12,7 @@ interface BackToTopButtonProps {
 
 export default function BackToTopButton({
   threshold = 350,
-  bottomClassName = "bottom-4 right-3 sm:bottom-6 sm:right-6",
+  bottomClassName = "bottom-20 right-3 md:bottom-6 md:right-6",
   className = "",
 }: BackToTopButtonProps) {
   const { language } = useLanguage();
@@ -40,7 +40,7 @@ export default function BackToTopButton({
       aria-label={isVi ? "Cuộn lên đầu trang" : "Scroll to top"}
       aria-hidden={!visible}
       tabIndex={visible ? 0 : -1}
-      className={`fixed ${bottomClassName} z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 hover:bg-slate-800 dark:hover:bg-cyan-500 text-white px-3.5 py-2 text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md active:scale-95 transition-all duration-200 ${
+      className={`fixed ${bottomClassName} z-40 inline-flex items-center gap-1.5 rounded-lg bg-white/95 dark:bg-[#131822]/95 text-slate-900 dark:text-slate-100 hover:border-cyan-500 hover:text-cyan-600 dark:hover:border-cyan-400 dark:hover:text-cyan-400 px-3 py-2 text-[11px] font-bold shadow-sm border border-[#CBD5E1] dark:border-white/[0.12] backdrop-blur-md active:scale-95 transition-all duration-200 ${
         visible
           ? "opacity-100 translate-y-0 pointer-events-auto"
           : "opacity-0 translate-y-3 pointer-events-none"

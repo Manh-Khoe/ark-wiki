@@ -12,13 +12,9 @@ import {
   fetchOpenChallengesCount,
 } from "@/utils/supabase";
 import {
-  Menu,
-  X,
   Zap,
   Swords,
   Flame,
-  LayoutGrid,
-  ChevronRight,
   LogOut,
   User as UserIcon,
   Loader2,
@@ -103,7 +99,6 @@ export default function Navbar() {
   const pathname = usePathname();
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -280,18 +275,18 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
+      <header className="sticky top-0 z-50 w-full border-b border-[#E2E8F0] bg-white/95 dark:border-white/[0.08] dark:bg-[#0B0E14]/95 backdrop-blur-md transition-colors">
         <div className="mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
           <div className="flex items-center gap-4 shrink-0">
             <Link
               href="/"
-              className="group flex items-center transition-transform hover:scale-[1.01]"
+              className="group flex items-center transition-opacity hover:opacity-90"
             >
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="font-black tracking-wider text-slate-900 dark:text-white text-base sm:text-lg">
-                    ARK<span className="text-cyan-500 dark:text-cyan-400">:</span>RECODE
+                  <span className="font-black tracking-wider text-slate-900 dark:text-slate-100 text-base sm:text-lg">
+                    ARK<span className="text-cyan-600 dark:text-cyan-400">:</span>RECODE
                   </span>
                   <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-cyan-600 dark:text-cyan-300">
                     Hub
@@ -304,8 +299,8 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Navigation (Exactly 4 clean links, no badges) */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-1 lg:gap-1.5">
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
@@ -313,22 +308,22 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`relative flex items-center gap-1.5 lg:gap-2 rounded-lg px-3 py-1.5 text-xs lg:text-sm font-medium transition-all duration-200 shrink-0 ${
+                  className={`relative flex items-center gap-1.5 lg:gap-2 rounded-lg px-3 py-1.5 text-xs lg:text-sm font-medium transition-colors duration-150 shrink-0 ${
                     isActive
-                      ? "bg-slate-100 text-cyan-600 dark:bg-slate-800/90 dark:text-cyan-400 font-bold shadow-2xs"
-                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/50 dark:hover:text-white"
+                      ? "bg-slate-100 text-cyan-600 dark:bg-[#131822] dark:text-cyan-400 font-bold"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#131822] dark:hover:text-slate-100"
                   }`}
                 >
                   <Icon
-                    className={`h-4 w-4 ${
+                    className={`h-4 w-4 shrink-0 ${
                       isActive
                         ? "text-cyan-600 dark:text-cyan-400"
-                        : "text-slate-400 dark:text-slate-400"
+                        : "text-slate-400"
                     }`}
                   />
                   <span>{t(item.nameKey, item.fallbackName)}</span>
                   {item.href === "/challenges" && openChallengesCount > 0 && (
-                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none shadow-2xs">
+                    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none">
                       {openChallengesCount > 99 ? "99+" : openChallengesCount}
                     </span>
                   )}
@@ -336,48 +331,53 @@ export default function Navbar() {
                     <Lock className="h-3 w-3 text-slate-400 opacity-75 shrink-0" />
                   )}
                   {isActive && (
-                    <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full" />
+                    <span className="absolute bottom-0 left-2.5 right-2.5 h-[2px] bg-cyan-500 dark:bg-cyan-400 rounded-full" />
                   )}
                 </Link>
               );
             })}
           </nav>
 
-          {/* Right Area: [?] Help (Desktop only) + Profile Dropdown + Theme Toggle + Mobile Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Help Button [?] — ẩn trên Mobile vì đã có trong ngăn kéo ≡ */}
+          {/* Right Area: [?] Help + Guest Donate (Mobile) + Profile Dropdown / Login + Theme Toggle */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Help Button [?] — hiện cả Desktop & Mobile vì Mobile không còn ngăn kéo 3 gạch */}
             <button
               type="button"
               onClick={() => setHelpModalOpen(true)}
-              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-all focus:outline-none"
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-white/[0.08] dark:bg-[#131822] dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-colors focus:outline-none"
               title={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
               aria-label={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
             >
               <HelpCircle className="h-4 w-4" />
             </button>
 
+            {/* Quick Donate link on Mobile for guests (signed-in users have Donate in profile dropdown) */}
+            {!authLoading && !user && (
+              <Link
+                href="/donate"
+                className="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-rose-500 hover:border-rose-400 dark:border-white/[0.08] dark:bg-[#131822] transition-colors"
+                title={t("nav_donate", "Ủng hộ dự án")}
+                aria-label={t("nav_donate", "Ủng hộ dự án")}
+              >
+                <Heart className="h-4 w-4" />
+              </Link>
+            )}
+
             {/* User Profile / Login */}
             {authLoading ? (
-              <div className="h-8 w-8 sm:w-24 rounded-full bg-slate-100 dark:bg-slate-800 animate-pulse" />
+              <div className="h-8 w-8 sm:w-24 rounded-lg bg-slate-100 dark:bg-[#131822] animate-pulse" />
             ) : user ? (
               <div className="relative" ref={dropdownRef}>
-                {/* Trigger: Mobile shows only circular avatar; Desktop shows avatar + name + chevron */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setProfileDropdownOpen((prev) => {
-                      const next = !prev;
-                      if (next) setMobileMenuOpen(false);
-                      return next;
-                    });
-                  }}
-                  className="flex items-center gap-2 pl-0.5 sm:pl-1 pr-0.5 sm:pr-2 py-0.5 sm:py-1 rounded-full border border-slate-200/90 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-900/70 hover:border-cyan-500/50 transition-all focus:outline-none shadow-2xs"
+                  onClick={() => setProfileDropdownOpen((prev) => !prev)}
+                  className="flex items-center gap-2 pl-0.5 sm:pl-1 pr-0.5 sm:pr-2 py-0.5 sm:py-1 rounded-full border border-[#E2E8F0] dark:border-white/[0.08] bg-[#F8FAFC] dark:bg-[#131822] hover:border-cyan-500/50 transition-colors focus:outline-none"
                   aria-expanded={profileDropdownOpen}
                 >
                   <UserAvatar
                     src={userAvatar}
                     name={userDisplayName}
-                    sizeClass="w-8 h-8"
+                    sizeClass="w-7 h-7 sm:w-8 sm:h-8"
                     className="ring-1 ring-cyan-500/30"
                   />
                   <span className="hidden sm:inline-block max-w-[100px] truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -392,9 +392,9 @@ export default function Navbar() {
 
                 {/* Dropdown Menu */}
                 {profileDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
+                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                     {/* User Info Header */}
-                    <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1">
+                    <div className="px-4 py-2 border-b border-[#E2E8F0] dark:border-white/[0.08] space-y-1">
                       <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                         {userDisplayName}
                       </p>
@@ -404,7 +404,7 @@ export default function Navbar() {
                             ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
                             : userRole === "contributor"
                             ? "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
-                            : "bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400"
+                            : "bg-slate-100 dark:bg-[#1A2130] text-slate-500 dark:text-slate-400"
                         }`}
                       >
                         {userRole === "admin"
@@ -420,7 +420,7 @@ export default function Navbar() {
                       <Link
                         href="/profile"
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70 transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1A2130] transition-colors"
                       >
                         <UserIcon className="h-4 w-4 text-cyan-500" />
                         <span>{t("nav_profile", "Hồ sơ cá nhân")}</span>
@@ -429,7 +429,7 @@ export default function Navbar() {
                       <Link
                         href="/settings"
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70 transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1A2130] transition-colors"
                       >
                         <Settings className="h-4 w-4 text-slate-400" />
                         <span>{t("nav_settings", "Cài đặt & Giao diện")}</span>
@@ -438,7 +438,7 @@ export default function Navbar() {
                       <Link
                         href="/donate"
                         onClick={() => setProfileDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800/70 transition-colors"
+                        className="flex items-center gap-2.5 px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1A2130] transition-colors"
                       >
                         <Heart className="h-4 w-4 text-rose-500" />
                         <span>{t("nav_donate", "Ủng hộ dự án")}</span>
@@ -457,7 +457,7 @@ export default function Navbar() {
                     </div>
 
                     {/* Divider & Logout */}
-                    <div className="border-t border-slate-100 dark:border-slate-800 pt-1 mt-1">
+                    <div className="border-t border-[#E2E8F0] dark:border-white/[0.08] pt-1 mt-1">
                       <button
                         type="button"
                         onClick={handleLogout}
@@ -475,7 +475,7 @@ export default function Navbar() {
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={isLoggingIn}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-300/80 dark:border-slate-700/80 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 px-3 sm:px-3.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-xs hover:border-slate-400 dark:hover:border-slate-600 transition-all active:scale-95 shrink-0"
+                className="inline-flex h-8 sm:h-9 items-center gap-2 rounded-lg border border-[#E2E8F0] dark:border-white/[0.08] bg-white dark:bg-[#131822] hover:border-slate-300 dark:hover:border-white/[0.15] px-2.5 sm:px-3.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors active:scale-95 shrink-0"
                 title={t("nav_login", "Đăng nhập với Google")}
               >
                 {isLoggingIn ? (
@@ -489,89 +489,75 @@ export default function Navbar() {
 
             {/* Theme Toggle Button */}
             <ThemeToggle />
-
-            {/* Mobile menu hamburger button */}
-            <div className="flex md:hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen((prev) => {
-                    const next = !prev;
-                    if (next) setProfileDropdownOpen(false);
-                    return next;
-                  });
-                }}
-                className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white focus:outline-none"
-                aria-label="Toggle Navigation"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
-            </div>
           </div>
         </div>
-
-        {/* Mobile menu dropdown */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-xl px-4 pt-2 pb-4 space-y-1">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-slate-100 text-cyan-600 border-l-4 border-cyan-500 dark:bg-slate-800 dark:text-cyan-400 dark:border-cyan-400 font-bold"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon
-                      className={`h-5 w-5 ${
-                        isActive
-                          ? "text-cyan-600 dark:text-cyan-400"
-                          : "text-slate-400"
-                      }`}
-                    />
-                    <span>{t(item.nameKey, item.fallbackName)}</span>
-                    {item.href === "/challenges" && openChallengesCount > 0 && (
-                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none">
-                        {openChallengesCount > 99 ? "99+" : openChallengesCount}
-                      </span>
-                    )}
-                    {item.href === "/gvg" && !authLoading && !user && (
-                      <Lock className="h-3.5 w-3.5 text-slate-400 opacity-75 shrink-0" />
-                    )}
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
-                </Link>
-              );
-            })}
-
-            {/* Mobile Menu Help Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setHelpModalOpen(true);
-              }}
-              className="w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <HelpCircle className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
-                <span>{t("nav_help_title", "Hướng dẫn sử dụng Hub")}</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
-            </button>
-          </div>
-        )}
       </header>
+
+      {/* Mobile Bottom Navigation Bar (Fixed 5-item thumb bar) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[#E2E8F0] dark:border-white/[0.08] bg-white/95 dark:bg-[#0B0E14]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
+          {[
+            {
+              href: "/",
+              label: isVi ? "Khắc Chế" : "Matchup",
+              icon: Swords,
+            },
+            {
+              href: "/challenges",
+              label: isVi ? "Thử Thách" : "Challenges",
+              icon: Flame,
+              badge: openChallengesCount,
+            },
+            {
+              href: "/gvg",
+              label: isVi ? "Tính Tốc" : "Speed",
+              icon: Zap,
+            },
+            {
+              href: "/leaderboard",
+              label: isVi ? "BXH" : "Rank",
+              icon: Trophy,
+            },
+            {
+              href: "/codes",
+              label: isVi ? "Code" : "Codes",
+              icon: Gift,
+            },
+          ].map((item) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+                  isActive
+                    ? "text-cyan-600 dark:text-cyan-400 font-bold"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium"
+                }`}
+              >
+                {isActive && (
+                  <span className="absolute top-0 inset-x-3 h-[2px] rounded-full bg-cyan-500 dark:bg-cyan-400" />
+                )}
+                <div className="relative flex items-center justify-center">
+                  <Icon className="h-[19px] w-[19px]" />
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-[#0B0E14]">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] leading-tight truncate max-w-full">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Guide & Help Modal */}
       <GuideModal
@@ -580,7 +566,7 @@ export default function Navbar() {
       />
 
       {authNotice && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-rose-600 text-white px-4 py-2.5 text-xs font-bold shadow-xl animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 rounded-xl bg-rose-600 text-white px-4 py-2.5 text-xs font-bold shadow-xl animate-in fade-in slide-in-from-bottom-2">
           {authNotice}
         </div>
       )}
