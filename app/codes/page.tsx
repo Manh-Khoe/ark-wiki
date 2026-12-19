@@ -1,24 +1,17 @@
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
-import Link from "next/link";
 import {
   Gift,
   Copy,
   Check,
   Clock,
-  Sparkles,
   RefreshCw,
   Search,
   CheckCircle2,
-  AlertCircle,
   HelpCircle,
-  ExternalLink,
-  Tag,
-  ArrowRight,
-  ShieldCheck,
+  ChevronDown,
 } from "lucide-react";
-import BackButton from "@/components/ui/BackButton";
 import {
   supabase,
   isSupabaseConfigured,
@@ -54,6 +47,7 @@ export default function CodesPage() {
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterTab, setFilterTab] = useState<"all" | "active" | "expired">("all");
+  const [showRedeemGuide, setShowRedeemGuide] = useState(false);
 
   const fetchCodes = async () => {
     setIsLoading(true);
@@ -124,35 +118,20 @@ export default function CodesPage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
-        {/* Page Header with BackButton */}
-        <div className="space-y-3 pb-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="flex items-center justify-between">
-            <BackButton fallbackUrl="/" label={isVi ? "Quay lại" : "Back"} />
-            <button
-              type="button"
-              onClick={fetchCodes}
-              disabled={isLoading}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 shadow-2xs"
-              title={isVi ? "Làm mới danh sách giftcode" : "Refresh giftcodes"}
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${
-                  isLoading ? "animate-spin text-cyan-500" : ""
-                }`}
-              />
-              <span className="hidden sm:inline">{isVi ? "Làm mới" : "Refresh"}</span>
-            </button>
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6 space-y-3.5 sm:space-y-4">
+        {/* Compact Page Header (Không còn nút Quay lại thừa, đẩy danh sách mã lên màn hình đầu) */}
+        <div className="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
                 <Gift className="h-4 w-4" />
               </span>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-                {t("codes_title", "Kho Code Game Ark Re:Code")}
+              <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight">
+                {t("codes_title", "Kho Giftcode Ark Re:Code")}
               </h1>
+              <span className="hidden sm:inline-flex text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                {activeCount} {isVi ? "mã đang hoạt động" : "active code(s)"}
+              </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
               {t(
@@ -161,82 +140,32 @@ export default function CodesPage() {
               )}
             </p>
           </div>
+
+          <button
+            type="button"
+            onClick={fetchCodes}
+            disabled={isLoading}
+            className="min-h-[36px] shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 shadow-2xs"
+            title={isVi ? "Làm mới danh sách giftcode" : "Refresh giftcodes"}
+            aria-label={isVi ? "Làm mới danh sách giftcode" : "Refresh giftcodes"}
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 ${
+                isLoading ? "animate-spin text-cyan-500" : ""
+              }`}
+            />
+            <span className="hidden sm:inline">{isVi ? "Làm mới" : "Refresh"}</span>
+          </button>
         </div>
 
-        {/* Hướng Dẫn Nhập Code Nhanh */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <h2 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-cyan-500" />
-              {t("codes_how_to_redeem", "Hướng Dẫn Nhập Mã Giftcode Trong Game")}
-            </h2>
-            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-              {activeCount} {isVi ? "mã đang hoạt động" : "active code(s)"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300">
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-[11px]">
-                1
-              </span>
-              <p className="leading-relaxed">
-                {isVi ? (
-                  <>
-                    Mở game Ark Re:Code, bấm vào <strong>Avatar</strong> người chơi ở góc trên cùng bên trái.
-                  </>
-                ) : (
-                  <>
-                    Open Ark Re:Code and tap your player <strong>Avatar</strong> in the top-left corner.
-                  </>
-                )}
-              </p>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-[11px]">
-                2
-              </span>
-              <p className="leading-relaxed">
-                {isVi ? (
-                  <>
-                    Vào mục <strong>Cài Đặt (Settings)</strong> ➔ Chọn tab <strong>Tài Khoản (Account)</strong>.
-                  </>
-                ) : (
-                  <>
-                    Go to <strong>Settings</strong> ➔ Select the <strong>Account</strong> tab.
-                  </>
-                )}
-              </p>
-            </div>
-
-            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-[11px]">
-                3
-              </span>
-              <p className="leading-relaxed">
-                {isVi ? (
-                  <>
-                    Bấm nút <strong>Đổi Quà (Redeem Code)</strong>, dán mã đã sao chép từ Hub và nhận thưởng trong Hòm Thư!
-                  </>
-                ) : (
-                  <>
-                    Tap <strong>Redeem Code</strong>, paste the copied code and claim your rewards in Mail!
-                  </>
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Thanh Điều Khiển: Tìm Kiếm & Lọc Tab */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        {/* Thanh Điều Khiển Đầu Trang: Lọc Tab & Tìm Kiếm */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           {/* Tabs */}
           <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-900 p-1 border border-slate-200/80 dark:border-slate-800 overflow-x-auto no-scrollbar">
             <button
               type="button"
               onClick={() => setFilterTab("all")}
-              className={`min-h-[36px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+              className={`min-h-[34px] shrink-0 rounded-lg px-3 py-1 text-xs font-bold transition-all ${
                 filterTab === "all"
                   ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-2xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -247,7 +176,7 @@ export default function CodesPage() {
             <button
               type="button"
               onClick={() => setFilterTab("active")}
-              className={`min-h-[36px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+              className={`min-h-[34px] shrink-0 rounded-lg px-3 py-1 text-xs font-bold transition-all ${
                 filterTab === "active"
                   ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-2xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -258,7 +187,7 @@ export default function CodesPage() {
             <button
               type="button"
               onClick={() => setFilterTab("expired")}
-              className={`min-h-[36px] shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+              className={`min-h-[34px] shrink-0 rounded-lg px-3 py-1 text-xs font-bold transition-all ${
                 filterTab === "expired"
                   ? "bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 shadow-2xs"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -270,13 +199,13 @@ export default function CodesPage() {
 
           {/* Search Box */}
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-3 h-3.5 w-3.5 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t("codes_search_placeholder", "Tìm mã code hoặc quà tặng...")}
-              className="h-10 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 shadow-2xs"
+              className="h-9 w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 shadow-2xs"
             />
           </div>
         </div>
@@ -423,6 +352,83 @@ export default function CodesPage() {
             })}
           </div>
         )}
+
+        {/* Accordion Hướng Dẫn Nhập Mã Trong Game (Đóng gọn mặc định bên dưới danh sách mã) */}
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowRedeemGuide((prev) => !prev)}
+            aria-expanded={showRedeemGuide}
+            className="w-full px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+          >
+            <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2 min-w-0">
+              <HelpCircle className="h-4 w-4 text-cyan-500 shrink-0" />
+              <span className="truncate">
+                {isVi ? "Hướng dẫn nhập mã trong game" : "How to redeem giftcodes in-game"}
+              </span>
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-slate-400 shrink-0 transition-transform duration-200 ${
+                showRedeemGuide ? "rotate-180 text-cyan-500" : ""
+              }`}
+            />
+          </button>
+
+          {showRedeemGuide && (
+            <div className="px-3.5 sm:px-4 pb-3.5 pt-3 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 text-xs text-slate-600 dark:text-slate-300 animate-in fade-in duration-150">
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-[11px]">
+                  1
+                </span>
+                <p className="leading-relaxed">
+                  {isVi ? (
+                    <>
+                      Mở game Ark Re:Code, bấm vào <strong>Avatar</strong> người chơi ở góc trên cùng bên trái.
+                    </>
+                  ) : (
+                    <>
+                      Open Ark Re:Code and tap your player <strong>Avatar</strong> in the top-left corner.
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-[11px]">
+                  2
+                </span>
+                <p className="leading-relaxed">
+                  {isVi ? (
+                    <>
+                      Vào mục <strong>Cài Đặt (Settings)</strong> ➔ Chọn tab <strong>Tài Khoản (Account)</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Go to <strong>Settings</strong> ➔ Select the <strong>Account</strong> tab.
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 font-black text-[11px]">
+                  3
+                </span>
+                <p className="leading-relaxed">
+                  {isVi ? (
+                    <>
+                      Bấm nút <strong>Đổi Quà (Redeem Code)</strong>, dán mã đã sao chép từ Hub và nhận thưởng trong Hòm Thư!
+                    </>
+                  ) : (
+                    <>
+                      Tap <strong>Redeem Code</strong>, paste the copied code and claim your rewards in Mail!
+                    </>
+                  )}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </main>
   );

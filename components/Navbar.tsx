@@ -1,24 +1,24 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { User } from "@supabase/supabase-js";
 import {
   supabase,
   isSupabaseConfigured,
   getPublicDisplayName,
   getUserAvatar,
+  readCachedUserAvatar,
+  writeCachedUserAvatar,
+  clearCachedUserAvatar,
   fetchOpenChallengesCount,
 } from "@/utils/supabase";
 import {
-  Menu,
-  X,
   Zap,
   Swords,
   Flame,
   LayoutGrid,
-  ChevronRight,
   LogOut,
   User as UserIcon,
   Loader2,
@@ -99,17 +99,31 @@ const navItems: NavItem[] = [
   },
 ];
 
+function NavbarTabParamWatcher({
+  onTabChange,
+}: {
+  onTabChange: (tab: string | null) => void;
+}) {
+  const searchParams = useSearchParams();
+  const tab = searchParams.get("tab");
+  useEffect(() => {
+    onTabChange(tab);
+  }, [tab, onTabChange]);
+  return null;
+}
+
 export default function Navbar() {
   const pathname = usePathname();
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [currentTabParam, setCurrentTabParam] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [ingameName, setIngameName] = useState<string | null>(null);
   const [navAvatarUrl, setNavAvatarUrl] = useState<string | null>(null);
+  const [navProfileLoadedForId, setNavProfileLoadedForId] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -151,7 +165,10 @@ export default function Navbar() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        clearCachedUserAvatar();
+      }
       const nextUser = session?.user ?? null;
       setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
       setAuthLoading(false);
@@ -168,21 +185,38 @@ export default function Navbar() {
     if (!currentUserId || !isSupabaseConfigured) {
       setIngameName(null);
       setNavAvatarUrl(null);
+      setNavProfileLoadedForId(null);
       setUserRole(null);
       return;
     }
 
+    let cancelled = false;
+    const cached = readCachedUserAvatar(currentUserId);
+    if (cached !== null) {
+      setNavAvatarUrl(cached);
+    }
+
     const fetchNavProfile = async () => {
+      const googleFallback =
+        user?.user_metadata?.avatar_url ||
+        user?.user_metadata?.picture ||
+        "";
+
       const { data, error } = await supabase
         .from("profiles")
         .select("ingame_name, role, avatar_url, custom_avatar_url")
         .eq("id", currentUserId)
         .maybeSingle();
 
-      if (!error && data) {
-        setIngameName(data.ingame_name || null);
-        setUserRole(data.role || null);
-        setNavAvatarUrl(getUserAvatar(data));
+      if (cancelled) return;
+
+      if (!error) {
+        setIngameName(data?.ingame_name || null);
+        setUserRole(data?.role || null);
+        const resolved = getUserAvatar(data) || googleFallback || "";
+        writeCachedUserAvatar(currentUserId, resolved);
+        setNavAvatarUrl(resolved);
+        setNavProfileLoadedForId(currentUserId);
         return;
       }
 
@@ -192,23 +226,32 @@ export default function Navbar() {
         .select("ingame_name, role, avatar_url")
         .eq("id", currentUserId)
         .maybeSingle();
-      if (fallback) {
-        setIngameName(fallback.ingame_name || null);
-        setUserRole(fallback.role || null);
-        setNavAvatarUrl(getUserAvatar(fallback));
-      }
+
+      if (cancelled) return;
+
+      setIngameName(fallback?.ingame_name || null);
+      setUserRole(fallback?.role || null);
+      const resolvedFallback = getUserAvatar(fallback) || googleFallback || "";
+      writeCachedUserAvatar(currentUserId, resolvedFallback);
+      setNavAvatarUrl(resolvedFallback);
+      setNavProfileLoadedForId(currentUserId);
     };
 
     fetchNavProfile();
 
     const handleProfileUpdated = () => {
+      const latestCached = readCachedUserAvatar(currentUserId);
+      if (latestCached !== null) {
+        setNavAvatarUrl(latestCached);
+      }
       fetchNavProfile();
     };
     window.addEventListener("ark-profile-updated", handleProfileUpdated);
     return () => {
+      cancelled = true;
       window.removeEventListener("ark-profile-updated", handleProfileUpdated);
     };
-  }, [currentUserId]);
+  }, [currentUserId, user?.user_metadata?.avatar_url, user?.user_metadata?.picture]);
 
   // Handle click outside to close dropdown
   useEffect(() => {
@@ -259,8 +302,11 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     try {
+      clearCachedUserAvatar(user?.id);
       await supabase.auth.signOut();
       setUser(null);
+      setNavAvatarUrl(null);
+      setNavProfileLoadedForId(null);
       setUserRole(null);
       setProfileDropdownOpen(false);
     } catch (err: any) {
@@ -268,11 +314,15 @@ export default function Navbar() {
     }
   };
 
-  const userAvatar =
-    navAvatarUrl ||
-    user?.user_metadata?.avatar_url ||
-    user?.user_metadata?.picture ||
-    "";
+  const cachedNavAvatar = currentUserId ? readCachedUserAvatar(currentUserId) : null;
+  const hasConfirmedNavProfile =
+    Boolean(currentUserId) && navProfileLoadedForId === currentUserId;
+  const isNavAvatarReady = hasConfirmedNavProfile || cachedNavAvatar !== null;
+  const userAvatar = hasConfirmedNavProfile
+    ? navAvatarUrl || ""
+    : cachedNavAvatar !== null
+    ? cachedNavAvatar
+    : "";
   const userDisplayName = getPublicDisplayName({
     id: user?.id,
     ingame_name: ingameName,
@@ -280,6 +330,9 @@ export default function Navbar() {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <NavbarTabParamWatcher onTabChange={setCurrentTabParam} />
+      </Suspense>
       <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
         <div className="mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
@@ -343,18 +396,48 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right Area: [?] Help (Desktop only) + Profile Dropdown + Theme Toggle + Mobile Menu */}
+          {/* Right Area: Mobile Giftcode Icon + [?] Help + Guest Donate (Mobile) + Profile Dropdown / Login + Theme Toggle */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Help Button [?] — ẩn trên Mobile vì đã có trong ngăn kéo ≡ */}
+            {/* Kho Code Icon Button on Mobile Header */}
+            <Link
+              href="/codes"
+              className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all focus:outline-none ${
+                pathname === "/codes"
+                  ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-600 dark:border-cyan-400/60 dark:bg-cyan-500/15 dark:text-cyan-400 shadow-2xs"
+                  : "border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400"
+              }`}
+              title={t("nav_codes", "Kho Code")}
+              aria-label={t("nav_codes", "Kho Code")}
+            >
+              <Gift className="h-4 w-4" />
+            </Link>
+
+            {/* Help Button [?] — hiện cả Mobile & Desktop */}
             <button
               type="button"
               onClick={() => setHelpModalOpen(true)}
-              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-all focus:outline-none"
+              className="inline-flex h-8 w-8 md:h-9 md:w-9 items-center justify-center rounded-lg border border-slate-300 bg-slate-100 text-slate-600 hover:border-cyan-500 hover:text-cyan-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-cyan-400 dark:hover:text-cyan-400 transition-all focus:outline-none"
               title={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
               aria-label={t("nav_help_title", "Hướng dẫn sử dụng Hub")}
             >
               <HelpCircle className="h-4 w-4" />
             </button>
+
+            {/* Quick Donate icon on Mobile Header when not signed in */}
+            {!authLoading && !user && (
+              <Link
+                href="/donate"
+                className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all focus:outline-none ${
+                  pathname === "/donate"
+                    ? "border-rose-500/60 bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                    : "border-slate-300 bg-slate-100 text-rose-500 hover:border-rose-400 dark:border-slate-800 dark:bg-slate-900"
+                }`}
+                title={t("nav_donate", "Ủng hộ dự án")}
+                aria-label={t("nav_donate", "Ủng hộ dự án")}
+              >
+                <Heart className="h-4 w-4" />
+              </Link>
+            )}
 
             {/* User Profile / Login */}
             {authLoading ? (
@@ -364,20 +447,15 @@ export default function Navbar() {
                 {/* Trigger: Mobile shows only circular avatar; Desktop shows avatar + name + chevron */}
                 <button
                   type="button"
-                  onClick={() => {
-                    setProfileDropdownOpen((prev) => {
-                      const next = !prev;
-                      if (next) setMobileMenuOpen(false);
-                      return next;
-                    });
-                  }}
+                  onClick={() => setProfileDropdownOpen((prev) => !prev)}
                   className="flex items-center gap-2 pl-0.5 sm:pl-1 pr-0.5 sm:pr-2 py-0.5 sm:py-1 rounded-full border border-slate-200/90 dark:border-slate-800/90 bg-slate-50/70 dark:bg-slate-900/70 hover:border-cyan-500/50 transition-all focus:outline-none shadow-2xs"
                   aria-expanded={profileDropdownOpen}
                 >
                   <UserAvatar
                     src={userAvatar}
+                    isLoading={!isNavAvatarReady}
                     name={userDisplayName}
-                    sizeClass="w-8 h-8"
+                    sizeClass="w-7 h-7 sm:w-8 sm:h-8"
                     className="ring-1 ring-cyan-500/30"
                   />
                   <span className="hidden sm:inline-block max-w-[100px] truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
@@ -489,89 +567,84 @@ export default function Navbar() {
 
             {/* Theme Toggle Button */}
             <ThemeToggle />
-
-            {/* Mobile menu hamburger button */}
-            <div className="flex md:hidden">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen((prev) => {
-                    const next = !prev;
-                    if (next) setProfileDropdownOpen(false);
-                    return next;
-                  });
-                }}
-                className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white focus:outline-none"
-                aria-label="Toggle Navigation"
-              >
-                {mobileMenuOpen ? (
-                  <X className="h-6 w-6" />
-                ) : (
-                  <Menu className="h-6 w-6" />
-                )}
-              </button>
-            </div>
           </div>
         </div>
-
-        {/* Mobile menu dropdown */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-xl px-4 pt-2 pb-4 space-y-1">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-slate-100 text-cyan-600 border-l-4 border-cyan-500 dark:bg-slate-800 dark:text-cyan-400 dark:border-cyan-400 font-bold"
-                      : "text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <Icon
-                      className={`h-5 w-5 ${
-                        isActive
-                          ? "text-cyan-600 dark:text-cyan-400"
-                          : "text-slate-400"
-                      }`}
-                    />
-                    <span>{t(item.nameKey, item.fallbackName)}</span>
-                    {item.href === "/challenges" && openChallengesCount > 0 && (
-                      <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-black leading-none">
-                        {openChallengesCount > 99 ? "99+" : openChallengesCount}
-                      </span>
-                    )}
-                    {item.href === "/gvg" && !authLoading && !user && (
-                      <Lock className="h-3.5 w-3.5 text-slate-400 opacity-75 shrink-0" />
-                    )}
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
-                </Link>
-              );
-            })}
-
-            {/* Mobile Menu Help Button */}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setHelpModalOpen(true);
-              }}
-              className="w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-900 dark:hover:text-white transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <HelpCircle className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
-                <span>{t("nav_help_title", "Hướng dẫn sử dụng Hub")}</span>
-              </div>
-              <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
-            </button>
-          </div>
-        )}
       </header>
+
+      {/* Mobile Bottom Navigation Bar (Fixed 5-item thumb bar) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      >
+        <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
+          {[
+            {
+              key: "matchup",
+              href: "/",
+              label: isVi ? "Khắc Chế" : "Matchup",
+              icon: Swords,
+              isActive: pathname === "/" && currentTabParam !== "meta",
+            },
+            {
+              key: "meta",
+              href: "/?tab=meta",
+              label: "Meta",
+              icon: LayoutGrid,
+              isActive: pathname === "/" && currentTabParam === "meta",
+            },
+            {
+              key: "challenges",
+              href: "/challenges",
+              label: isVi ? "Thử Thách" : "Challenges",
+              icon: Flame,
+              isActive: pathname === "/challenges",
+              badge: openChallengesCount,
+            },
+            {
+              key: "gvg",
+              href: "/gvg",
+              label: isVi ? "Tính Tốc" : "Speed",
+              icon: Zap,
+              isActive: pathname === "/gvg",
+            },
+            {
+              key: "leaderboard",
+              href: "/leaderboard",
+              label: isVi ? "BXH" : "Rank",
+              icon: Trophy,
+              isActive: pathname === "/leaderboard",
+            },
+          ].map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+                  item.isActive
+                    ? "text-cyan-600 dark:text-cyan-400 font-bold"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium"
+                }`}
+              >
+                {item.isActive && (
+                  <span className="absolute top-0 inset-x-3 h-[2px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
+                )}
+                <div className="relative flex items-center justify-center">
+                  <Icon className="h-[19px] w-[19px]" />
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-slate-950">
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[10px] leading-tight truncate max-w-full">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
       {/* Guide & Help Modal */}
       <GuideModal
@@ -580,7 +653,7 @@ export default function Navbar() {
       />
 
       {authNotice && (
-        <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-rose-600 text-white px-4 py-2.5 text-xs font-bold shadow-xl animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 rounded-xl bg-rose-600 text-white px-4 py-2.5 text-xs font-bold shadow-xl animate-in fade-in slide-in-from-bottom-2">
           {authNotice}
         </div>
       )}

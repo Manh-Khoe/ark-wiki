@@ -49,7 +49,7 @@ export default function RootLayout({
         >
           <LanguageProvider>
             <Navbar />
-            <div className="flex-1 flex flex-col">{children}</div>
+            <div className="flex-1 flex flex-col pb-20 md:pb-0">{children}</div>
           </LanguageProvider>
         </ThemeProvider>
       </body>

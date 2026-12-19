@@ -97,6 +97,67 @@ export function getUserAvatar(
   return profile?.custom_avatar_url || profile?.avatar_url || null;
 }
 
+export const AVATAR_CACHE_KEY_PREFIX = "ark_custom_avatar_";
+const AVATAR_CACHE_EMPTY_SENTINEL = "__EMPTY__";
+
+export function getAvatarCacheKey(userId: string): string {
+  return `${AVATAR_CACHE_KEY_PREFIX}${userId}`;
+}
+
+/**
+ * Đọc cache avatar đã xác thực từ localStorage theo từng tài khoản.
+ * - Trả về `null` nếu chưa có cache (cần hiện Skeleton chờ bảng `profiles`, tuyệt đối không lấy tạm ảnh Google từ `user_metadata`).
+ * - Trả về chuỗi URL (hoặc `""` nếu đã xác nhận không có ảnh) khi đã có cache.
+ */
+export function readCachedUserAvatar(userId?: string | null): string | null {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(getAvatarCacheKey(userId));
+    if (raw === null) return null;
+    return raw === AVATAR_CACHE_EMPTY_SENTINEL ? "" : raw;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ghi cache avatar đã xác nhận từ bảng `profiles` vào localStorage theo key riêng của user.
+ */
+export function writeCachedUserAvatar(
+  userId?: string | null,
+  avatarUrl?: string | null
+): void {
+  if (!userId || typeof window === "undefined") return;
+  try {
+    const clean = avatarUrl?.trim() || "";
+    window.localStorage.setItem(
+      getAvatarCacheKey(userId),
+      clean || AVATAR_CACHE_EMPTY_SENTINEL
+    );
+  } catch {}
+}
+
+/**
+ * Xóa cache avatar khi người dùng đăng xuất (nếu không truyền userId sẽ dọn toàn bộ key `ark_custom_avatar_*`).
+ */
+export function clearCachedUserAvatar(userId?: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (userId) {
+      window.localStorage.removeItem(getAvatarCacheKey(userId));
+      return;
+    }
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(AVATAR_CACHE_KEY_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {}
+}
+
 /**
  * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ + điểm thưởng Thử Thách, trừ điểm phạt nếu có)
  */
@@ -1673,6 +1734,27 @@ export async function fetchUserChallengeBonusPoints(
     });
 
     return bonus;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Truy vấn nhẹ mốc điểm cao nhất hiện tại trên toàn server từ view công khai `contributor_leaderboard`.
+ * Cho phép cả khách chưa đăng nhập (`anon`) lẫn thành viên (`authenticated`) đọc theo RLS hiện tại; fallback an toàn về `0`.
+ */
+export async function fetchMaxServerScore(): Promise<number> {
+  if (!isSupabaseConfigured) return 0;
+  try {
+    const { data, error } = await supabase
+      .from("contributor_leaderboard")
+      .select("total_points")
+      .order("total_points", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return 0;
+    return Math.max(0, Number(data.total_points) || 0);
   } catch {
     return 0;
   }

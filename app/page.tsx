@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   DndContext,
   DragOverlay,
@@ -40,7 +40,9 @@ type TabMode = "gvg" | "single" | "meta";
 type GameMode = "gvg" | "arena";
 
 function MatchupPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
   const editCounterId = searchParams.get("edit");
   const challengeParam = searchParams.get("challenge");
   const defParam = searchParams.get("def");
@@ -49,19 +51,41 @@ function MatchupPageContent() {
   const postChallengeParam = searchParams.get("post_challenge");
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [activeTab, setActiveTab] = useState<TabMode>("gvg");
+  const [activeTab, setActiveTab] = useState<TabMode>(() =>
+    tabParam === "meta" &&
+    !editCounterId &&
+    !challengeParam &&
+    postChallengeParam !== "1" &&
+    !defParam
+      ? "meta"
+      : "gvg"
+  );
   const [mode, setMode] = useState<GameMode>("gvg");
   const [isEditingCounter, setIsEditingCounter] = useState(false);
   const [isSolvingChallenge, setIsSolvingChallenge] = useState(false);
   const isDefenseLocked = isEditingCounter || isSolvingChallenge;
   const [isViewingSolutions, setIsViewingSolutions] = useState(false);
 
-  // Tự động mở Tab Bàn Chiến Thuật khi có tham số ?edit=<counterId>, ?challenge=<id> hoặc ?post_challenge=1
+  // Đồng bộ URL query (?tab=meta vs ?edit / ?challenge / ?post_challenge=1) với tab đang hiển thị
   useEffect(() => {
-    if (editCounterId || challengeParam || postChallengeParam === "1") {
+    if (editCounterId || challengeParam || postChallengeParam === "1" || defParam) {
       setActiveTab("gvg");
+      return;
     }
-  }, [editCounterId, challengeParam, postChallengeParam]);
+    setActiveTab(tabParam === "meta" ? "meta" : "gvg");
+  }, [tabParam, editCounterId, challengeParam, postChallengeParam, defParam]);
+
+  const handleSwitchMainTab = useCallback(
+    (nextTab: TabMode) => {
+      setActiveTab(nextTab);
+      if (nextTab === "meta") {
+        router.replace("/?tab=meta", { scroll: false });
+      } else if (tabParam === "meta") {
+        router.replace("/", { scroll: false });
+      }
+    },
+    [router, tabParam]
+  );
 
   // Nạp đội hình phòng thủ từ query ?def=Chloe,Aoi,Lily&mode=gvg (VD: mở từ trang Thử Thách)
   useEffect(() => {
@@ -743,8 +767,11 @@ function MatchupPageContent() {
       setAllyTeam(new Array(targetMaxSlots).fill(null));
     }
 
-    // Chuyển sang Tab Bàn Chiến Thuật -> Tự động kích hoạt Auto-Search tìm kiếm giải pháp
+    // Chuyển sang Tab Bàn Chiến Thuật -> Tự động kích hoạt Auto-Search tìm kiếm giải pháp & đồng bộ URL
     setActiveTab("gvg");
+    if (tabParam === "meta") {
+      router.replace("/", { scroll: false });
+    }
   };
 
   return (
@@ -756,8 +783,8 @@ function MatchupPageContent() {
       onDragCancel={() => setActiveCharacter(null)}
     >
       <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-20 sm:pb-10 space-y-2.5 sm:space-y-4">
-          {/* Page Header: Title & Clean 3-Tab Grid (thu gọn trên Mobile để đẩy Bàn Chiến Thuật lên cao) */}
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-10 space-y-2.5 sm:space-y-4">
+          {/* Page Header: Title & Desktop 2-Tab Switcher (ẩn thanh tab trên Mobile vì đã có trên Bottom Nav) */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-slate-200 dark:border-slate-800">
             <div>
               <h1 className="text-base sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
@@ -768,44 +795,45 @@ function MatchupPageContent() {
               </p>
             </div>
 
-            {/* Mode Switcher Tabs — grid-cols-3 hiển thị trọn vẹn cả 3 chữ trên Mobile 360px */}
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-lg w-full sm:w-auto bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
+            {/* Mode Switcher Tabs — ẩn trên Mobile (md:hidden), hiện 2 tab PvP Matchup | Meta Tier List trên PC */}
+            <div className="hidden md:flex items-center gap-1 p-1 rounded-lg bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
               <button
                 type="button"
-                onClick={() => setActiveTab("gvg")}
-                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                onClick={() => handleSwitchMainTab("gvg")}
+                className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold text-center whitespace-nowrap transition-all ${
                   activeTab === "gvg"
                     ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                <Swords className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <Swords className="h-3.5 w-3.5 shrink-0" />
                 <span>{t("home_tab_gvg", "PvP Matchup")}</span>
               </button>
 
+              {/* Tạm ẩn nút tab Đơn Mục Tiêu (giữ nguyên code để dễ mở lại sau này) */}
               <button
                 type="button"
-                onClick={() => setActiveTab("single")}
-                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                onClick={() => handleSwitchMainTab("single")}
+                className={`hidden min-h-[38px] items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold text-center whitespace-nowrap transition-all ${
                   activeTab === "single"
                     ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                <Crosshair className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <Crosshair className="h-3.5 w-3.5 shrink-0" />
                 <span>{t("home_tab_single", "Đơn Mục Tiêu")}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab("meta")}
-                className={`min-h-[38px] flex items-center justify-center gap-1 sm:gap-1.5 rounded-md px-1 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-center whitespace-nowrap transition-all ${
+                onClick={() => handleSwitchMainTab("meta")}
+                className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-semibold text-center whitespace-nowrap transition-all ${
                   activeTab === "meta"
                     ? "bg-white text-cyan-700 dark:bg-cyan-600 dark:text-white"
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                <Trophy className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" />
+                <Trophy className="h-3.5 w-3.5 shrink-0" />
                 <span>{t("home_tab_meta", "Meta Tier List")}</span>
               </button>
             </div>
@@ -978,7 +1006,7 @@ function MatchupPageContent() {
               block: "start",
             });
           }}
-          className="md:hidden fixed bottom-4 right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 text-white px-3.5 py-2 text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md active:scale-95 transition-all"
+          className="md:hidden fixed bottom-[76px] right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 text-white px-3.5 py-2 text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md active:scale-95 transition-all"
           aria-label={isVi ? "Nhảy nhanh tới Bàn đấu hoặc Giải mã" : "Quick jump"}
         >
           {isViewingSolutions ? (
@@ -997,7 +1025,7 @@ function MatchupPageContent() {
 
       {/* Toast cảnh báo trùng tướng hoặc thao tác trên Bàn Chiến Thuật */}
       {boardToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold shadow-2xl border border-amber-400/50 animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-[90vw]">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold shadow-2xl border border-amber-400/50 animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-[90vw]">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{boardToast}</span>
         </div>

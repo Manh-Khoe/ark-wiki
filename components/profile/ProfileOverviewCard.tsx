@@ -22,6 +22,7 @@ interface ProfileOverviewCardProps {
   totalUpvotes: number;
   totalPoints: number;
   isVi: boolean;
+  isAvatarLoading?: boolean;
   metaLine?: React.ReactNode;
   actionsSlot?: React.ReactNode;
 }
@@ -41,6 +42,7 @@ export default function ProfileOverviewCard({
   totalUpvotes,
   totalPoints,
   isVi,
+  isAvatarLoading = false,
   metaLine,
   actionsSlot,
 }: ProfileOverviewCardProps) {
@@ -57,6 +59,7 @@ export default function ProfileOverviewCard({
             size="lg"
             totalDonated={totalDonated}
             points={totalPoints}
+            isLoading={isAvatarLoading}
           />
 
           <div className="min-w-0 flex-1 space-y-1">

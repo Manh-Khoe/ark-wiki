@@ -12,11 +12,13 @@ import {
   ShieldAlert,
   Crown,
   ChevronDown,
+  Lock,
 } from "lucide-react";
 import {
   RANK_TIERS,
   DEFAULT_CHALLENGE_CONFIG,
   fetchChallengeConfig,
+  fetchMaxServerScore,
 } from "@/utils/supabase";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -34,6 +36,7 @@ export default function ScoringRulesModal({
   const [x3Threshold, setX3Threshold] = useState<number>(
     DEFAULT_CHALLENGE_CONFIG.x3_boost_threshold
   );
+  const [maxServerScore, setMaxServerScore] = useState<number>(0);
   const [showRanks, setShowRanks] = useState(false);
 
   useEffect(() => {
@@ -41,6 +44,9 @@ export default function ScoringRulesModal({
     let mounted = true;
     fetchChallengeConfig().then((cfg) => {
       if (mounted) setX3Threshold(cfg.x3_boost_threshold);
+    });
+    fetchMaxServerScore().then((score) => {
+      if (mounted) setMaxServerScore(score);
     });
 
     const prevOverflow = document.body.style.overflow;
@@ -58,6 +64,16 @@ export default function ScoringRulesModal({
   }, [isOpen, onClose]);
 
   const ascendingRanks = useMemo(() => [...RANK_TIERS].reverse(), []);
+  const highestReachedIndex = useMemo(() => {
+    let highest = 0;
+    ascendingRanks.forEach((tier, idx) => {
+      if (maxServerScore >= tier.minPoints) {
+        highest = idx;
+      }
+    });
+    return highest;
+  }, [ascendingRanks, maxServerScore]);
+  const unlockedRealmsCount = highestReachedIndex + 1;
 
   if (!isOpen) return null;
 
@@ -76,16 +92,16 @@ export default function ScoringRulesModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+        <div className="flex items-start sm:items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 shrink-0">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20 mt-0.5 sm:mt-0">
               <Info className="h-4 w-4" />
             </span>
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+            <div className="min-w-0">
+              <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-snug">
                 {isVi ? "Cách Tính Điểm & Cảnh Giới" : "Scoring Rules & Cultivation Realms"}
               </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              <p className="text-[11px] leading-snug text-slate-500 dark:text-slate-400 break-words">
                 {isVi
                   ? "Quy chuẩn cộng điểm đóng góp và bảng thăng cấp Cảnh Giới"
                   : "Contribution point formula and realm progression tiers"}
@@ -96,7 +112,7 @@ export default function ScoringRulesModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors"
+            className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors"
             aria-label={isVi ? "Đóng" : "Close"}
           >
             <X className="h-4 w-4" />
@@ -222,30 +238,90 @@ export default function ScoringRulesModal({
             </button>
 
             {showRanks && (
-              <div className="p-3 pt-1 border-t border-slate-200/80 dark:border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                {ascendingRanks.map((tier, idx) => (
-                  <div
-                    key={tier.title}
-                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col gap-0.5"
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[9.5px] font-mono text-slate-400">
-                        #{idx + 1}
-                      </span>
-                      <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300">
-                        {tier.minPoints === 0
-                          ? "< 500đ"
-                          : `${tier.minPoints.toLocaleString("vi-VN")}đ+`}
-                      </span>
-                    </div>
-                    <span
-                      className={`inline-block px-1.5 py-0.5 rounded text-[10px] border truncate ${tier.badgeClass}`}
-                      title={tier.title}
-                    >
-                      {tier.title}
-                    </span>
-                  </div>
-                ))}
+              <div className="p-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80 space-y-2.5">
+                <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                  {isVi ? (
+                    <>
+                      Đã khai mở{" "}
+                      <strong className="text-cyan-600 dark:text-cyan-400 font-bold">
+                        {unlockedRealmsCount}/{ascendingRanks.length}
+                      </strong>{" "}
+                      cảnh giới • Các cảnh giới cao hơn sẽ lộ diện khi có chiến lược gia tiến gần
+                    </>
+                  ) : (
+                    <>
+                      Unlocked{" "}
+                      <strong className="text-cyan-600 dark:text-cyan-400 font-bold">
+                        {unlockedRealmsCount}/{ascendingRanks.length}
+                      </strong>{" "}
+                      realms • Higher realms will be revealed as tacticians approach them
+                    </>
+                  )}
+                </p>
+
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  {ascendingRanks.map((tier, idx) => {
+                    const isNextTarget = idx === highestReachedIndex + 1;
+                    const isMysteryLocked = idx > highestReachedIndex + 1;
+
+                    if (isMysteryLocked) {
+                      return (
+                        <div
+                          key={`locked-realm-${idx + 1}`}
+                          className="px-2.5 py-1.5 rounded-lg border border-dashed border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-900/50 flex flex-col gap-0.5 select-none opacity-80"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[9.5px] font-mono text-slate-400 dark:text-slate-500">
+                              #{idx + 1}
+                            </span>
+                            <span className="text-[10px] font-mono font-semibold text-slate-400 dark:text-slate-500">
+                              {isVi ? "??? đ" : "??? pts"}
+                            </span>
+                          </div>
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold border border-slate-200 dark:border-slate-800 bg-slate-200/60 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400">
+                            <Lock className="h-2.5 w-2.5 shrink-0 opacity-75" />
+                            <span>???</span>
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={tier.title}
+                        className={`px-2.5 py-1.5 rounded-lg border flex flex-col gap-0.5 ${
+                          isNextTarget
+                            ? "border-cyan-500/35 bg-cyan-500/[0.04] dark:bg-slate-900"
+                            : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="inline-flex items-center gap-1 text-[9.5px] font-mono text-slate-400">
+                            <span>#{idx + 1}</span>
+                            {isNextTarget && (
+                              <span className="px-1 py-0.1 rounded bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25 font-sans text-[8.5px] font-bold leading-tight whitespace-nowrap">
+                                {isVi ? "Kế tiếp" : "Next"}
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-[10px] font-mono font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                            {tier.minPoints === 0
+                              ? isVi
+                                ? "< 500đ"
+                                : "< 500"
+                              : `${tier.minPoints.toLocaleString("vi-VN")}${isVi ? "đ+" : "+"}`}
+                          </span>
+                        </div>
+                        <span
+                          className={`inline-block px-1.5 py-0.5 rounded text-[10px] border truncate ${tier.badgeClass}`}
+                          title={tier.title}
+                        >
+                          {tier.title}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>

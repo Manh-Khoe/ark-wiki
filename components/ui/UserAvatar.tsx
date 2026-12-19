@@ -8,6 +8,7 @@ interface UserAvatarProps {
   sizeClass?: string;
   className?: string;
   textClass?: string;
+  isLoading?: boolean;
 }
 
 export default function UserAvatar({
@@ -16,6 +17,7 @@ export default function UserAvatar({
   sizeClass = "w-8 h-8",
   className = "",
   textClass = "text-xs",
+  isLoading = false,
 }: UserAvatarProps) {
   const [imgError, setImgError] = useState(false);
   const cleanSrc = src?.trim() || "";
@@ -25,6 +27,15 @@ export default function UserAvatar({
   useEffect(() => {
     setImgError(false);
   }, [cleanSrc]);
+
+  if (isLoading) {
+    return (
+      <div
+        className={`${sizeClass} rounded-full bg-slate-200 dark:bg-slate-800 animate-pulse shrink-0 ${className}`}
+        aria-hidden="true"
+      />
+    );
+  }
 
   if (cleanSrc && !imgError) {
     return (

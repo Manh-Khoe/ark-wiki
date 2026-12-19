@@ -10,6 +10,7 @@ export interface DecoratedAvatarProps {
   totalDonated?: number;
   points?: number;
   className?: string;
+  isLoading?: boolean;
 }
 
 const SIZE_CONFIG = {
@@ -210,6 +211,7 @@ export default function DecoratedAvatar({
   totalDonated = 0,
   points = 0,
   className = "",
+  isLoading = false,
 }: DecoratedAvatarProps) {
   const uid = useId().replace(/:/g, "");
   const [imgError, setImgError] = useState(false);
@@ -324,7 +326,12 @@ export default function DecoratedAvatar({
             : ""
         }`}
       >
-        {cleanSrc && !imgError ? (
+        {isLoading ? (
+          <div
+            className="w-full h-full bg-slate-200 dark:bg-slate-800 animate-pulse"
+            aria-hidden="true"
+          />
+        ) : cleanSrc && !imgError ? (
           <img
             src={cleanSrc}
             alt={label}

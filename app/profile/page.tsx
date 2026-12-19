@@ -10,6 +10,9 @@ import {
   getUserRankInfo,
   getPublicDisplayName,
   getUserAvatar,
+  readCachedUserAvatar,
+  writeCachedUserAvatar,
+  clearCachedUserAvatar,
   calculateContributorPoints,
   fetchUserChallengeBonusPoints,
   getSupporterBadge,
@@ -53,6 +56,7 @@ export default function ProfilePage() {
 
   // Dữ liệu từ profiles và contributor_leaderboard
   const [profileData, setProfileData] = useState<AuthorProfile | null>(null);
+  const [profileLoadedForId, setProfileLoadedForId] = useState<string | null>(null);
   const [leaderboardStats, setLeaderboardStats] = useState<ContributorLeaderboardItem | null>(null);
   const [totalDonated, setTotalDonated] = useState<number>(0);
   const [challengeBonus, setChallengeBonus] = useState<number>(0);
@@ -136,6 +140,13 @@ export default function ProfilePage() {
         setBio(profile.bio || "");
         setCustomAvatarUrl(profile.custom_avatar_url || "");
       }
+      const resolvedAvatar =
+        getUserAvatar(profile) ||
+        user?.user_metadata?.avatar_url ||
+        user?.user_metadata?.picture ||
+        "";
+      writeCachedUserAvatar(targetUserId, resolvedAvatar);
+      setProfileLoadedForId(targetUserId);
 
       // 2. Lấy số liệu thực chiến từ SQL View contributor_leaderboard
       const { data: stats } = await supabase
@@ -267,10 +278,12 @@ export default function ProfilePage() {
   };
 
   const handleLogout = async () => {
+    clearCachedUserAvatar(user?.id);
     await supabase.auth.signOut();
     loadedUserIdRef.current = null;
     hasLoadedCountersRef.current = false;
     setProfileData(null);
+    setProfileLoadedForId(null);
     setLeaderboardStats(null);
     setMyCounters([]);
   };
@@ -378,6 +391,7 @@ export default function ProfilePage() {
 
       setCustomAvatarUrl(finalUrl);
       setProfileData((prev) => (prev ? { ...prev, custom_avatar_url: finalUrl } : prev));
+      writeCachedUserAvatar(user.id, finalUrl);
       window.dispatchEvent(new Event("ark-profile-updated"));
       showToast(
         isVi
@@ -412,6 +426,12 @@ export default function ProfilePage() {
 
       setCustomAvatarUrl("");
       setProfileData((prev) => (prev ? { ...prev, custom_avatar_url: null } : prev));
+      const googleFallback =
+        profileData?.avatar_url ||
+        user?.user_metadata?.avatar_url ||
+        user?.user_metadata?.picture ||
+        "";
+      writeCachedUserAvatar(user.id, googleFallback);
       window.dispatchEvent(new Event("ark-profile-updated"));
       showToast(
         isVi ? "Đã khôi phục sử dụng ảnh đại diện Google!" : "Reverted to Google avatar!",
@@ -451,6 +471,13 @@ export default function ProfilePage() {
       if (error) throw error;
 
       setProfileData((prev) => (prev ? { ...prev, ...updates } : null));
+      const updatedAvatar =
+        updates.custom_avatar_url ||
+        profileData?.avatar_url ||
+        user?.user_metadata?.avatar_url ||
+        user?.user_metadata?.picture ||
+        "";
+      writeCachedUserAvatar(user.id, updatedAvatar);
       window.dispatchEvent(new Event("ark-profile-updated"));
       setIsEditModalOpen(false);
       showToast(
@@ -538,11 +565,20 @@ export default function ProfilePage() {
     }
   };
 
-  const userAvatar =
-    getUserAvatar(profileData) ||
-    user?.user_metadata?.avatar_url ||
-    user?.user_metadata?.picture ||
-    "";
+  const cachedAvatar = currentUserId ? readCachedUserAvatar(currentUserId) : null;
+  const hasConfirmedProfile =
+    Boolean(currentUserId) &&
+    (profileLoadedForId === currentUserId || profileData !== null);
+  const isAvatarResolved = hasConfirmedProfile || cachedAvatar !== null;
+
+  const userAvatar = hasConfirmedProfile
+    ? getUserAvatar(profileData) ||
+      user?.user_metadata?.avatar_url ||
+      user?.user_metadata?.picture ||
+      ""
+    : cachedAvatar !== null
+    ? cachedAvatar
+    : "";
 
   const userName =
     profileData?.display_name ||
@@ -631,6 +667,7 @@ export default function ProfilePage() {
             {/* Compact Profile Overview Card (Dùng chung với /profile/[id]) */}
             <ProfileOverviewCard
               avatarUrl={userAvatar}
+              isAvatarLoading={!isAvatarResolved}
               displayName={userName}
               rankTitle={rankTitle}
               rankBadgeClass={rankBadgeClass}
@@ -816,12 +853,15 @@ export default function ProfilePage() {
 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
                   <UserAvatar
+                    isLoading={!isAvatarResolved && !sanitizeSafeUrl(customAvatarUrl)}
                     src={
                       sanitizeSafeUrl(customAvatarUrl) ||
-                      profileData?.avatar_url ||
-                      user?.user_metadata?.avatar_url ||
-                      user?.user_metadata?.picture ||
-                      ""
+                      (hasConfirmedProfile
+                        ? profileData?.avatar_url ||
+                          user?.user_metadata?.avatar_url ||
+                          user?.user_metadata?.picture ||
+                          ""
+                        : cachedAvatar || "")
                     }
                     name={userName}
                     sizeClass="w-14 h-14"

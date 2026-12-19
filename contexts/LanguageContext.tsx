@@ -3,7 +3,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { useTheme } from "next-themes";
 import { User } from "@supabase/supabase-js";
-import { supabase, isSupabaseConfigured } from "@/utils/supabase";
+import {
+  supabase,
+  isSupabaseConfigured,
+  getUserAvatar,
+  readCachedUserAvatar,
+  writeCachedUserAvatar,
+  clearCachedUserAvatar,
+} from "@/utils/supabase";
 
 export type Language = "vi" | "en";
 export type ThemeMode = "light" | "dark" | "system";
@@ -311,6 +318,8 @@ interface LanguageContextType {
   setHideNsfwBonds: (val: boolean) => void;
   user: User | null;
   userRole: UserRole;
+  userAvatar: string;
+  isAvatarLoading: boolean;
   isAuthLoading: boolean;
   refreshUserProfile: () => Promise<void>;
 }
@@ -326,6 +335,8 @@ const LanguageContext = createContext<LanguageContextType>({
   setHideNsfwBonds: () => {},
   user: null,
   userRole: null,
+  userAvatar: "",
+  isAvatarLoading: false,
   isAuthLoading: true,
   refreshUserProfile: async () => {},
 });
@@ -355,6 +366,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [hideNsfwBonds, setHideNsfwBondsState] = useState<boolean>(false);
   const [user, setUser] = useState<User | null>(null);
   const [userRole, setUserRole] = useState<UserRole>(null);
+  const [userAvatar, setUserAvatar] = useState<string>("");
+  const [isAvatarLoading, setIsAvatarLoading] = useState<boolean>(false);
   const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const lastSyncedThemeUserIdRef = useRef<string | null>(null);
   const loadedProfileUserIdRef = useRef<string | null>(null);
@@ -364,8 +377,19 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       lastSyncedThemeUserIdRef.current = null;
       loadedProfileUserIdRef.current = null;
       setUserRole(null);
+      setUserAvatar("");
+      setIsAvatarLoading(false);
       setIsAuthLoading(false);
       return;
+    }
+
+    const cachedAvatar = readCachedUserAvatar(targetUser.id);
+    if (cachedAvatar !== null) {
+      setUserAvatar(cachedAvatar);
+      setIsAvatarLoading(false);
+    } else if (loadedProfileUserIdRef.current !== targetUser.id) {
+      setUserAvatar("");
+      setIsAvatarLoading(true);
     }
 
     if (!force && loadedProfileUserIdRef.current === targetUser.id) {
@@ -375,11 +399,29 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     loadedProfileUserIdRef.current = targetUser.id;
 
     try {
-      const { data } = await supabase
+      let data: {
+        role?: string | null;
+        preferences?: any;
+        avatar_url?: string | null;
+        custom_avatar_url?: string | null;
+      } | null = null;
+
+      const { data: fullData, error: fullErr } = await supabase
         .from("profiles")
-        .select("role, preferences, avatar_url")
+        .select("role, preferences, avatar_url, custom_avatar_url")
         .eq("id", targetUser.id)
         .maybeSingle();
+
+      if (!fullErr) {
+        data = fullData;
+      } else {
+        const { data: fallbackData } = await supabase
+          .from("profiles")
+          .select("role, preferences, avatar_url")
+          .eq("id", targetUser.id)
+          .maybeSingle();
+        data = fallbackData;
+      }
 
       setUserRole(normalizeUserRole(data?.role));
 
@@ -398,6 +440,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
             }
           });
       }
+
+      // Chỉ sau khi bảng profiles đã tải xong mới cho phép fallback về ảnh Google nếu chưa có custom_avatar_url
+      const resolvedAvatar = getUserAvatar(data) || metaAvatar.trim() || "";
+      writeCachedUserAvatar(targetUser.id, resolvedAvatar);
+      setUserAvatar(resolvedAvatar);
+      setIsAvatarLoading(false);
 
       const cloudLang = data?.preferences?.language;
       if (cloudLang === "vi" || cloudLang === "en") {
@@ -422,6 +470,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
       setUserRole("viewer");
+      setIsAvatarLoading(false);
     } finally {
       setIsAuthLoading(false);
     }
@@ -461,6 +510,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        clearCachedUserAvatar();
+      }
       const nextUser = session?.user ?? null;
       setUser((prev) => {
         if (prev?.id === nextUser?.id) return prev;
@@ -476,6 +528,22 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       authListener.subscription.unsubscribe();
     };
   }, [loadProfileForUser]);
+
+  useEffect(() => {
+    if (!user) return;
+    const handleProfileUpdated = () => {
+      const cached = readCachedUserAvatar(user.id);
+      if (cached !== null) {
+        setUserAvatar(cached);
+        setIsAvatarLoading(false);
+      }
+      loadProfileForUser(user, true);
+    };
+    window.addEventListener("ark-profile-updated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("ark-profile-updated", handleProfileUpdated);
+    };
+  }, [user, loadProfileForUser]);
 
   const setLanguage = useCallback(
     async (newLang: Language) => {
@@ -572,6 +640,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         setHideNsfwBonds,
         user,
         userRole,
+        userAvatar,
+        isAvatarLoading,
         isAuthLoading,
         refreshUserProfile,
       }}

@@ -1087,9 +1087,9 @@ export default function LeaderboardPage() {
         )}
       </div>
 
-      {/* Sticky Bottom My Rank Bar (Chỉ hiển thị trên Mobile sau khi tải xong để tránh nháy "chưa xếp hạng") */}
+      {/* Sticky Bottom My Rank Bar (Đẩy lên trên thanh Bottom Nav Mobile để không đè nhau) */}
       {currentUser && !isLoading && (
-        <div className="sticky bottom-3 z-30 mx-auto max-w-2xl px-3 pointer-events-none md:hidden">
+        <div className="sticky bottom-[68px] z-30 mx-auto max-w-2xl px-3 pointer-events-none md:hidden">
           <div className="rounded-xl border border-cyan-500/40 bg-white/95 dark:bg-slate-900/95 shadow-lg backdrop-blur-md p-2.5 px-3.5 flex items-center justify-between gap-3 text-xs pointer-events-auto">
             <div className="flex items-center gap-2.5 min-w-0">
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-cyan-500 text-white font-black text-xs shadow-xs">
@@ -1148,12 +1148,12 @@ export default function LeaderboardPage() {
         </div>
       )}
 
-      {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn thanh sticky cá nhân trên Mobile để không đè nhau) */}
+      {/* Nút cuộn nhanh lên đầu trang (đẩy cao hơn Bottom Nav & thanh sticky cá nhân trên Mobile để không đè nhau) */}
       <BackToTopButton
         bottomClassName={
           currentUser && !isLoading
-            ? "bottom-20 right-3 md:bottom-6 md:right-6"
-            : "bottom-4 right-3 sm:bottom-6 sm:right-6"
+            ? "bottom-[136px] right-3 md:bottom-6 md:right-6"
+            : "bottom-[76px] right-3 md:bottom-6 md:right-6"
         }
       />
       <ScoringRulesModal

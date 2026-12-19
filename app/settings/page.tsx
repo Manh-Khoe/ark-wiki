@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase, isSupabaseConfigured } from "@/utils/supabase";
+import { supabase, isSupabaseConfigured, clearCachedUserAvatar } from "@/utils/supabase";
 import BackButton from "@/components/ui/BackButton";
 import { ConfirmModal } from "@/components/admin/AdminModals";
 import { useLanguage, Language, ThemeMode } from "@/contexts/LanguageContext";
@@ -527,6 +527,7 @@ export default function SettingsPage() {
               const { error: rpcErr } = await supabase.rpc("delete_own_account");
               if (rpcErr) throw rpcErr;
 
+              clearCachedUserAvatar(user.id);
               await supabase.auth.signOut();
               setDangerModal({ isOpen: false, action: null, isLoading: false });
               router.replace("/");
