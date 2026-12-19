@@ -53,7 +53,7 @@ export default function DroppableSlot({
   });
 
   const sizeClasses = hideLabelOnMobile
-    ? "w-full max-w-[76px] sm:max-w-none sm:w-20"
+    ? "w-full max-w-[64px] sm:max-w-none sm:w-20"
     : {
         sm: "w-14 sm:w-16",
         md: "w-16 sm:w-20",
@@ -146,7 +146,11 @@ export default function DroppableSlot({
                 {isVi ? `Ô ${slotIndex + 1}` : `Slot ${slotIndex + 1}`}
               </span>
             </div>
-            <span className="mt-1 text-[11px] text-slate-400 dark:text-slate-600 truncate">
+            <span
+              className={`mt-1 text-slate-400 dark:text-slate-600 truncate ${
+                hideLabelOnMobile ? "text-[10px] sm:text-[11px]" : "text-[11px]"
+              }`}
+            >
               {isVi ? "[Trống]" : "[Empty]"}
             </span>
           </div>

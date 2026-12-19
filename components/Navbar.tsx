@@ -99,24 +99,124 @@ const navItems: NavItem[] = [
   },
 ];
 
-function NavbarTabParamWatcher({
-  onTabChange,
+function MobileBottomNavContent({
+  pathname,
+  isVi,
+  openChallengesCount,
+  tabParam,
+  resolved = true,
 }: {
-  onTabChange: (tab: string | null) => void;
+  pathname: string;
+  isVi: boolean;
+  openChallengesCount: number;
+  tabParam: string | null;
+  resolved?: boolean;
+}) {
+  const items = [
+    {
+      key: "matchup",
+      href: "/",
+      label: isVi ? "Khắc Chế" : "Matchup",
+      icon: Swords,
+      isActive: resolved ? pathname === "/" && tabParam !== "meta" : false,
+    },
+    {
+      key: "meta",
+      href: "/?tab=meta",
+      label: "Meta",
+      icon: LayoutGrid,
+      isActive: resolved ? pathname === "/" && tabParam === "meta" : false,
+    },
+    {
+      key: "challenges",
+      href: "/challenges",
+      label: isVi ? "Thử Thách" : "Challenges",
+      icon: Flame,
+      isActive: pathname === "/challenges",
+      badge: openChallengesCount,
+    },
+    {
+      key: "gvg",
+      href: "/gvg",
+      label: isVi ? "Tính Tốc" : "Speed",
+      icon: Zap,
+      isActive: pathname === "/gvg",
+    },
+    {
+      key: "leaderboard",
+      href: "/leaderboard",
+      label: isVi ? "BXH" : "Rank",
+      icon: Trophy,
+      isActive: pathname === "/leaderboard",
+    },
+  ];
+
+  return (
+    <nav
+      aria-label="Mobile Navigation"
+      className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+    >
+      <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
+        {items.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.key}
+              href={item.href}
+              className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+                item.isActive
+                  ? "text-cyan-600 dark:text-cyan-400 font-bold"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium"
+              }`}
+            >
+              {item.isActive && (
+                <span className="absolute top-0 inset-x-3 h-[2px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
+              )}
+              <div className="relative flex items-center justify-center">
+                <Icon className="h-[19px] w-[19px]" />
+                {item.badge !== undefined && item.badge > 0 && (
+                  <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-slate-950">
+                    {item.badge > 99 ? "99+" : item.badge}
+                  </span>
+                )}
+              </div>
+              <span className="text-[10px] leading-tight truncate max-w-full">
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function MobileBottomNavWithParams({
+  pathname,
+  isVi,
+  openChallengesCount,
+}: {
+  pathname: string;
+  isVi: boolean;
+  openChallengesCount: number;
 }) {
   const searchParams = useSearchParams();
-  const tab = searchParams.get("tab");
-  useEffect(() => {
-    onTabChange(tab);
-  }, [tab, onTabChange]);
-  return null;
+  const tabParam = searchParams.get("tab");
+  return (
+    <MobileBottomNavContent
+      pathname={pathname}
+      isVi={isVi}
+      openChallengesCount={openChallengesCount}
+      tabParam={tabParam}
+      resolved={true}
+    />
+  );
 }
 
 export default function Navbar() {
   const pathname = usePathname();
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [currentTabParam, setCurrentTabParam] = useState<string | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
@@ -330,9 +430,6 @@ export default function Navbar() {
 
   return (
     <>
-      <Suspense fallback={null}>
-        <NavbarTabParamWatcher onTabChange={setCurrentTabParam} />
-      </Suspense>
       <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
         <div className="mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
@@ -396,9 +493,9 @@ export default function Navbar() {
             })}
           </nav>
 
-          {/* Right Area: Mobile Giftcode Icon + [?] Help + Guest Donate (Mobile) + Profile Dropdown / Login + Theme Toggle */}
+          {/* Right Area: [Kho Code (Mobile)] -> [? Help] -> [ThemeToggle] -> [Avatar / Login (Far Right)] */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Kho Code Icon Button on Mobile Header */}
+            {/* 1. Kho Code Icon Button on Mobile Header */}
             <Link
               href="/codes"
               className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all focus:outline-none ${
@@ -412,7 +509,7 @@ export default function Navbar() {
               <Gift className="h-4 w-4" />
             </Link>
 
-            {/* Help Button [?] — hiện cả Mobile & Desktop */}
+            {/* 2. Help Button [?] — hiện cả Mobile & Desktop */}
             <button
               type="button"
               onClick={() => setHelpModalOpen(true)}
@@ -423,23 +520,12 @@ export default function Navbar() {
               <HelpCircle className="h-4 w-4" />
             </button>
 
-            {/* Quick Donate icon on Mobile Header when not signed in */}
-            {!authLoading && !user && (
-              <Link
-                href="/donate"
-                className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all focus:outline-none ${
-                  pathname === "/donate"
-                    ? "border-rose-500/60 bg-rose-500/15 text-rose-600 dark:text-rose-400"
-                    : "border-slate-300 bg-slate-100 text-rose-500 hover:border-rose-400 dark:border-slate-800 dark:bg-slate-900"
-                }`}
-                title={t("nav_donate", "Ủng hộ dự án")}
-                aria-label={t("nav_donate", "Ủng hộ dự án")}
-              >
-                <Heart className="h-4 w-4" />
-              </Link>
-            )}
+            {/* 3. Theme Toggle Button (Đặt trước Avatar/Login trên Mobile, giữ nguyên vị trí cuối trên Desktop) */}
+            <div className="md:order-last">
+              <ThemeToggle />
+            </div>
 
-            {/* User Profile / Login */}
+            {/* 4. User Profile / Login (Tận cùng bên phải trên Mobile, trước ThemeToggle trên Desktop) */}
             {authLoading ? (
               <div className="h-8 w-8 sm:w-24 rounded-full bg-slate-100 dark:bg-slate-800 animate-pulse" />
             ) : user ? (
@@ -564,87 +650,28 @@ export default function Navbar() {
                 <span className="hidden sm:inline">{t("nav_signin", "Đăng nhập")}</span>
               </button>
             )}
-
-            {/* Theme Toggle Button */}
-            <ThemeToggle />
           </div>
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation Bar (Fixed 5-item thumb bar) */}
-      <nav
-        aria-label="Mobile Navigation"
-        className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      {/* Mobile Bottom Navigation Bar (Fixed 5-item thumb bar, đọc đồng bộ ?tab=meta không nháy sai tab) */}
+      <Suspense
+        fallback={
+          <MobileBottomNavContent
+            pathname={pathname}
+            isVi={isVi}
+            openChallengesCount={openChallengesCount}
+            tabParam={null}
+            resolved={false}
+          />
+        }
       >
-        <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
-          {[
-            {
-              key: "matchup",
-              href: "/",
-              label: isVi ? "Khắc Chế" : "Matchup",
-              icon: Swords,
-              isActive: pathname === "/" && currentTabParam !== "meta",
-            },
-            {
-              key: "meta",
-              href: "/?tab=meta",
-              label: "Meta",
-              icon: LayoutGrid,
-              isActive: pathname === "/" && currentTabParam === "meta",
-            },
-            {
-              key: "challenges",
-              href: "/challenges",
-              label: isVi ? "Thử Thách" : "Challenges",
-              icon: Flame,
-              isActive: pathname === "/challenges",
-              badge: openChallengesCount,
-            },
-            {
-              key: "gvg",
-              href: "/gvg",
-              label: isVi ? "Tính Tốc" : "Speed",
-              icon: Zap,
-              isActive: pathname === "/gvg",
-            },
-            {
-              key: "leaderboard",
-              href: "/leaderboard",
-              label: isVi ? "BXH" : "Rank",
-              icon: Trophy,
-              isActive: pathname === "/leaderboard",
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.key}
-                href={item.href}
-                className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
-                  item.isActive
-                    ? "text-cyan-600 dark:text-cyan-400 font-bold"
-                    : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium"
-                }`}
-              >
-                {item.isActive && (
-                  <span className="absolute top-0 inset-x-3 h-[2px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
-                )}
-                <div className="relative flex items-center justify-center">
-                  <Icon className="h-[19px] w-[19px]" />
-                  {item.badge !== undefined && item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-slate-950">
-                      {item.badge > 99 ? "99+" : item.badge}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[10px] leading-tight truncate max-w-full">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+        <MobileBottomNavWithParams
+          pathname={pathname}
+          isVi={isVi}
+          openChallengesCount={openChallengesCount}
+        />
+      </Suspense>
 
       {/* Guide & Help Modal */}
       <GuideModal

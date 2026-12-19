@@ -1473,11 +1473,11 @@ export default function GVGMatchupTab({
 
         {/* Top Header: Mode Switcher & Controls (Thu gọn menu thao tác trên Mobile) */}
         <div className="flex flex-col gap-2 pb-2.5 sm:pb-3 mb-2.5 border-b border-slate-200 dark:border-slate-800">
-          {/* Row 1 on Mobile: Mode Switcher (co giãn động bên nhiều bên ít) + Menu Thao tác ▾ + Ghi chú */}
+          {/* Row 1 on Mobile: Mode Switcher (không cắt chữ GVG 3v3 / Arena 4v4) + Ghi chú + Thao tác ▾ */}
           <div className="flex items-center justify-between gap-1.5 sm:gap-2 min-w-0">
             {/* Mode Switcher Toggle: GVG vs Arena */}
             <div
-              className={`flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-1 min-w-0 sm:flex-none sm:inline-flex sm:w-auto ${
+              className={`inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0 ${
                 isDefenseLocked ? "opacity-65" : ""
               }`}
             >
@@ -1485,10 +1485,10 @@ export default function GVGMatchupTab({
                 type="button"
                 disabled={isDefenseLocked}
                 onClick={() => onModeChange("gvg")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
+                className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
                   isGvg
-                    ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-cyan-500 text-white shadow-xs"
-                    : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-cyan-500 text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
                 title={
                   isDefenseLocked
@@ -1501,7 +1501,7 @@ export default function GVGMatchupTab({
                 }
               >
                 <Swords className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">{isGvg ? "GVG 3v3" : "GVG"}</span>
+                <span className="sm:hidden">GVG 3v3</span>
                 <span className="hidden sm:inline">GVG (3v3)</span>
               </button>
 
@@ -1509,10 +1509,10 @@ export default function GVGMatchupTab({
                 type="button"
                 disabled={isDefenseLocked}
                 onClick={() => onModeChange("arena")}
-                className={`min-h-[34px] sm:min-h-[36px] flex items-center justify-center gap-1 sm:gap-1.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all duration-300 whitespace-nowrap overflow-hidden disabled:cursor-not-allowed ${
+                className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
                   !isGvg
-                    ? "flex-[1.6] sm:flex-none px-2.5 sm:px-3 bg-purple-600 text-white shadow-xs"
-                    : "flex-[0.85] sm:flex-none px-2 sm:px-3 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+                    ? "bg-purple-600 text-white shadow-xs"
+                    : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                 }`}
                 title={
                   isDefenseLocked
@@ -1525,17 +1525,17 @@ export default function GVGMatchupTab({
                 }
               >
                 <Trophy className="h-3.5 w-3.5 shrink-0" />
-                <span className="sm:hidden">{!isGvg ? "Arena 4v4" : "Arena"}</span>
+                <span className="sm:hidden">Arena 4v4</span>
                 <span className="hidden sm:inline">Arena (4v4)</span>
               </button>
             </div>
 
             {/* Mobile Compact Actions Dropdown + Ghi chú (< sm) */}
-            <div ref={mobileActionsRef} className="relative flex sm:hidden items-center gap-1.5 shrink-0">
+            <div ref={mobileActionsRef} className="relative flex sm:hidden items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setShowNote(!showNote)}
-                className={`min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition whitespace-nowrap ${
+                className={`min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
                   showNote
                     ? "border-amber-400 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
                     : "border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
@@ -1548,7 +1548,7 @@ export default function GVGMatchupTab({
               <button
                 type="button"
                 onClick={() => setMobileActionsOpen((prev) => !prev)}
-                className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 transition whitespace-nowrap"
+                className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 transition whitespace-nowrap shrink-0"
               >
                 <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
                 <span>{isVi ? "Thao tác" : "Actions"}</span>
@@ -1724,7 +1724,7 @@ export default function GVGMatchupTab({
                 }
                 router.push(targetUrl);
               }}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition select-none whitespace-nowrap border border-amber-300/80 bg-amber-50 hover:bg-amber-100 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 dark:text-amber-300 active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed"
               title={
                 enemyCount === 0 && allyCount === 0
                   ? isVi
@@ -1908,7 +1908,7 @@ export default function GVGMatchupTab({
 
             <div
               className={`grid ${
-                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
+                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1.5 sm:gap-2.5"
               } w-full justify-items-center sm:justify-items-start`}
             >
               {enemyTeam.slice(0, requiredEnemyCount).map((char, idx) => (
@@ -1948,7 +1948,7 @@ export default function GVGMatchupTab({
 
             <div
               className={`grid ${
-                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1 sm:gap-2.5"
+                isGvg ? "grid-cols-3 gap-2 sm:gap-2.5" : "grid-cols-4 gap-1.5 sm:gap-2.5"
               } w-full justify-items-center sm:justify-items-end`}
             >
               {allyTeam.slice(0, requiredEnemyCount).map((char, idx) => (

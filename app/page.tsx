@@ -30,8 +30,6 @@ import {
   Trophy,
   X,
   AlertCircle,
-  ArrowDown,
-  ArrowUp,
   Loader2,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -64,7 +62,6 @@ function MatchupPageContent() {
   const [isEditingCounter, setIsEditingCounter] = useState(false);
   const [isSolvingChallenge, setIsSolvingChallenge] = useState(false);
   const isDefenseLocked = isEditingCounter || isSolvingChallenge;
-  const [isViewingSolutions, setIsViewingSolutions] = useState(false);
 
   // Đồng bộ URL query (?tab=meta vs ?edit / ?challenge / ?post_challenge=1) với tab đang hiển thị
   useEffect(() => {
@@ -128,22 +125,6 @@ function MatchupPageContent() {
     setAllyTeam(allySlots);
     setActiveTab("gvg");
   }, [defParam, offParam, modeParam, editCounterId, challengeParam]);
-
-  useEffect(() => {
-    if (activeTab !== "gvg") {
-      setIsViewingSolutions(false);
-      return;
-    }
-    const handleScroll = () => {
-      const el = document.getElementById("counter-solutions-section");
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      setIsViewingSolutions(rect.top < window.innerHeight * 0.45);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [activeTab]);
 
   // Tab 1: GVG / Arena Matchup
   // GVG: 3 tướng mỗi bên | Arena: 4 tướng mỗi bên (Mặc định GVG khởi tạo 3 ô trống hoàn toàn)
@@ -993,36 +974,6 @@ function MatchupPageContent() {
         </div>
       )}
 
-      {/* Nút viên thuốc nổi gọn góc dưới phải trên Mobile (< md) nhảy nhanh giữa Bàn Chiến Thuật & Giải Mã */}
-      {activeTab === "gvg" && !mobileSelectingSlot && (
-        <button
-          type="button"
-          onClick={() => {
-            const targetId = isViewingSolutions
-              ? "tactical-board-top"
-              : "counter-solutions-section";
-            document.getElementById(targetId)?.scrollIntoView({
-              behavior: "smooth",
-              block: "start",
-            });
-          }}
-          className="md:hidden fixed bottom-[76px] right-3 z-40 inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 text-white px-3.5 py-2 text-[11px] font-bold shadow-lg border border-white/15 backdrop-blur-md active:scale-95 transition-all"
-          aria-label={isVi ? "Nhảy nhanh tới Bàn đấu hoặc Giải mã" : "Quick jump"}
-        >
-          {isViewingSolutions ? (
-            <>
-              <ArrowUp className="h-3.5 w-3.5" />
-              <span>{isVi ? "Bàn đấu" : "Board"}</span>
-            </>
-          ) : (
-            <>
-              <ArrowDown className="h-3.5 w-3.5" />
-              <span>{isVi ? "Giải mã" : "Counters"}</span>
-            </>
-          )}
-        </button>
-      )}
-
       {/* Toast cảnh báo trùng tướng hoặc thao tác trên Bàn Chiến Thuật */}
       {boardToast && (
         <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold shadow-2xl border border-amber-400/50 animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-[90vw]">
@@ -1038,10 +989,14 @@ export default function MatchupPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[60vh] flex items-center justify-center p-8 text-slate-500 dark:text-slate-400 text-xs gap-2">
-          <Loader2 className="h-4 w-4 animate-spin text-cyan-500" />
-          <span>Loading Tactical Board...</span>
-        </div>
+        <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
+          <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-10 space-y-4">
+            <div className="flex items-center justify-center min-h-[45vh] gap-2 text-slate-500 dark:text-slate-400 text-xs">
+              <Loader2 className="h-4 w-4 animate-spin text-cyan-500" />
+              <span>Đang tải bàn chiến thuật...</span>
+            </div>
+          </div>
+        </main>
       }
     >
       <MatchupPageContent />

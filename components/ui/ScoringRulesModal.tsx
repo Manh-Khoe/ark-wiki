@@ -332,7 +332,7 @@ export default function ScoringRulesModal({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 whitespace-nowrap px-4 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold hover:opacity-90 transition-opacity"
+            className="shrink-0 whitespace-nowrap rounded-xl bg-cyan-500 hover:bg-cyan-600 active:scale-95 px-5 py-2 text-xs font-bold text-white shadow-xs transition"
           >
             {isVi ? "Đã hiểu" : "Got it"}
           </button>

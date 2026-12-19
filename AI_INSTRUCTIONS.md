@@ -847,18 +847,22 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ---
 
-## 📱 34. KHUNG ĐIỀU HƯỚNG MOBILE, CHỐNG NHÁY AVATAR, KHO GIFTCODE & CẢNH GIỚI BÍ ẨN (ĐỢT 6.2A)
+## 📱 34. KHUNG ĐIỀU HƯỚNG MOBILE, CHỐNG NHÁY AVATAR/THEME & TỐI ƯU 4 MÀN HÌNH MOBILE (ĐỢT 6.2A & 6.2B)
 
-1. **Chống Nháy Avatar Google Khi Đăng Nhập (`utils/supabase.ts`, `contexts/LanguageContext.tsx`, `components/Navbar.tsx`, `app/profile/page.tsx`, `UserAvatar.tsx`, `DecoratedAvatar.tsx`)**:
-   - Cache đường dẫn avatar đã xác nhận từ bảng `profiles` vào `localStorage` theo từng tài khoản (`ark_custom_avatar_${user.id}`); tự động xóa sạch cache khi đăng xuất (`clearCachedUserAvatar`).
-   - Trong lúc `profiles` đang tải và chưa có cache `localStorage`, hiển thị vòng tròn Skeleton `animate-pulse` đúng kích thước Avatar (`isLoading`), tuyệt đối không lấy tạm `user.user_metadata.avatar_url` — chỉ fallback về ảnh Google sau khi bảng `profiles` đã tải xong và xác nhận người dùng chưa đặt `custom_avatar_url`.
-2. **Bottom Nav 5 Mục Mobile, Đồng Bộ `?tab=meta` & Ẩn Tạm `Đơn Mục Tiêu` (`components/Navbar.tsx`, `app/page.tsx`, `app/layout.tsx`, `BackToTopButton.tsx`)**:
-   - Giữ nguyên 100% bảng màu tối sâu / sáng sạch của `main`, bộ icon `lucide-react` và bố cục Desktop (`md:` trở lên).
-   - Ẩn tạm nút tab `Đơn Mục Tiêu` trên cả PC và Mobile (giữ nguyên mã nguồn để mở lại sau); ẩn thanh chuyển tab phụ ở đầu trang chủ trên Mobile (`hidden md:flex`) và đồng bộ 2 chiều qua URL `/?tab=meta`.
-   - **Mobile Bottom Navigation Bar (`md:hidden`)**: 5 mục bấm 1 chạm (`Khắc Chế` `/`, `Meta` `/?tab=meta`, `Thử Thách` `/challenges` kèm badge live `openChallengesCount`, `Tính Tốc` `/gvg`, `BXH` `/leaderboard`).
-   - **Mobile Header (`Navbar.tsx`)**: Bỏ nút menu 3 gạch; giữ gọn Logo, icon `Kho Code` (`/codes`, sáng Cyan khi active), nút `?` Hướng dẫn, Sáng/Tối và Avatar/Dropdown (hoặc Đăng nhập + icon `Ủng hộ` gọn khi chưa đăng nhập).
-   - Thêm `pb-20 md:pb-0` ở `app/layout.tsx`, thu gọn `BackToTopButton.tsx` trên Mobile thành nút tròn icon mũi tên (`w-10 h-10 rounded-full`) ở `bottom-[76px] right-3`, và nâng các nút/thanh nổi trên `/` và `/leaderboard` lên trên Bottom Nav.
-3. **Ưu Tiên Danh Sách Giftcode Đầu Trang (`app/codes/page.tsx`)**:
-   - Bỏ nút `← Quay lại` ở đầu trang; đưa bộ lọc (`Tất cả`, `Còn hiệu lực`, `Đã hết hạn`), ô tìm kiếm và lưới thẻ Giftcode lên thẳng màn hình đầu tiên; thu gọn hướng dẫn nhập mã thành accordion đóng mặc định bên dưới danh sách.
-4. **Cơ Chế Cảnh Giới Bí Ẩn `???` (`components/ui/ScoringRulesModal.tsx`, `fetchMaxServerScore`)**:
-   - Truy vấn nhẹ `maxServerScore` công khai từ `contributor_leaderboard` (fallback an toàn `0`); hiển thị đầy đủ các cảnh giới từ `#1` đến `highestReachedIndex` và 1 cảnh giới kế tiếp (`highestReachedIndex + 1`, gắn nhãn `Kế tiếp`), đồng thời che toàn bộ các cảnh giới cao hơn (`> highestReachedIndex + 1`) bằng `???` / `??? đ` kèm icon `Lock` và dòng thống kê `Đã khai mở X/20 cảnh giới`.
+1. **Chống Nháy Avatar Google & Chống Nháy Trắng FOUC (`utils/supabase.ts`, `contexts/LanguageContext.tsx`, `app/layout.tsx`, `components/Navbar.tsx`, `app/profile/page.tsx`)**:
+   - Cache đường dẫn avatar đã xác nhận từ bảng `profiles` vào `localStorage` theo từng tài khoản (`ark_custom_avatar_${user.id}`); tự động xóa sạch cache khi đăng xuất (`clearCachedUserAvatar`). Khi chưa có cache và đang chờ `profiles`, hiển thị vòng tròn Skeleton `animate-pulse` đúng kích thước Avatar (`isLoading`), tuyệt đối không lấy tạm `user.user_metadata.avatar_url`.
+   - Chèn inline blocking `<script>` trong `<head>` của `app/layout.tsx` đọc `localStorage.getItem('ark_theme')` (mặc định `dark` khớp `ThemeProvider`) và gắn ngay class `.dark` + `color-scheme` trước khung hình đầu tiên, chấm dứt hoàn toàn FOUC nháy trắng khi reload.
+2. **Bottom Nav 5 Mục Mobile, Header Mobile Gọn & Đồng Bộ `?tab=meta` (`components/Navbar.tsx`, `app/page.tsx`, `BackToTopButton.tsx`, `ScoringRulesModal.tsx`, `app/profile/page.tsx`)**:
+   - Giữ nguyên 100% bảng màu tối sâu / sáng sạch của `main`, bộ icon `lucide-react` và toàn bộ bố cục Desktop (`md:` trở lên).
+   - Ẩn tạm nút tab `Đơn Mục Tiêu` (giữ nguyên code); ẩn thanh chuyển tab con đầu trang chủ trên Mobile (`hidden md:flex`), đồng bộ 2 chiều `/?tab=meta`, và thay fallback `<Suspense>` tiếng Anh (`Loading Tactical Board...`) bằng tiếng Việt (`Đang tải bàn chiến thuật...`).
+   - **Mobile Bottom Navigation Bar (`md:hidden`)**: Tách `MobileBottomNavWithParams` đọc trực tiếp `useSearchParams()` trong `<Suspense>` để reload `/?tab=meta` không chớp nhầm tab `Khắc Chế`. Gồm 5 mục (`Khắc Chế`, `Meta`, `Thử Thách` kèm badge live `openChallengesCount`, `Tính Tốc`, `BXH`).
+   - **Mobile Header (`Navbar.tsx`)**: Bỏ nút menu 3 gạch và bỏ icon Tim khi chưa đăng nhập; sắp xếp đúng thứ tự `[Kho Code (Gift)] → [? Hướng dẫn] → [Sáng/Tối] → [Avatar / Đăng nhập tận cùng bên phải]`.
+   - `BackToTopButton.tsx` thu gọn thành nút tròn `w-10 h-10 rounded-full` ở `bottom-[76px] right-3` trên Mobile; `ScoringRulesModal.tsx` đồng bộ nút `Đã hiểu` màu Cyan khớp `GuideModal`; `app/profile/page.tsx` bỏ `truncate` trên `HỒ SƠ CÁ NHÂN` và rút gọn nút bên phải thành `Cài đặt` trên Mobile.
+3. **Ưu Tiên Danh Sách Giftcode & Cơ Chế Cảnh Giới Bí Ẩn `???` (`app/codes/page.tsx`, `ScoringRulesModal.tsx`, `fetchMaxServerScore`)**:
+   - `/codes`: Bỏ nút `← Quay lại`, đưa bộ lọc, tìm kiếm và thẻ Giftcode lên thẳng màn hình đầu; thu gọn hướng dẫn nhập mã thành accordion đóng mặc định bên dưới.
+   - `ScoringRulesModal`: Truy vấn nhẹ `maxServerScore` công khai từ `contributor_leaderboard`; mở đầy đủ `#1` → `highestReachedIndex` cùng 1 cảnh giới kế tiếp (`Kế tiếp`), che các cảnh giới cao hơn bằng `???` / `??? đ` kèm icon `Lock` và dòng thống kê `Đã khai mở X/20 cảnh giới`.
+4. **Tối Ưu 4 Màn Hình Mobile Chính (`GVGMatchupTab.tsx`, `DroppableSlot.tsx`, `CounterList.tsx`, `MetaTierListTab.tsx`, `app/challenges/page.tsx`, `app/leaderboard/page.tsx`)**:
+   - **Bàn Chiến Thuật Mobile**: Chống cắt chữ `Arena 4v4` (`whitespace-nowrap shrink-0`), giữ 4 ô `Arena 4v4` trên **1 hàng ngang (`grid-cols-4 gap-1.5`)** đồng kích thước `64px` với `GVG 3v3` (`DroppableSlot.tsx`), hạ độ chói nút `Tính tốc GVG` sang nền trầm viền mảnh, gỡ nút bay `↓ Giải mã`, và bỏ khung bọc icon khiên ở `CounterList.tsx`.
+   - **Meta Tier List Mobile**: Rút gọn đầu trang còn 3 hàng (`GVG (X) / Arena (Y)`, `Search + Sort` cùng 1 hàng, Tag lọc cuộn ngang 1 hàng); bỏ nhãn mode lặp và đặt `Xem counter (X)` + `Nạp vào bàn →` cùng 1 hàng ngang trong mỗi thẻ.
+   - **Thử Thách Mobile**: Bỏ khung bọc icon lửa và khung lồng khung bộ lọc; dùng tab trạng thái gạch chân Cyan phẳng, `Search + Sort` cùng 1 hàng, nút chính `+ Đăng Thử Thách` tông Cyan, và bỏ nút lặp ở trạng thái trống.
+   - **Bảng Xếp Hạng Mobile**: Bỏ thanh sticky đáy, đưa banner `Thứ hạng #X` nội tuyến ngay dưới ô tìm kiếm (trả `BackToTopButton` về `bottom-[76px] right-3`), và thu gọn cụm Top 3 với nền tối sâu `slate-900` + viền kim loại Vàng/Bạc/Đồng + dải sáng mỏng viền trên.

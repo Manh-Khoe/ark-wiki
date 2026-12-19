@@ -111,6 +111,10 @@ export default function MetaTierListTab({
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_META);
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [dynamicTeams, setDynamicTeams] = useState<MetaTeamItem[]>([]);
+  const [modeCounts, setModeCounts] = useState<{
+    gvg: number | null;
+    arena: number | null;
+  }>({ gvg: null, arena: null });
   const [isLoading, setIsLoading] = useState(false);
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
   const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
@@ -120,9 +124,27 @@ export default function MetaTierListTab({
   const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg">("vote");
   const [pendingGvgPath, setPendingGvgPath] = useState<string | null>(null);
 
-  // Tải danh sách Tag động từ master_tags
+  // Tải danh sách Tag động từ master_tags & số lượng đội hình GVG/Arena
   useEffect(() => {
     fetchMasterTags().then(setTacticalTags);
+    if (!isSupabaseConfigured) return;
+    Promise.all([
+      supabase
+        .from("matchups")
+        .select("id", { count: "exact", head: true })
+        .eq("mode", "gvg"),
+      supabase
+        .from("matchups")
+        .select("id", { count: "exact", head: true })
+        .eq("mode", "arena"),
+    ])
+      .then(([gvgRes, arenaRes]) => {
+        setModeCounts({
+          gvg: typeof gvgRes.count === "number" ? gvgRes.count : null,
+          arena: typeof arenaRes.count === "number" ? arenaRes.count : null,
+        });
+      })
+      .catch(() => {});
   }, []);
 
   // Đồng bộ danh sách counter user đã vote
@@ -597,115 +619,124 @@ export default function MetaTierListTab({
   );
   const remainingTeamsCount = Math.max(0, filteredTeams.length - visibleCount);
 
+  const hasActiveFilter = Boolean(searchQuery.trim() || selectedTagFilter !== "all");
+  const gvgLabelCount =
+    selectedModeTab === "gvg"
+      ? hasActiveFilter
+        ? filteredTeams.length
+        : dynamicTeams.length || modeCounts.gvg || 0
+      : modeCounts.gvg;
+  const arenaLabelCount =
+    selectedModeTab === "arena"
+      ? hasActiveFilter
+        ? filteredTeams.length
+        : dynamicTeams.length || modeCounts.arena || 0
+      : modeCounts.arena;
+
   const toggleExpand = (id: string) => {
     setExpandedTeamId(expandedTeamId === id ? null : id);
   };
 
   return (
-    <div className="space-y-4">
-      {/* 2 Nút Tabs Phân Loại [ GVG ] & [ Arena ] */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+    <div className="space-y-2.5 sm:space-y-3.5">
+      {/* Hàng 1: Công tắc GVG (X) / Arena (Y) tích hợp số lượng đội hình */}
+      <div className="flex items-center justify-between gap-2">
         <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto p-1 rounded-lg bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
           <button
             type="button"
             onClick={() => setSelectedModeTab("gvg")}
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+            className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-md px-3 sm:px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
               selectedModeTab === "gvg"
                 ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
-            <Swords className="h-4 w-4" />
-            <span>{isVi ? "GVG (3 Tướng)" : "GVG (3 Heroes)"}</span>
+            <Swords className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              GVG{gvgLabelCount !== null ? ` (${gvgLabelCount})` : ""}
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setSelectedModeTab("arena")}
-            className={`min-h-[38px] flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+            className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-md px-3 sm:px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
               selectedModeTab === "arena"
                 ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
-            <ShieldCheck className="h-4 w-4" />
-            <span>{isVi ? "Arena (4 Tướng)" : "Arena (4 Heroes)"}</span>
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              Arena{arenaLabelCount !== null ? ` (${arenaLabelCount})` : ""}
+            </span>
           </button>
         </div>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5">
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">
-            {isVi ? (
-              <>
-                Đang hiển thị: <b className="text-cyan-600 dark:text-cyan-400">{filteredTeams.length}</b> đội hình {selectedModeTab === "gvg" ? "GVG" : "Arena"}
-              </>
-            ) : (
-              <>
-                Showing <b className="text-cyan-600 dark:text-cyan-400">{filteredTeams.length}</b> {selectedModeTab === "gvg" ? "GVG" : "Arena"} team(s)
-              </>
-            )}
-          </span>
-
-          <CustomSelect
-            value={metaSortBy}
-            onChange={setMetaSortBy}
-            align="right"
-            icon={<ArrowUpDown className="h-3.5 w-3.5" />}
-            ariaLabel={isVi ? "Sắp xếp Meta Tier List" : "Sort Meta Tier List"}
-            options={[
-              {
-                value: "popular",
-                label: isVi ? "Phổ biến nhất (Nhiều giải pháp)" : "Most Popular (Most solutions)",
-              },
-              {
-                value: "most_votes",
-                label: isVi ? "Nhiều vote nhất" : "Most Votes",
-              },
-              {
-                value: "recent",
-                label: isVi ? "Mới cập nhật" : "Recently Updated",
-              },
-              {
-                value: "least_solutions",
-                label: isVi ? "Ít giải pháp nhất" : "Fewest Solutions (Hardest)",
-              },
-            ]}
+      {/* Hàng 2: Ô Tìm kiếm (flex-1) + Sắp xếp (Sort) cùng 1 hàng ngang */}
+      <div className="flex items-center gap-2 w-full">
+        <div className="relative flex-1 min-w-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+          <input
+            type="text"
+            placeholder={
+              isVi
+                ? "Tìm theo tên tướng (Shani, Ariel...)"
+                : "Search by hero name..."
+            }
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="h-9 sm:h-10 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-11 text-xs text-slate-900 placeholder-slate-400 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400"
           />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            >
+              {isVi ? "Xóa" : "Clear"}
+            </button>
+          )}
         </div>
-      </div>
 
-      {/* Tìm kiếm linh hoạt theo Tên tướng */}
-      <div className="relative w-full">
-        <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder={
-            isVi
-              ? "Tra cứu đội hình thủ theo tên tướng (VD: Shani, Ariel, Feliz...)"
-              : "Search defense teams by hero name (e.g., Shani, Ariel, Feliz...)"
-          }
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-14 text-xs text-slate-900 placeholder-slate-400 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400"
+        <CustomSelect
+          value={metaSortBy}
+          onChange={setMetaSortBy}
+          align="right"
+          size="sm"
+          className="shrink-0"
+          buttonClassName="h-9 sm:h-10 max-w-[142px] sm:max-w-none"
+          icon={<ArrowUpDown className="h-3.5 w-3.5" />}
+          ariaLabel={isVi ? "Sắp xếp Meta Tier List" : "Sort Meta Tier List"}
+          options={[
+            {
+              value: "popular",
+              label: isVi ? "Phổ biến nhất" : "Most Popular",
+            },
+            {
+              value: "most_votes",
+              label: isVi ? "Nhiều vote nhất" : "Most Votes",
+            },
+            {
+              value: "recent",
+              label: isVi ? "Mới cập nhật" : "Recently Updated",
+            },
+            {
+              value: "least_solutions",
+              label: isVi ? "Ít giải pháp nhất" : "Fewest Solutions",
+            },
+          ]}
         />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={() => setSearchQuery("")}
-            className="absolute right-3 top-2.5 text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-          >
-            {isVi ? "Xóa" : "Clear"}
-          </button>
-        )}
       </div>
 
-      {/* Thanh Lọc theo Tag Chiến Thuật */}
+      {/* Hàng 3: Hàng Tag lọc cuộn ngang mượt 1 hàng (giữ nguyên bộ màu phân biệt từng Tag) */}
       {tacticalTags.length > 0 && (
         <div className="w-full overflow-x-auto no-scrollbar py-0.5">
-          <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <div className="flex flex-nowrap items-center gap-1.5 w-max">
             <button
               type="button"
               onClick={() => setSelectedTagFilter("all")}
-              className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 select-none ${
+              className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-bold transition-all border shrink-0 whitespace-nowrap select-none ${
                 selectedTagFilter === "all"
                   ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-transparent shadow-xs"
                   : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700"
@@ -721,7 +752,7 @@ export default function MetaTierListTab({
                   type="button"
                   onClick={() => setSelectedTagFilter(isActive ? "all" : tag.label)}
                   style={isActive ? tag.customActiveStyle : tag.customStyle}
-                  className={`min-h-[36px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all border shrink-0 select-none ${
+                  className={`min-h-[32px] px-3 py-1 rounded-full text-xs font-bold transition-all border shrink-0 whitespace-nowrap select-none ${
                     isActive
                       ? tag.activeClass
                       : `${tag.bgClass} ${tag.textClass} ${tag.borderClass} hover:opacity-85`
@@ -787,9 +818,6 @@ export default function MetaTierListTab({
                           {isVi ? "Cộng đồng" : "Community"}
                         </span>
                       )}
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 uppercase shrink-0">
-                        {meta.mode || "GVG"}
-                      </span>
 
                       {/* Telemetry: Tỷ lệ thắng thủ thực tế (Ẩn nếu không có dữ liệu, không hiện 0% giả) */}
                       {meta.def_win_rate !== null && meta.def_win_rate !== undefined && (
@@ -874,8 +902,35 @@ export default function MetaTierListTab({
                     </div>
                   </div>
 
-                  {/* Vòng lặp liên kết UX: Nút [Nạp vào Bàn Chiến Thuật ->] */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {/* Hàng 2 nút hành động: Xem counter (X) ▾ & Nạp vào bàn → cùng 1 hàng ngang trên Mobile */}
+                  <div
+                    className={`grid ${
+                      meta.counters && meta.counters.length > 0
+                        ? "grid-cols-2"
+                        : "grid-cols-1"
+                    } sm:flex sm:items-center gap-2 w-full sm:w-auto shrink-0`}
+                  >
+                    {meta.counters && meta.counters.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(meta.id)}
+                        className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/80 dark:hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 transition whitespace-nowrap"
+                      >
+                        <span>
+                          {isExpanded
+                            ? t("common_close", "Đóng")
+                            : isVi
+                            ? `Xem counter (${meta.counters.length})`
+                            : `Counters (${meta.counters.length})`}
+                        </span>
+                        {isExpanded ? (
+                          <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => {
@@ -890,37 +945,21 @@ export default function MetaTierListTab({
                           targetMode
                         );
                       }}
-                      className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] px-3.5 py-2 text-xs font-bold text-white transition"
+                      className="min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-600 active:scale-[0.99] px-3 sm:px-3.5 py-2 text-xs font-bold text-white transition whitespace-nowrap"
                       title={
                         isVi
                           ? "Nạp đội hình này vào Bàn Chiến Thuật và tự động kích hoạt tìm kiếm giải pháp cộng đồng!"
                           : "Load this formation onto the Tactical Board and search counters!"
                       }
                     >
-                      <span>{isVi ? "Nạp vào Bàn Chiến Thuật" : "Load to Board"}</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <span className="sm:hidden">
+                        {isVi ? "Nạp vào bàn" : "Load"}
+                      </span>
+                      <span className="hidden sm:inline">
+                        {isVi ? "Nạp vào Bàn Chiến Thuật" : "Load to Board"}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0" />
                     </button>
-
-                    {meta.counters && meta.counters.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => toggleExpand(meta.id)}
-                        className="min-h-[38px] inline-flex items-center gap-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 transition"
-                      >
-                        <span>
-                          {isExpanded
-                            ? t("common_close", "Đóng")
-                            : isVi
-                            ? `Xem counter (${meta.counters.length})`
-                            : `Counters (${meta.counters.length})`}
-                        </span>
-                        {isExpanded ? (
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        ) : (
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    )}
                   </div>
                 </div>
 

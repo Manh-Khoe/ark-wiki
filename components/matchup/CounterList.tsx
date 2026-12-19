@@ -418,35 +418,31 @@ export default function CounterList({
     <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3.5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 shrink-0">
-            <ShieldCheck className="h-4 w-4" />
-          </div>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
-              <span>{isVi ? "Đội Hình Giải Mã Cộng Đồng" : "Community Counter Solutions"}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
-                {counters.length} {isVi ? "giải pháp" : "solutions"}
-              </span>
-            </h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {mode === "gvg"
-                ? isVi
-                  ? "Chế độ GVG (Thủ tối đa 3 tướng)"
-                  : "GVG Mode (Up to 3 defense heroes)"
-                : isVi
-                ? "Chế độ Arena (Thủ 4 tướng)"
-                : "Arena Mode (4 defense heroes)"}{" "}
-              •{" "}
-              {sortBy === "newest"
-                ? isVi
-                  ? "Sắp xếp mới nhất"
-                  : "Sorted by newest"
-                : isVi
-                ? "Sắp xếp theo độ hữu ích"
-                : "Sorted by helpfulness"}
-            </p>
-          </div>
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
+            <ShieldCheck className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+            <span>{isVi ? "Đội Hình Giải Mã Cộng Đồng" : "Community Counter Solutions"}</span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
+              {counters.length} {isVi ? "giải pháp" : "solutions"}
+            </span>
+          </h3>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+            {mode === "gvg"
+              ? isVi
+                ? "Chế độ GVG (Thủ tối đa 3 tướng)"
+                : "GVG Mode (Up to 3 defense heroes)"
+              : isVi
+              ? "Chế độ Arena (Thủ 4 tướng)"
+              : "Arena Mode (4 defense heroes)"}{" "}
+            •{" "}
+            {sortBy === "newest"
+              ? isVi
+                ? "Sắp xếp mới nhất"
+                : "Sorted by newest"
+              : isVi
+              ? "Sắp xếp theo độ hữu ích"
+              : "Sorted by helpfulness"}
+          </p>
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">

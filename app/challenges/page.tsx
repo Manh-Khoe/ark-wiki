@@ -599,46 +599,67 @@ export default function ChallengesPage() {
 
   return (
     <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-16 space-y-4">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/15 text-amber-500 border border-amber-500/30 shrink-0">
-                <Flame className="h-4 w-4" />
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
-                {isVi ? "THỬ THÁCH GIẢI MÃ" : "COUNTER CHALLENGES"}
-              </h1>
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-3.5 sm:pt-6 pb-10 space-y-3.5 sm:space-y-4">
+        {/* Header gọn sạch (không khung bọc icon lửa, nút chính tông Cyan) */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center justify-between sm:justify-start gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Flame className="h-5 w-5 text-amber-500 shrink-0" />
+                <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight">
+                  {isVi ? "THỬ THÁCH GIẢI MÃ" : "COUNTER CHALLENGES"}
+                </h1>
+              </div>
+
+              {/* Mobile quick info & refresh icons inline with title */}
+              <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setScoringModalOpen(true)}
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-cyan-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95"
+                  title={isVi ? "Cách tính điểm" : "Scoring Rules"}
+                  aria-label={isVi ? "Cách tính điểm" : "Scoring Rules"}
+                >
+                  <Info className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fetchChallenges(true)}
+                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95"
+                  title={isVi ? "Làm mới danh sách" : "Refresh list"}
+                  aria-label={isVi ? "Làm mới danh sách" : "Refresh list"}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
+
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isVi
-                ? "Đăng kèo phòng thủ hóc búa nhờ cộng đồng phá giải — người giải đầu tiên nhận thưởng x2–x3 điểm!"
-                : "Post tricky defense teams for community tacticians to solve — first solver earns x2–x3 bonus points!"}
+                ? "Đăng đội thủ khó nhờ cộng đồng phá giải — thưởng x2–x3 điểm."
+                : "Post tough defense teams for community solvers — x2–x3 bonus points."}
             </p>
+
             {currentUserId && (
-              <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
-                  {isVi ? "Đang mở:" : "Open:"}{" "}
-                  <strong className="text-amber-600 dark:text-amber-400">
-                    {userQuota.openCount}/{config.max_open_per_user}
-                  </strong>
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
-                  {isVi ? "Lượt hôm nay:" : "Today:"}{" "}
-                  <strong className="text-cyan-600 dark:text-cyan-400">
-                    {userQuota.dailyCount}/{config.max_daily_per_user}
-                  </strong>
-                </span>
-              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                {isVi ? "Đang mở:" : "Open:"}{" "}
+                <strong className="text-amber-600 dark:text-amber-400 font-bold">
+                  {userQuota.openCount}/{config.max_open_per_user}
+                </strong>
+                {" • "}
+                {isVi ? "Lượt hôm nay:" : "Today:"}{" "}
+                <strong className="text-cyan-600 dark:text-cyan-400 font-bold">
+                  {userQuota.dailyCount}/{config.max_daily_per_user}
+                </strong>
+              </p>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setScoringModalOpen(true)}
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95"
+              className="hidden sm:inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95"
             >
               <Info className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
               <span>{isVi ? "Cách tính điểm" : "Scoring Rules"}</span>
@@ -647,7 +668,7 @@ export default function ChallengesPage() {
             <button
               type="button"
               onClick={() => fetchChallenges(true)}
-              className="min-h-[38px] inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              className="hidden sm:inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
               title={isVi ? "Làm mới danh sách" : "Refresh list"}
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -655,7 +676,7 @@ export default function ChallengesPage() {
 
             <Link
               href="/?post_challenge=1"
-              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-95 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition whitespace-nowrap"
+              className="w-full sm:w-auto min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 px-3.5 py-2 text-xs font-bold text-white shadow-xs transition whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5 shrink-0" />
               <span>{isVi ? "Đăng Thử Thách" : "Post Challenge"}</span>
@@ -663,18 +684,18 @@ export default function ChallengesPage() {
           </div>
         </div>
 
-        {/* Bộ lọc & Sắp xếp */}
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2.5">
-          {/* Status Tabs + Mode Filter */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-none">
+        {/* Bộ lọc phẳng (bỏ khung lồng khung) */}
+        <div className="space-y-2.5">
+          {/* Thanh Tab Trạng Thái dạng phẳng có gạch chân Cyan */}
+          <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-4 sm:gap-5 overflow-x-auto no-scrollbar">
               <button
                 type="button"
                 onClick={() => setStatusTab("open")}
-                className={`min-h-[32px] px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all ${
+                className={`pb-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${
                   statusTab === "open"
-                    ? "bg-white dark:bg-slate-800 text-amber-600 dark:text-amber-400 shadow-2xs"
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                    ? "border-cyan-500 text-cyan-600 dark:text-cyan-400"
+                    : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
                 {isVi ? "Đang mở" : "Open"} ({statusCounts.open})
@@ -682,10 +703,10 @@ export default function ChallengesPage() {
               <button
                 type="button"
                 onClick={() => setStatusTab("solved")}
-                className={`min-h-[32px] px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all ${
+                className={`pb-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${
                   statusTab === "solved"
-                    ? "bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-2xs"
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                    ? "border-cyan-500 text-cyan-600 dark:text-cyan-400"
+                    : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                 }`}
               >
                 {isVi ? "Đã phá giải" : "Solved"} ({statusCounts.solved})
@@ -694,10 +715,10 @@ export default function ChallengesPage() {
                 <button
                   type="button"
                   onClick={() => setStatusTab("mine")}
-                  className={`min-h-[32px] px-3 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all ${
+                  className={`pb-2.5 text-xs font-bold whitespace-nowrap border-b-2 transition-colors ${
                     statusTab === "mine"
-                      ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-2xs"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "border-cyan-500 text-cyan-600 dark:text-cyan-400"
+                      : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                   }`}
                 >
                   {isVi ? "Của tôi" : "Mine"} ({statusCounts.mine})
@@ -705,16 +726,17 @@ export default function ChallengesPage() {
               )}
             </div>
 
-            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 self-start sm:self-auto">
+            {/* Lọc chế độ gọn trên Desktop cùng hàng */}
+            <div className="hidden sm:inline-flex items-center gap-1 pb-2 shrink-0">
               {(["all", "gvg", "arena"] as const).map((m) => (
                 <button
                   key={m}
                   type="button"
                   onClick={() => setModeFilter(m)}
-                  className={`min-h-[32px] px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-all ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-colors ${
                     modeFilter === m
-                      ? "bg-white dark:bg-slate-800 text-cyan-600 dark:text-cyan-400 shadow-2xs"
-                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                      ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400"
+                      : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
                   }`}
                 >
                   {m === "all"
@@ -729,9 +751,38 @@ export default function ChallengesPage() {
             </div>
           </div>
 
-          {/* Search + CustomSelect Sort */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="relative flex-1">
+          {/* Mobile Mode Filter + Count trên 1 dòng mảnh */}
+          <div className="flex sm:hidden items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-1">
+              {(["all", "gvg", "arena"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setModeFilter(m)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition-colors ${
+                    modeFilter === m
+                      ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30"
+                      : "text-slate-500 dark:text-slate-400 border border-transparent hover:text-slate-800 dark:hover:text-slate-200"
+                  }`}
+                >
+                  {m === "all"
+                    ? isVi
+                      ? "Tất cả"
+                      : "All"
+                    : m === "gvg"
+                    ? "GVG"
+                    : "Arena"}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] text-slate-400 whitespace-nowrap">
+              {Math.min(visibleCount, filteredAndSorted.length)} / {filteredAndSorted.length}
+            </span>
+          </div>
+
+          {/* Ô Tìm Kiếm (flex-1) + Dropdown Sắp Xếp cùng 1 hàng ngang */}
+          <div className="flex items-center gap-2 w-full">
+            <div className="relative flex-1 min-w-0">
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -739,48 +790,49 @@ export default function ChallengesPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
                   isVi
-                    ? "Tìm theo tên tướng, ghi chú cầu cứu hoặc tên người đăng..."
-                    : "Search by hero name, note or author..."
+                    ? "Tìm tên tướng, ghi chú hoặc người đăng..."
+                    : "Search by hero, note or author..."
                 }
-                className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-amber-500"
+                className="w-full h-9 pl-8 pr-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
               />
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-2">
-              <span className="text-[11px] text-slate-400 whitespace-nowrap">
-                {isVi
-                  ? `Hiển thị ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length}`
-                  : `${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length}`}
-              </span>
-              <CustomSelect
-                value={sortBy}
-                onChange={(val) => setSortBy(val as SortBy)}
-                icon={<ArrowUpDown className="h-3 w-3" />}
-                ariaLabel={isVi ? "Sắp xếp thử thách" : "Sort challenges"}
-                size="sm"
-                align="right"
-                options={[
-                  { value: "newest", label: isVi ? "Mới nhất" : "Newest" },
-                  {
-                    value: "most_needed",
-                    label: isVi ? "Nhiều người cần nhất" : "Most Needed",
-                  },
-                  {
-                    value: "highest_reward",
-                    label: isVi
-                      ? "Thưởng cao nhất (x3 → x2)"
-                      : "Highest Reward (x3 → x2)",
-                  },
-                ]}
-              />
-            </div>
+            <span className="hidden sm:inline text-[11px] text-slate-400 whitespace-nowrap shrink-0">
+              {isVi
+                ? `Hiển thị ${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length}`
+                : `${Math.min(visibleCount, filteredAndSorted.length)} / ${filteredAndSorted.length}`}
+            </span>
+
+            <CustomSelect
+              value={sortBy}
+              onChange={(val) => setSortBy(val as SortBy)}
+              icon={<ArrowUpDown className="h-3 w-3" />}
+              ariaLabel={isVi ? "Sắp xếp thử thách" : "Sort challenges"}
+              className="shrink-0"
+              buttonClassName="h-9 max-w-[140px] sm:max-w-none"
+              size="sm"
+              align="right"
+              options={[
+                { value: "newest", label: isVi ? "Mới nhất" : "Newest" },
+                {
+                  value: "most_needed",
+                  label: isVi ? "Nhiều người cần nhất" : "Most Needed",
+                },
+                {
+                  value: "highest_reward",
+                  label: isVi
+                    ? "Thưởng cao nhất (x3 → x2)"
+                    : "Highest Reward (x3 → x2)",
+                },
+              ]}
+            />
           </div>
         </div>
 
         {/* Challenge Cards List */}
         {isLoading ? (
-          <div className="py-16 flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-            <Loader2 className="h-7 w-7 animate-spin text-amber-500 mb-2" />
+          <div className="py-14 flex flex-col items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <Loader2 className="h-6 w-6 animate-spin text-cyan-500 mb-2" />
             <p className="text-xs text-slate-500 dark:text-slate-400">
               {isVi
                 ? "Đang tải danh sách Thử Thách..."
@@ -788,8 +840,8 @@ export default function ChallengesPage() {
             </p>
           </div>
         ) : filteredAndSorted.length === 0 ? (
-          <div className="py-14 px-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2.5">
-            <Flame className="h-8 w-8 text-amber-500/50 mx-auto" />
+          <div className="py-12 px-4 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-2">
+            <Flame className="h-6 w-6 text-slate-400/70 mx-auto" />
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
               {isVi
                 ? "Chưa có Thử Thách nào phù hợp với bộ lọc"
@@ -797,16 +849,9 @@ export default function ChallengesPage() {
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
               {isVi
-                ? "Bạn đang gặp đội hình phòng thủ khó đánh? Vào Bàn Chiến Thuật xếp đội thủ và đăng Thử Thách nhờ cộng đồng giải mã ngay!"
-                : "Stuck against a tough defense? Place the enemy defense on the Tactical Board and post a Challenge!"}
+                ? "Gặp đội hình phòng thủ hóc búa? Xếp đội thủ trên Bàn Chiến Thuật và đăng Thử Thách để nhờ cộng đồng giải mã."
+                : "Stuck against a tough defense? Place the defense on the Tactical Board and post a Challenge."}
             </p>
-            <Link
-              href="/?post_challenge=1"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>{isVi ? "Đăng Thử Thách Ngay" : "Post a Challenge"}</span>
-            </Link>
           </div>
         ) : (
           <div className="space-y-3">
