@@ -14,6 +14,14 @@
   --background: #020617;
 }
 
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+    background-color: var(--background);
+  }
+}
+
 /* =========================================================================
    ARK RE:CODE AVATAR DECORATIONS & PROFILE EFFECTS (GPU-OPTIMIZED)
    ========================================================================= */

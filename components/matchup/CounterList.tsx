@@ -415,7 +415,7 @@ export default function CounterList({
   const targetCount = mode === "gvg" ? 3 : 4;
 
   return (
-    <div className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4 space-y-3.5">
+    <div className="w-full border-t border-slate-200 dark:border-slate-800/80 pt-3.5 md:rounded-xl md:border md:border-slate-200 md:dark:border-slate-800 md:bg-white md:dark:bg-slate-900 md:p-4 space-y-3.5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="min-w-0">
@@ -552,7 +552,7 @@ export default function CounterList({
 
       {/* Case 1: Chưa xếp đủ số tướng địch quy định */}
       {!isReadyToSearch ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center px-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+        <div className="flex flex-col items-center justify-center py-6 md:py-8 text-center px-3 md:px-4 md:rounded-xl md:border md:border-dashed md:border-slate-200 md:dark:border-slate-800 md:bg-slate-50/50 md:dark:bg-slate-950/40">
           <Sparkles className="h-7 w-7 text-cyan-500/60 mb-2" />
           <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300">
             {isVi ? "Tự động tìm kiếm giải pháp khắc chế" : "Automatic Counter Lookup"}

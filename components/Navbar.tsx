@@ -12,6 +12,9 @@ import {
   readCachedUserAvatar,
   writeCachedUserAvatar,
   clearCachedUserAvatar,
+  readCachedUserRole,
+  writeCachedUserRole,
+  clearCachedUserRole,
   fetchOpenChallengesCount,
 } from "@/utils/supabase";
 import {
@@ -154,7 +157,7 @@ function MobileBottomNavContent({
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      className="fixed bottom-0 left-0 right-0 z-40 md:hidden border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5 h-[60px] max-w-lg mx-auto">
         {items.map((item) => {
@@ -163,7 +166,8 @@ function MobileBottomNavContent({
             <Link
               key={item.key}
               href={item.href}
-              className={`relative flex flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
+              prefetch={true}
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-1 px-1 transition-colors ${
                 item.isActive
                   ? "text-cyan-600 dark:text-cyan-400 font-bold"
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 font-medium"
@@ -180,7 +184,7 @@ function MobileBottomNavContent({
                   </span>
                 )}
               </div>
-              <span className="text-[10px] leading-tight truncate max-w-full">
+              <span className="text-[10px] leading-none truncate max-w-full">
                 {item.label}
               </span>
             </Link>
@@ -268,6 +272,7 @@ export default function Navbar() {
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         clearCachedUserAvatar();
+        clearCachedUserRole();
       }
       const nextUser = session?.user ?? null;
       setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
@@ -295,6 +300,10 @@ export default function Navbar() {
     if (cached !== null) {
       setNavAvatarUrl(cached);
     }
+    const cachedRole = readCachedUserRole(currentUserId);
+    if (cachedRole !== null) {
+      setUserRole(cachedRole);
+    }
 
     const fetchNavProfile = async () => {
       const googleFallback =
@@ -312,7 +321,8 @@ export default function Navbar() {
 
       if (!error) {
         setIngameName(data?.ingame_name || null);
-        setUserRole(data?.role || null);
+        writeCachedUserRole(currentUserId, data?.role || "viewer");
+        setUserRole(data?.role || "viewer");
         const resolved = getUserAvatar(data) || googleFallback || "";
         writeCachedUserAvatar(currentUserId, resolved);
         setNavAvatarUrl(resolved);
@@ -330,7 +340,8 @@ export default function Navbar() {
       if (cancelled) return;
 
       setIngameName(fallback?.ingame_name || null);
-      setUserRole(fallback?.role || null);
+      writeCachedUserRole(currentUserId, fallback?.role || "viewer");
+      setUserRole(fallback?.role || "viewer");
       const resolvedFallback = getUserAvatar(fallback) || googleFallback || "";
       writeCachedUserAvatar(currentUserId, resolvedFallback);
       setNavAvatarUrl(resolvedFallback);
@@ -403,6 +414,7 @@ export default function Navbar() {
   const handleLogout = async () => {
     try {
       clearCachedUserAvatar(user?.id);
+      clearCachedUserRole(user?.id);
       await supabase.auth.signOut();
       setUser(null);
       setNavAvatarUrl(null);
@@ -430,7 +442,7 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 backdrop-blur-md transition-colors">
+      <header className="sticky top-0 z-50 w-full border-b border-slate-200 bg-white/95 dark:border-slate-800 dark:bg-slate-950/95 md:backdrop-blur-md transition-colors">
         <div className="mx-auto flex h-14 md:h-16 w-full max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Brand Logo */}
           <div className="flex items-center gap-4 shrink-0">

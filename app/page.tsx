@@ -30,7 +30,7 @@ import {
   Trophy,
   X,
   AlertCircle,
-  Loader2,
+  ArrowUp,
 } from "lucide-react";
 import { useLanguage } from "@/contexts/LanguageContext";
 
@@ -58,6 +58,15 @@ function MatchupPageContent() {
       ? "meta"
       : "gvg"
   );
+  const [hasMountedMeta, setHasMountedMeta] = useState<boolean>(
+    () =>
+      tabParam === "meta" &&
+      !editCounterId &&
+      !challengeParam &&
+      postChallengeParam !== "1" &&
+      !defParam
+  );
+  const [showScrollToBoard, setShowScrollToBoard] = useState(false);
   const [mode, setMode] = useState<GameMode>("gvg");
   const [isEditingCounter, setIsEditingCounter] = useState(false);
   const [isSolvingChallenge, setIsSolvingChallenge] = useState(false);
@@ -69,11 +78,32 @@ function MatchupPageContent() {
       setActiveTab("gvg");
       return;
     }
-    setActiveTab(tabParam === "meta" ? "meta" : "gvg");
+    const nextTab: TabMode = tabParam === "meta" ? "meta" : "gvg";
+    if (nextTab === "meta") {
+      setHasMountedMeta(true);
+    }
+    setActiveTab(nextTab);
   }, [tabParam, editCounterId, challengeParam, postChallengeParam, defParam]);
+
+  // Chỉ hiện nút tròn nhảy nhanh về đầu Bàn Chiến Thuật khi đã cuộn xuống sâu (scrollY > 350)
+  useEffect(() => {
+    if (activeTab !== "gvg") {
+      setShowScrollToBoard(false);
+      return;
+    }
+    const handleScroll = () => {
+      setShowScrollToBoard(window.scrollY > 350);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [activeTab]);
 
   const handleSwitchMainTab = useCallback(
     (nextTab: TabMode) => {
+      if (nextTab === "meta") {
+        setHasMountedMeta(true);
+      }
       setActiveTab(nextTab);
       if (nextTab === "meta") {
         router.replace("/?tab=meta", { scroll: false });
@@ -820,66 +850,75 @@ function MatchupPageContent() {
             </div>
           </div>
 
-          {/* Main Content Area: Split-Pane 2 Cột trên Desktop vs Meta Tier List */}
-          {activeTab === "meta" ? (
-            <div className="pt-2">
-              <MetaTierListTab onLoadToMatchup={handleLoadMetaToMatchup} />
-            </div>
-          ) : (
-            /* Bố cục 2 cột trên Desktop: Bàn Chiến Thuật cuộn tự nhiên theo trang, Kho Tướng sticky bên phải */
-            <div className="flex flex-col lg:grid lg:grid-cols-12 gap-4 items-start pt-1">
-              {/* Cột Trái (8/12 cột): Bàn Chiến Thuật và CounterList cuộn mượt tự nhiên không scroll trap */}
-              <div className="lg:col-span-8 w-full flex flex-col space-y-4">
-                {activeTab === "gvg" && (
-                  <GVGMatchupTab
-                    mode={mode}
-                    onModeChange={handleModeChange}
-                    enemyTeam={enemyTeam}
-                    allyTeam={allyTeam}
-                    onRemoveSlot={removeSlot}
-                    onOpenEquipment={handleOpenEquipment}
-                    onClearEnemy={handleClearEnemy}
-                    onClearAlly={handleClearAlly}
-                    onSwapTeams={handleSwapTeams}
-                    onClearAll={handleClearAll}
-                    onApplyCounterTeam={handleApplyCounterTeam}
-                    onSelectSlot={handleMobileSelectSlot}
-                    selectedSlotId={mobileSelectingSlot?.slotId || null}
-                    editCounterId={editCounterId}
-                    onEditingStateChange={setIsEditingCounter}
-                    onLoadEditMatchup={handleLoadEditMatchup}
-                    challengeId={challengeParam}
-                    onSolvingChallengeStateChange={setIsSolvingChallenge}
-                    onLoadChallengeMatchup={handleLoadChallengeMatchup}
-                  />
-                )}
-
-                {activeTab === "single" && (
-                  <SingleCounterTab
-                    targetCharacter={targetCharacter}
-                    strongCounters={strongCounters}
-                    weakCounters={weakCounters}
-                    onRemoveSlot={removeSlot}
-                    onClearSingle={() => {
-                      setTargetCharacter(null);
-                      setStrongCounters([null, null, null]);
-                      setWeakCounters([null, null, null]);
-                    }}
-                  />
-                )}
-              </div>
-
-              {/* Cột Phải (4/12 cột): Cố định sticky khi người dùng cuộn xem danh sách giải mã bên dưới */}
-              <div className="hidden lg:flex lg:col-span-4 flex-col lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto overscroll-contain pr-1">
-                <CharacterPicker
-                  onQuickSelect={handleQuickSelect}
-                  selectedEnemyIds={activeTab === "gvg" ? selectedEnemyIds : []}
-                  selectedAllyIds={activeTab === "gvg" ? selectedAllyIds : []}
-                  activePickingSide={activeTab === "gvg" ? currentDesktopSide : undefined}
-                />
-              </div>
+          {/* Main Content Area: Giữ mount MetaTierListTab sau lần mở đầu để chuyển tab Khắc Chế ↔ Meta tức thì 0ms */}
+          {hasMountedMeta && (
+            <div className={activeTab === "meta" ? "pt-2 block" : "hidden"}>
+              <MetaTierListTab
+                onLoadToMatchup={handleLoadMetaToMatchup}
+                isActive={activeTab === "meta"}
+              />
             </div>
           )}
+
+          {/* Bố cục 2 cột trên Desktop: Bàn Chiến Thuật cuộn tự nhiên theo trang, Kho Tướng sticky bên phải */}
+          <div
+            className={
+              activeTab === "meta"
+                ? "hidden"
+                : "flex flex-col lg:grid lg:grid-cols-12 gap-4 items-start pt-1"
+            }
+          >
+            {/* Cột Trái (8/12 cột): Bàn Chiến Thuật và CounterList cuộn mượt tự nhiên không scroll trap */}
+            <div className="lg:col-span-8 w-full flex flex-col space-y-4">
+              {activeTab !== "single" && (
+                <GVGMatchupTab
+                  mode={mode}
+                  onModeChange={handleModeChange}
+                  enemyTeam={enemyTeam}
+                  allyTeam={allyTeam}
+                  onRemoveSlot={removeSlot}
+                  onOpenEquipment={handleOpenEquipment}
+                  onClearEnemy={handleClearEnemy}
+                  onClearAlly={handleClearAlly}
+                  onSwapTeams={handleSwapTeams}
+                  onClearAll={handleClearAll}
+                  onApplyCounterTeam={handleApplyCounterTeam}
+                  onSelectSlot={handleMobileSelectSlot}
+                  selectedSlotId={mobileSelectingSlot?.slotId || null}
+                  editCounterId={editCounterId}
+                  onEditingStateChange={setIsEditingCounter}
+                  onLoadEditMatchup={handleLoadEditMatchup}
+                  challengeId={challengeParam}
+                  onSolvingChallengeStateChange={setIsSolvingChallenge}
+                  onLoadChallengeMatchup={handleLoadChallengeMatchup}
+                />
+              )}
+
+              {activeTab === "single" && (
+                <SingleCounterTab
+                  targetCharacter={targetCharacter}
+                  strongCounters={strongCounters}
+                  weakCounters={weakCounters}
+                  onRemoveSlot={removeSlot}
+                  onClearSingle={() => {
+                    setTargetCharacter(null);
+                    setStrongCounters([null, null, null]);
+                    setWeakCounters([null, null, null]);
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Cột Phải (4/12 cột): Cố định sticky khi người dùng cuộn xem danh sách giải mã bên dưới */}
+            <div className="hidden lg:flex lg:col-span-4 flex-col lg:sticky lg:top-20 lg:self-start lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto overscroll-contain pr-1">
+              <CharacterPicker
+                onQuickSelect={handleQuickSelect}
+                selectedEnemyIds={activeTab === "gvg" ? selectedEnemyIds : []}
+                selectedAllyIds={activeTab === "gvg" ? selectedAllyIds : []}
+                activePickingSide={activeTab === "gvg" ? currentDesktopSide : undefined}
+              />
+            </div>
+          </div>
         </div>
       </main>
 
@@ -974,6 +1013,31 @@ function MatchupPageContent() {
         </div>
       )}
 
+      {/* Nút tròn nhảy nhanh về đầu Bàn Chiến Thuật — CHỈ hiện trên Mobile khi đã cuộn sâu (scrollY > 350) */}
+      {activeTab === "gvg" && !mobileSelectingSlot && (
+        <button
+          type="button"
+          onClick={() => {
+            const target = document.getElementById("tactical-board-top");
+            if (target) {
+              target.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
+          aria-label={isVi ? "Lên đầu bàn chiến thuật" : "Scroll to Tactical Board"}
+          aria-hidden={!showScrollToBoard}
+          tabIndex={showScrollToBoard ? 0 : -1}
+          className={`md:hidden fixed bottom-[76px] right-3 z-40 inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-900/90 dark:bg-cyan-600/95 hover:bg-slate-800 dark:hover:bg-cyan-500 text-white shadow-lg border border-white/15 active:scale-95 transition-all duration-200 ${
+            showScrollToBoard
+              ? "opacity-100 translate-y-0 pointer-events-auto"
+              : "opacity-0 translate-y-3 pointer-events-none"
+          }`}
+        >
+          <ArrowUp className="h-4 w-4 shrink-0" />
+        </button>
+      )}
+
       {/* Toast cảnh báo trùng tướng hoặc thao tác trên Bàn Chiến Thuật */}
       {boardToast && (
         <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-50 flex items-center gap-2 rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold shadow-2xl border border-amber-400/50 animate-in fade-in slide-in-from-bottom-2 duration-200 max-w-[90vw]">
@@ -990,11 +1054,9 @@ export default function MatchupPage() {
     <Suspense
       fallback={
         <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-          <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-10 space-y-4">
-            <div className="flex items-center justify-center min-h-[45vh] gap-2 text-slate-500 dark:text-slate-400 text-xs">
-              <Loader2 className="h-4 w-4 animate-spin text-cyan-500" />
-              <span>Đang tải bàn chiến thuật...</span>
-            </div>
+          <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-10 space-y-3">
+            <div className="h-7 w-56 rounded-lg bg-slate-200/70 dark:bg-slate-900/80 animate-pulse" />
+            <div className="h-64 w-full rounded-xl bg-slate-200/50 dark:bg-slate-900/50 animate-pulse" />
           </div>
         </main>
       }

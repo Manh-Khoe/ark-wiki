@@ -10,6 +10,9 @@ import {
   readCachedUserAvatar,
   writeCachedUserAvatar,
   clearCachedUserAvatar,
+  readCachedUserRole,
+  writeCachedUserRole,
+  clearCachedUserRole,
 } from "@/utils/supabase";
 
 export type Language = "vi" | "en";
@@ -392,6 +395,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       setIsAvatarLoading(true);
     }
 
+    const cachedRole = readCachedUserRole(targetUser.id);
+    if (cachedRole !== null) {
+      setUserRole(cachedRole);
+    } else if (loadedProfileUserIdRef.current !== targetUser.id) {
+      setUserRole(null);
+    }
+
     if (!force && loadedProfileUserIdRef.current === targetUser.id) {
       setIsAuthLoading(false);
       return;
@@ -423,7 +433,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         data = fallbackData;
       }
 
-      setUserRole(normalizeUserRole(data?.role));
+      const resolvedRole = normalizeUserRole(data?.role);
+      writeCachedUserRole(targetUser.id, resolvedRole);
+      setUserRole(resolvedRole);
 
       const metaAvatar =
         (targetUser.user_metadata?.avatar_url as string | undefined) ||
@@ -456,8 +468,14 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
       }
 
       const cloudTheme = data?.preferences?.theme;
+      let existingLocalTheme: string | null = null;
+      try {
+        existingLocalTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      } catch {}
+      // Chỉ đồng bộ theme từ cloud khi thiết bị chưa chủ động lưu ark_theme (tránh giật đổi theme giữa chừng sau OAuth)
       if (
         lastSyncedThemeUserIdRef.current !== targetUser.id &&
+        !existingLocalTheme &&
         (cloudTheme === "light" || cloudTheme === "dark" || cloudTheme === "system")
       ) {
         lastSyncedThemeUserIdRef.current = targetUser.id;
@@ -469,7 +487,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
         lastSyncedThemeUserIdRef.current = targetUser.id;
       }
     } catch {
-      setUserRole("viewer");
+      if (readCachedUserRole(targetUser.id) === null) {
+        setUserRole("viewer");
+      }
       setIsAvatarLoading(false);
     } finally {
       setIsAuthLoading(false);
@@ -512,6 +532,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         clearCachedUserAvatar();
+        clearCachedUserRole();
       }
       const nextUser = session?.user ?? null;
       setUser((prev) => {

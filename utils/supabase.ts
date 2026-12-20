@@ -158,6 +158,59 @@ export function clearCachedUserAvatar(userId?: string | null): void {
   } catch {}
 }
 
+export const ROLE_CACHE_KEY_PREFIX = "ark_cached_role_";
+
+export function getRoleCacheKey(userId: string): string {
+  return `${ROLE_CACHE_KEY_PREFIX}${userId}`;
+}
+
+export function readCachedUserRole(
+  userId?: string | null
+): "viewer" | "contributor" | "admin" | null {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(getRoleCacheKey(userId));
+    if (raw === "admin" || raw === "contributor" || raw === "viewer") {
+      return raw;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeCachedUserRole(
+  userId?: string | null,
+  role?: string | null
+): void {
+  if (!userId || typeof window === "undefined") return;
+  try {
+    const normalized =
+      role === "admin" || role === "contributor" || role === "viewer"
+        ? role
+        : "viewer";
+    window.localStorage.setItem(getRoleCacheKey(userId), normalized);
+  } catch {}
+}
+
+export function clearCachedUserRole(userId?: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (userId) {
+      window.localStorage.removeItem(getRoleCacheKey(userId));
+      return;
+    }
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(ROLE_CACHE_KEY_PREFIX)) {
+        keysToRemove.push(k);
+      }
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {}
+}
+
 /**
  * Công thức quy đổi điểm cống hiến (1 giải pháp = +20đ • 1 lượt thích = +100đ • 1.000đ donate = +50đ + điểm thưởng Thử Thách, trừ điểm phạt nếu có)
  */

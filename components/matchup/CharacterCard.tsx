@@ -108,7 +108,7 @@ interface CharacterCardProps {
   fromSlotId?: string;
 }
 
-export default function CharacterCard({
+function CharacterCard({
   character,
   bond,
   gears,
@@ -635,3 +635,5 @@ export default function CharacterCard({
     </>
   );
 }
+
+export default React.memo(CharacterCard);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
@@ -93,10 +93,12 @@ interface MetaTierListTabProps {
     counterTeam?: (EquippedCharacter | Character)[],
     mode?: "gvg" | "arena"
   ) => void;
+  isActive?: boolean;
 }
 
 export default function MetaTierListTab({
   onLoadToMatchup,
+  isActive = true,
 }: MetaTierListTabProps) {
   const router = useRouter();
   const { language, t, user } = useLanguage();
@@ -111,9 +113,12 @@ export default function MetaTierListTab({
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_META);
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
   const [dynamicTeams, setDynamicTeams] = useState<MetaTeamItem[]>([]);
-  const [modeCounts, setModeCounts] = useState<{
-    gvg: number | null;
-    arena: number | null;
+  const [gvgTotalCount, setGvgTotalCount] = useState<number | null>(null);
+  const [arenaTotalCount, setArenaTotalCount] = useState<number | null>(null);
+  const [metaRefreshTick, setMetaRefreshTick] = useState(0);
+  const teamsCacheRef = useRef<{
+    gvg: MetaTeamItem[] | null;
+    arena: MetaTeamItem[] | null;
   }>({ gvg: null, arena: null });
   const [isLoading, setIsLoading] = useState(false);
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
@@ -124,28 +129,42 @@ export default function MetaTierListTab({
   const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg">("vote");
   const [pendingGvgPath, setPendingGvgPath] = useState<string | null>(null);
 
-  // Tải danh sách Tag động từ master_tags & số lượng đội hình GVG/Arena
+  const fetchModeCounts = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    try {
+      const [gvgRes, arenaRes] = await Promise.all([
+        supabase
+          .from("matchups")
+          .select("id", { count: "exact", head: true })
+          .eq("mode", "gvg"),
+        supabase
+          .from("matchups")
+          .select("id", { count: "exact", head: true })
+          .eq("mode", "arena"),
+      ]);
+      if (typeof gvgRes.count === "number") setGvgTotalCount(gvgRes.count);
+      if (typeof arenaRes.count === "number") setArenaTotalCount(arenaRes.count);
+    } catch {}
+  }, []);
+
+  // Tải danh sách Tag động từ master_tags & số lượng đội hình GVG/Arena độc lập
   useEffect(() => {
     fetchMasterTags().then(setTacticalTags);
-    if (!isSupabaseConfigured) return;
-    Promise.all([
-      supabase
-        .from("matchups")
-        .select("id", { count: "exact", head: true })
-        .eq("mode", "gvg"),
-      supabase
-        .from("matchups")
-        .select("id", { count: "exact", head: true })
-        .eq("mode", "arena"),
-    ])
-      .then(([gvgRes, arenaRes]) => {
-        setModeCounts({
-          gvg: typeof gvgRes.count === "number" ? gvgRes.count : null,
-          arena: typeof arenaRes.count === "number" ? arenaRes.count : null,
-        });
-      })
-      .catch(() => {});
-  }, []);
+    fetchModeCounts();
+  }, [fetchModeCounts]);
+
+  // Lắng nghe sự kiện lưu/sửa/xóa counter để xóa cache và làm mới dữ liệu Meta
+  useEffect(() => {
+    const handleMetaUpdated = () => {
+      teamsCacheRef.current = { gvg: null, arena: null };
+      fetchModeCounts();
+      setMetaRefreshTick((prev) => prev + 1);
+    };
+    window.addEventListener("ark-meta-updated", handleMetaUpdated);
+    return () => {
+      window.removeEventListener("ark-meta-updated", handleMetaUpdated);
+    };
+  }, [fetchModeCounts]);
 
   // Đồng bộ danh sách counter user đã vote
   const userId = user?.id ?? null;
@@ -277,14 +296,23 @@ export default function MetaTierListTab({
     }
   };
 
-  // Fetch dữ liệu thực tế từ Supabase dựa trên mode đang chọn (GVG hoặc Arena)
+  // Fetch dữ liệu thực tế từ Supabase dựa trên mode đang chọn (cache riêng từng mode -> chuyển 0ms)
   useEffect(() => {
+    let cancelled = false;
+    const cached = teamsCacheRef.current[selectedModeTab];
+    if (cached) {
+      setDynamicTeams(cached);
+      setIsLoading(false);
+      return;
+    }
+
     async function fetchRealMeta() {
       if (!isSupabaseConfigured) {
         setDynamicTeams([]);
         return;
       }
 
+      const modeToFetch = selectedModeTab;
       setIsLoading(true);
       try {
         // 1. Lấy danh sách từ bảng matchups theo mode đang chọn (kèm profiles của counter)
@@ -318,9 +346,9 @@ export default function MetaTierListTab({
               )
             )
           `)
-          .eq("mode", selectedModeTab)
+          .eq("mode", modeToFetch)
           .order("created_at", { ascending: false })
-          .limit(30);
+          .limit(100);
 
         if (!errWithProfiles && dataWithProfiles) {
           data = dataWithProfiles;
@@ -354,9 +382,9 @@ export default function MetaTierListTab({
                 )
               )
             `)
-            .eq("mode", selectedModeTab)
+            .eq("mode", modeToFetch)
             .order("created_at", { ascending: false })
-            .limit(30);
+            .limit(100);
 
           if (!fallbackErr && fallbackData) {
             data = fallbackData;
@@ -383,9 +411,9 @@ export default function MetaTierListTab({
                   author_id
                 )
               `)
-              .eq("mode", selectedModeTab)
+              .eq("mode", modeToFetch)
               .order("created_at", { ascending: false })
-              .limit(30);
+              .limit(100);
 
             if (plainErr) throw plainErr;
             data = plainData;
@@ -540,22 +568,42 @@ export default function MetaTierListTab({
             };
           });
 
-          // Sắp xếp các matchup có nhiều giải pháp nhất lên đầu
+          // Sắp xếp các matchup có nhiều giải pháp nhất lên đầu & lưu cache độc lập theo từng mode
           mapped.sort((a, b) => (b.counterCount || 0) - (a.counterCount || 0));
-          setDynamicTeams(mapped);
+          teamsCacheRef.current[modeToFetch] = mapped;
+          if (modeToFetch === "gvg") {
+            setGvgTotalCount((prev) => (prev === null ? mapped.length : Math.max(prev, mapped.length)));
+          } else {
+            setArenaTotalCount((prev) => (prev === null ? mapped.length : Math.max(prev, mapped.length)));
+          }
+          if (!cancelled) {
+            setDynamicTeams(mapped);
+          }
         } else {
-          setDynamicTeams([]);
+          teamsCacheRef.current[modeToFetch] = [];
+          if (modeToFetch === "gvg") setGvgTotalCount(0);
+          else setArenaTotalCount(0);
+          if (!cancelled) {
+            setDynamicTeams([]);
+          }
         }
       } catch (err) {
         console.error("Lỗi khi load Meta Tier List từ Supabase:", err);
-        setDynamicTeams([]);
+        if (!cancelled) {
+          setDynamicTeams([]);
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     }
 
     fetchRealMeta();
-  }, [selectedModeTab]);
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedModeTab, metaRefreshTick]);
 
   // Lọc theo từ khóa tìm kiếm (Tên tướng trong đội hình thủ hoặc tên meta) & Tag Chiến Thuật
   const filteredTeams = useMemo(() => {
@@ -619,19 +667,8 @@ export default function MetaTierListTab({
   );
   const remainingTeamsCount = Math.max(0, filteredTeams.length - visibleCount);
 
-  const hasActiveFilter = Boolean(searchQuery.trim() || selectedTagFilter !== "all");
-  const gvgLabelCount =
-    selectedModeTab === "gvg"
-      ? hasActiveFilter
-        ? filteredTeams.length
-        : dynamicTeams.length || modeCounts.gvg || 0
-      : modeCounts.gvg;
-  const arenaLabelCount =
-    selectedModeTab === "arena"
-      ? hasActiveFilter
-        ? filteredTeams.length
-        : dynamicTeams.length || modeCounts.arena || 0
-      : modeCounts.arena;
+  const gvgLabelCount = gvgTotalCount;
+  const arenaLabelCount = arenaTotalCount;
 
   const toggleExpand = (id: string) => {
     setExpandedTeamId(expandedTeamId === id ? null : id);
@@ -679,11 +716,7 @@ export default function MetaTierListTab({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
-            placeholder={
-              isVi
-                ? "Tìm theo tên tướng (Shani, Ariel...)"
-                : "Search by hero name..."
-            }
+            placeholder={isVi ? "Tìm tên tướng..." : "Search hero..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="h-9 sm:h-10 w-full rounded-lg border border-slate-200 bg-white pl-8 pr-11 text-xs text-slate-900 placeholder-slate-400 outline-none transition focus:border-cyan-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-cyan-400"
@@ -1346,8 +1379,8 @@ export default function MetaTierListTab({
         </div>
       )}
 
-      {/* Nút cuộn nhanh lên đầu trang cho cả PC & Mobile */}
-      <BackToTopButton />
+      {/* Nút cuộn nhanh lên đầu trang cho cả PC & Mobile (chỉ hiện khi tab Meta đang mở) */}
+      {isActive && <BackToTopButton />}
     </div>
   );
 }

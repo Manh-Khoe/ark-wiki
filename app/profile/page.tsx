@@ -13,6 +13,7 @@ import {
   readCachedUserAvatar,
   writeCachedUserAvatar,
   clearCachedUserAvatar,
+  clearCachedUserRole,
   calculateContributorPoints,
   fetchUserChallengeBonusPoints,
   getSupporterBadge,
@@ -279,6 +280,7 @@ export default function ProfilePage() {
 
   const handleLogout = async () => {
     clearCachedUserAvatar(user?.id);
+    clearCachedUserRole(user?.id);
     await supabase.auth.signOut();
     loadedUserIdRef.current = null;
     hasLoadedCountersRef.current = false;
@@ -549,6 +551,7 @@ export default function ProfilePage() {
         isLinkedToChallenge: false,
       });
       window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
+      window.dispatchEvent(new CustomEvent("ark-meta-updated"));
       showToast(
         isVi ? "Đã xóa bài giải mã thành công!" : "Counter solution deleted!",
         "success"
