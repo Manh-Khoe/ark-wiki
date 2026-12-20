@@ -695,8 +695,9 @@ export default function CounterList({
                               }
                             >
                               <span>{isVi ? "Bài của bạn" : "Yours"}</span>
-                              <span className="px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-black">
-                                {currentVotes} 👍
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-black">
+                                <span>{currentVotes}</span>
+                                <ThumbsUp className="h-3 w-3 shrink-0" />
                               </span>
                             </span>
                           </div>

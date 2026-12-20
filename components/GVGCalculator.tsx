@@ -27,6 +27,7 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import { computeSpeed } from "@/utils/gvgMath";
 import { REAL_CHARACTERS, BONDS } from "@/data/mockCharacters";
+import CustomSelect from "@/components/ui/CustomSelect";
 import {
   supabase,
   isSupabaseConfigured,
@@ -40,11 +41,17 @@ import {
 
 export type TowerId = "top" | "mid" | "bot" | "main";
 
-export const ALL_TOWERS: { id: TowerId; name: string; nameEn: string }[] = [
-  { id: "top", name: "Tháp trên", nameEn: "Top Tower" },
-  { id: "mid", name: "Tháp giữa", nameEn: "Mid Tower" },
-  { id: "bot", name: "Tháp dưới", nameEn: "Bottom Tower" },
-  { id: "main", name: "Nhà chính", nameEn: "Main Stronghold" },
+export const ALL_TOWERS: {
+  id: TowerId;
+  name: string;
+  nameEn: string;
+  shortName: string;
+  shortNameEn: string;
+}[] = [
+  { id: "top", name: "Tháp trên", nameEn: "Top Tower", shortName: "Trên", shortNameEn: "Top" },
+  { id: "mid", name: "Tháp giữa", nameEn: "Mid Tower", shortName: "Giữa", shortNameEn: "Mid" },
+  { id: "bot", name: "Tháp dưới", nameEn: "Bottom Tower", shortName: "Dưới", shortNameEn: "Bot" },
+  { id: "main", name: "Nhà chính", nameEn: "Main Stronghold", shortName: "Chính", shortNameEn: "Main" },
 ];
 
 export interface AllyRow {
@@ -105,16 +112,27 @@ const clampAg = (val: string) => {
   return val;
 };
 
+const hasRoundData = (
+  allies: AllyRow[],
+  enemies: EnemyRow[],
+  results: any[]
+) =>
+  results.length > 0 ||
+  allies.some((a) => a.name.trim() || a.speed.trim() || a.start.trim() || a.end.trim()) ||
+  enemies.some((e) => e.name.trim() || e.start.trim() || e.end.trim());
+
+const hasTowerData = (tData?: TowerData) => {
+  if (!tData) return false;
+  return (
+    hasRoundData(tData.topAllies, tData.topEnemies, tData.topResults) ||
+    hasRoundData(tData.bottomAllies, tData.bottomEnemies, tData.bottomResults)
+  );
+};
+
 const handleEnterKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
   if (e.key === "Enter") {
     e.preventDefault();
-    const inputs = Array.from(
-      document.querySelectorAll('input:not([type="checkbox"])')
-    ) as HTMLInputElement[];
-    const index = inputs.indexOf(e.currentTarget);
-    if (index > -1 && index < inputs.length - 1) {
-      inputs[index + 1].focus();
-    }
+    e.currentTarget.blur();
   }
 };
 
@@ -352,6 +370,7 @@ function SearchableSelectInput({
       <input
         ref={inputRef}
         type="text"
+        enterKeyHint="search"
         placeholder={placeholder}
         className={className}
         value={query}
@@ -367,6 +386,11 @@ function SearchableSelectInput({
         onKeyDown={(e) => {
           if (e.key === "Escape") {
             setIsOpen(false);
+            e.currentTarget.blur();
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            setIsOpen(false);
+            e.currentTarget.blur();
           } else if (onKeyDown) {
             onKeyDown(e);
           }
@@ -381,13 +405,14 @@ function SearchableSelectInput({
    COMPONENT: TowerCard
    ========================================================================= */
 interface TowerCardProps {
-  tower: { id: TowerId; name: string; nameEn: string };
+  tower: { id: TowerId; name: string; nameEn: string; shortName: string; shortNameEn: string };
   data: TowerData;
   isCollapsed: boolean;
   currentUser: User | null;
   characters: { id: string; name: string; avatarUrl?: string; role?: string }[];
   bonds: MasterBondRecord[];
   telemetryStats: Record<string, CharacterTelemetryStats>;
+  dispatchRoundTarget?: { tower: TowerId; round: "top" | "bottom"; seq: number } | null;
   onUpdate: (updated: TowerData) => void;
   onToggleCollapse: () => void;
   onClose: () => void;
@@ -403,6 +428,7 @@ function TowerCard({
   characters,
   bonds,
   telemetryStats,
+  dispatchRoundTarget,
   onUpdate,
   onToggleCollapse,
   onClose,
@@ -417,6 +443,13 @@ function TowerCard({
   const [isSavingTelemetry, setIsSavingTelemetry] = useState(false);
   const [isTopRoundCollapsed, setIsTopRoundCollapsed] = useState(false);
   const [isBottomRoundCollapsed, setIsBottomRoundCollapsed] = useState(false);
+  const [activeMobileRound, setActiveMobileRound] = useState<"top" | "bottom">("top");
+
+  useEffect(() => {
+    if (dispatchRoundTarget && dispatchRoundTarget.tower === tower.id) {
+      setActiveMobileRound(dispatchRoundTarget.round);
+    }
+  }, [dispatchRoundTarget, tower.id]);
 
   // Lọc danh sách Bond theo Class của tướng
   const getCompatibleBonds = useCallback(
@@ -457,16 +490,34 @@ function TowerCard({
     setIsCalculating(true);
     setTimeout(() => {
       const validTopAllies = data.topAllies
-        .map((a) => ({ ...a, start: Number(a.start), end: Number(a.end), speed: Number(a.speed) }))
+        .map((a) => ({
+          ...a,
+          start: a.start.trim() === "" ? 0 : Number(a.start),
+          end: a.end.trim() === "" ? 100 : Number(a.end),
+          speed: Number(a.speed),
+        }))
         .filter((a) => a.end > 0 && a.speed > 0);
       const validTopEnemies = data.topEnemies
-        .map((e) => ({ ...e, start: Number(e.start), end: Number(e.end) }))
+        .map((e) => ({
+          ...e,
+          start: e.start.trim() === "" ? 0 : Number(e.start),
+          end: Number(e.end),
+        }))
         .filter((e) => e.end > 0);
       const validBottomAllies = data.bottomAllies
-        .map((a) => ({ ...a, start: Number(a.start), end: Number(a.end), speed: Number(a.speed) }))
+        .map((a) => ({
+          ...a,
+          start: a.start.trim() === "" ? 0 : Number(a.start),
+          end: a.end.trim() === "" ? 100 : Number(a.end),
+          speed: Number(a.speed),
+        }))
         .filter((a) => a.end > 0 && a.speed > 0);
       const validBottomEnemies = data.bottomEnemies
-        .map((e) => ({ ...e, start: Number(e.start), end: Number(e.end) }))
+        .map((e) => ({
+          ...e,
+          start: e.start.trim() === "" ? 0 : Number(e.start),
+          end: Number(e.end),
+        }))
         .filter((e) => e.end > 0);
 
       let topRes: any[] = [];
@@ -666,34 +717,59 @@ function TowerCard({
     }
   };
 
+  const topHasData = hasRoundData(data.topAllies, data.topEnemies, data.topResults);
+  const bottomHasData = hasRoundData(data.bottomAllies, data.bottomEnemies, data.bottomResults);
+
   return (
     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 mb-4 transition-colors duration-150">
-      {/* HEADER THÁP */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="w-1.5 h-5 bg-[#2563eb] dark:bg-cyan-500 rounded-full"></div>
-            <h2 className="text-base sm:text-[17px] font-bold text-[#1e3a8a] dark:text-cyan-400 m-0">
-              {towerLabel}
-            </h2>
-            {isCollapsed && (
-              <span className="text-[11px] text-slate-400 italic">
-                ({t("gvg_collapse", "Đang thu gọn")})
-              </span>
-            )}
-          </div>
+      {/* HEADER THÁP MOBILE (< md): gọn 1 hàng, bỏ trùng lặp nút */}
+      <div className="flex md:hidden items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-1 h-4 bg-cyan-500 rounded-full shrink-0"></div>
+          <h2 className="text-[15px] font-bold text-[#1e3a8a] dark:text-cyan-400 m-0 truncate">
+            {towerLabel}
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyTable}
+            className={`min-h-[32px] inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition whitespace-nowrap ${
+              isCopied
+                ? "bg-emerald-500 text-white border-emerald-500"
+                : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
+            }`}
+          >
+            {isCopied ? <Check size={13} /> : <Copy size={13} />}
+            <span>{isCopied ? (isVi ? "Đã chép" : "Copied") : t("gvg_copy_table", "Copy bảng")}</span>
+          </button>
 
           <button
             type="button"
-            onClick={onClose}
-            className="sm:hidden min-h-[34px] min-w-[34px] flex items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-            title={isVi ? "Đóng tháp này" : "Close tower"}
+            onClick={handleClear}
+            className="min-h-[32px] inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/30 transition whitespace-nowrap"
           >
-            <X size={16} />
+            {t("gvg_clear", "Xóa nhập")}
           </button>
         </div>
+      </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+      {/* HEADER THÁP DESKTOP (>= md): giữ đầy đủ nút thao tác */}
+      <div className="hidden md:flex items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex items-center gap-2">
+          <div className="w-1.5 h-5 bg-[#2563eb] dark:bg-cyan-500 rounded-full"></div>
+          <h2 className="text-[17px] font-bold text-[#1e3a8a] dark:text-cyan-400 m-0">
+            {towerLabel}
+          </h2>
+          {isCollapsed && (
+            <span className="text-[11px] text-slate-400 italic">
+              ({t("gvg_collapse", "Đang thu gọn")})
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={handleCalculate}
@@ -706,23 +782,22 @@ function TowerCard({
           <button
             type="button"
             onClick={handleCopyTable}
-            className={`min-h-[38px] flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap ${
+            className={`min-h-[38px] flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition whitespace-nowrap ${
               isCopied
-                ? "bg-emerald-500 text-white"
-                : "bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
+                ? "bg-emerald-500 text-white border-emerald-500"
+                : "bg-slate-100 hover:bg-slate-200 text-[#334155] border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
             }`}
           >
             {isCopied ? <Check size={14} /> : <Copy size={14} />}
             <span>{isCopied ? t("codes_copied", "✓ Đã chép") : t("gvg_copy_table", "Copy bảng")}</span>
           </button>
 
-          {/* Nút [Lưu chỉ số thực chiến] */}
           {currentUser && (
             <button
               type="button"
               onClick={handleSaveTelemetry}
               disabled={isSavingTelemetry}
-              className="min-h-[38px] flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
+              className="min-h-[38px] flex items-center justify-center gap-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
               title={
                 isVi
                   ? "Lưu chỉ số tốc độ và trang bị phe địch lên cơ sở dữ liệu Telemetry"
@@ -741,7 +816,7 @@ function TowerCard({
           <button
             type="button"
             onClick={handleClear}
-            className="min-h-[38px] flex items-center justify-center bg-[#fee2e2] hover:bg-red-200 text-[#991b1b] dark:bg-rose-950/60 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border dark:border-rose-900/50 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap"
+            className="min-h-[38px] flex items-center justify-center bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap"
           >
             {t("gvg_clear", "Xóa nhập")}
           </button>
@@ -749,7 +824,7 @@ function TowerCard({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className={`${currentUser ? "col-span-2 sm:col-span-1" : ""} min-h-[38px] flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap`}
+            className="min-h-[38px] flex items-center justify-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap"
             title={isCollapsed ? t("gvg_expand", "Mở rộng") : t("gvg_collapse", "Thu gọn")}
           >
             {isCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
@@ -759,7 +834,7 @@ function TowerCard({
           <button
             type="button"
             onClick={onClose}
-            className="hidden sm:flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+            className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
             title={isVi ? "Đóng tháp này" : "Close tower"}
           >
             <X size={16} />
@@ -768,7 +843,8 @@ function TowerCard({
       </div>
 
       {/* THÂN BẢNG NHẬP LIỆU THEO TỪNG VÒNG & KẾT QUẢ */}
-      {!isCollapsed && (() => {
+      <div className={isCollapsed ? "block md:hidden" : "block"}>
+      {(() => {
         const renderRoundSection = (round: "top" | "bottom") => {
           const isTop = round === "top";
           const roundTitle = isTop
@@ -797,10 +873,10 @@ function TowerCard({
           return (
             <div
               key={round}
-              className={`${!isTop ? "pt-3 border-t border-slate-200 dark:border-slate-800" : ""} space-y-3`}
+              className={`${round === activeMobileRound ? "block" : "hidden md:block"} ${!isTop ? "md:pt-3 md:border-t md:border-slate-200 dark:md:border-slate-800" : ""} space-y-2.5 md:space-y-3`}
             >
-              {/* Header Vòng phẳng kèm đường kẻ phân tách */}
-              <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800/80">
+              {/* Header Vòng (chỉ hiện trên Desktop; Mobile dùng tab gạt Team trên | Team dưới) */}
+              <div className="hidden md:flex items-center justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800/80">
                 <div className="flex items-center gap-2">
                   <span
                     className={`text-[12px] font-extrabold px-2.5 py-0.5 rounded-md border ${
@@ -830,12 +906,12 @@ function TowerCard({
                 </button>
               </div>
 
-              {!roundCollapsed && (
-                <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-4 items-start">
+              <div className={roundCollapsed ? "block md:hidden" : "block"}>
+                <div className="grid grid-cols-1 lg:grid-cols-[0.95fr_1.05fr] gap-3 md:gap-4 items-start">
                   {/* Phe mình của vòng */}
                   <div className="flex flex-col min-w-0">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-[12px] font-extrabold text-[#1d4ed8] bg-[#dbeafe] dark:text-cyan-300 dark:bg-cyan-950/70 dark:border dark:border-cyan-800/50 px-2.5 py-0.5 rounded-md">
+                    <div className="flex justify-between items-center mb-1.5 md:mb-2">
+                      <span className="text-[11.5px] md:text-[12px] font-extrabold text-[#1d4ed8] bg-[#dbeafe] dark:text-cyan-300 dark:bg-cyan-950/70 dark:border dark:border-cyan-800/50 px-2 py-0.5 rounded-md">
                         {t("gvg_my_team", "Phe mình")}
                       </span>
                       <button
@@ -843,20 +919,20 @@ function TowerCard({
                         onClick={() =>
                           updateAllies([...allies, { name: "", start: "", end: "", speed: "" }])
                         }
-                        className="min-h-[32px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
+                        className="min-h-[28px] md:min-h-[32px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2 py-0.5 md:px-2.5 md:py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
                       >
                         <Plus size={12} /> {isVi ? "Dòng" : "Row"}
                       </button>
                     </div>
 
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800/70 sm:divide-y-0">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/60 sm:divide-y-0">
                       {allies.map((ally, idx) => (
                         <div
                           key={`${round}-ally-${idx}`}
-                          className="grid grid-cols-12 sm:grid-cols-[1.55fr_0.85fr_0.85fr_0.85fr_36px] gap-1.5 py-2 sm:py-0 sm:mb-1.5 items-end"
+                          className="grid grid-cols-12 sm:grid-cols-[1.55fr_0.85fr_0.85fr_0.85fr_36px] gap-1.5 py-1.5 sm:py-0 sm:mb-1.5 items-end"
                         >
                         <div className="col-span-10 sm:col-span-1 order-1">
-                          <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px]`}>
+                          <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px]`}>
                             {t("gvg_name", "Tên")}
                           </label>
                           <SearchableSelectInput
@@ -865,7 +941,7 @@ function TowerCard({
                             bonds={bonds}
                             value={ally.name}
                             placeholder={t("gvg_name", "Tên")}
-                            className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                            className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                             onChange={(val) => {
                               const newArr = [...allies];
                               newArr[idx] = { ...newArr[idx], name: val };
@@ -876,14 +952,16 @@ function TowerCard({
                         </div>
 
                         <div className="col-span-4 sm:col-span-1 order-3 sm:order-2">
-                          <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px]`}>
+                          <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px]`}>
                             {t("gvg_speed", "Tốc độ")}
                           </label>
                           <input
                             onKeyDown={handleEnterKey}
                             type="number"
+                            inputMode="decimal"
+                            enterKeyHint="done"
                             placeholder={isVi ? "VD: 135" : "e.g. 135"}
-                            className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                            className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                             value={ally.speed}
                             onChange={(e) => {
                               const newArr = [...allies];
@@ -894,16 +972,18 @@ function TowerCard({
                         </div>
 
                         <div className="col-span-4 sm:col-span-1 order-4 sm:order-3">
-                          <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px] whitespace-nowrap`}>
+                          <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px] whitespace-nowrap`}>
                             {t("gvg_ag_bonus", "%Ag bonus")}
                           </label>
                           <input
                             onKeyDown={handleEnterKey}
                             type="number"
+                            inputMode="decimal"
+                            enterKeyHint="done"
                             min="0"
                             max="5"
                             placeholder="0~5"
-                            className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                            className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                             value={ally.start}
                             onChange={(e) => {
                               const newArr = [...allies];
@@ -914,14 +994,16 @@ function TowerCard({
                         </div>
 
                         <div className="col-span-4 sm:col-span-1 order-5 sm:order-4">
-                          <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px] whitespace-nowrap`}>
+                          <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px] whitespace-nowrap`}>
                             {t("gvg_ag_main", "Ag chính")}
                           </label>
                           <input
                             onKeyDown={handleEnterKey}
                             type="number"
-                            placeholder="101"
-                            className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                            inputMode="decimal"
+                            enterKeyHint="done"
+                            placeholder="100"
+                            className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                             value={ally.end}
                             onChange={(e) => {
                               const newArr = [...allies];
@@ -934,19 +1016,20 @@ function TowerCard({
                         <button
                           type="button"
                           onClick={() => updateAllies(allies.filter((_, i) => i !== idx))}
-                          className="col-span-2 sm:col-span-1 order-2 sm:order-5 justify-self-end sm:justify-self-auto bg-[#fee2e2] text-[#991b1b] hover:bg-red-200 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60 h-[38px] w-[38px] sm:h-[36px] sm:w-[36px] flex items-center justify-center rounded-[9px] transition"
+                          className="col-span-2 sm:col-span-1 order-2 sm:order-5 justify-self-end sm:justify-self-auto bg-slate-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-600 dark:bg-slate-800/80 dark:hover:bg-rose-950/60 dark:text-slate-400 dark:hover:text-rose-300 border border-slate-200/80 dark:border-slate-700/80 h-8 w-8 sm:h-[36px] sm:w-[36px] flex items-center justify-center rounded-lg transition"
+                          title={isVi ? "Xóa dòng" : "Remove row"}
                         >
-                          <X size={16} />
+                          <X size={15} />
                         </button>
                       </div>
                     ))}
                     </div>
                   </div>
 
-                  {/* Phe địch của vòng (ngăn cách phẳng bằng đường kẻ ngang trên mobile) */}
-                  <div className="flex flex-col min-w-0 pt-3 border-t border-slate-200/80 dark:border-slate-800 lg:border-t-0 lg:pt-0">
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-[12px] font-extrabold text-[#b91c1c] bg-[#fee2e2] dark:text-rose-300 dark:bg-rose-950/70 dark:border dark:border-rose-900/50 px-2.5 py-0.5 rounded-md">
+                  {/* Phe địch của vòng */}
+                  <div className="flex flex-col min-w-0 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 lg:border-t-0 lg:pt-0">
+                    <div className="flex justify-between items-center mb-1.5 md:mb-2">
+                      <span className="text-[11.5px] md:text-[12px] font-extrabold text-[#b91c1c] bg-[#fee2e2] dark:text-rose-300 dark:bg-rose-950/70 dark:border dark:border-rose-900/50 px-2 py-0.5 rounded-md">
                         {t("gvg_enemy_team", "Phe địch")}
                       </span>
                       <button
@@ -957,18 +1040,18 @@ function TowerCard({
                             [...extras, { bond: "", hp: "", hasImmunity: false }]
                           )
                         }
-                        className="min-h-[32px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
+                        className="min-h-[28px] md:min-h-[32px] text-[#334155] bg-[#e5e7eb] hover:bg-gray-300 dark:text-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 px-2 py-0.5 md:px-2.5 md:py-1 rounded-md text-[11px] font-bold flex items-center gap-1"
                       >
                         <Plus size={12} /> {isVi ? "Dòng" : "Row"}
                       </button>
                     </div>
 
-                    <div className="divide-y divide-slate-100 dark:divide-slate-800/70 sm:divide-y-0">
+                    <div className="divide-y divide-slate-100 dark:divide-slate-800/60 sm:divide-y-0">
                     {enemies.map((enemy, idx) => (
-                      <div key={`${round}-enemy-${idx}`} className="py-2 sm:py-0 sm:mb-1.5">
+                      <div key={`${round}-enemy-${idx}`} className="py-1.5 sm:py-0 sm:mb-1.5">
                         <div className="grid grid-cols-12 sm:grid-cols-[1.5fr_1fr_1fr_36px] gap-1.5 items-end">
                           <div className="col-span-10 sm:col-span-1 order-1">
-                            <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px]`}>
+                            <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px]`}>
                               {t("gvg_name", "Tên")}
                             </label>
                             <SearchableSelectInput
@@ -977,7 +1060,7 @@ function TowerCard({
                               bonds={bonds}
                               value={enemy.name}
                               placeholder={isVi ? "Tên địch" : "Enemy hero"}
-                              className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                              className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                               onChange={(val) => {
                                 const newArr = [...enemies];
                                 newArr[idx] = { ...newArr[idx], name: val };
@@ -992,16 +1075,18 @@ function TowerCard({
                           </div>
 
                           <div className="col-span-6 sm:col-span-1 order-3 sm:order-2">
-                            <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px] whitespace-nowrap`}>
+                            <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px] whitespace-nowrap`}>
                               {t("gvg_ag_bonus", "%Ag bonus")}
                             </label>
                             <input
                               onKeyDown={handleEnterKey}
                               type="number"
+                              inputMode="decimal"
+                              enterKeyHint="done"
                               min="0"
                               max="5"
                               placeholder="0~5"
-                              className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                              className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                               value={enemy.start}
                               onChange={(e) => {
                                 const newArr = [...enemies];
@@ -1012,14 +1097,16 @@ function TowerCard({
                           </div>
 
                           <div className="col-span-6 sm:col-span-1 order-4 sm:order-3">
-                            <label className={`${idx === 0 ? "block" : "block sm:hidden"} text-[#64748b] dark:text-slate-400 text-[11.5px] mb-[3px] whitespace-nowrap`}>
+                            <label className={`${idx === 0 ? "block" : "hidden"} text-[#64748b] dark:text-slate-400 text-[10.5px] sm:text-[11.5px] mb-[2px] sm:mb-[3px] whitespace-nowrap`}>
                               {t("gvg_ag_main", "Ag chính")}
                             </label>
                             <input
                               onKeyDown={handleEnterKey}
                               type="number"
-                              placeholder="101"
-                              className="w-full min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-[9px] px-2 py-[7px] text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
+                              inputMode="decimal"
+                              enterKeyHint="done"
+                              placeholder="100"
+                              className="w-full min-h-[34px] sm:min-h-[38px] border border-[#d5dde8] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 sm:py-[7px] text-[13px] sm:text-[13.5px] outline-none focus:border-[#60a5fa] dark:focus:border-cyan-400 focus:ring-2 focus:ring-blue-100 dark:focus:ring-cyan-950/50 transition"
                               value={enemy.end}
                               onChange={(e) => {
                                 const newArr = [...enemies];
@@ -1037,9 +1124,10 @@ function TowerCard({
                                 extras.filter((_, i) => i !== idx)
                               )
                             }
-                            className="col-span-2 sm:col-span-1 order-2 sm:order-4 justify-self-end sm:justify-self-auto bg-[#fee2e2] text-[#991b1b] hover:bg-red-200 dark:bg-rose-950/60 dark:text-rose-300 dark:hover:bg-rose-900/60 h-[38px] w-[38px] sm:h-[36px] sm:w-[36px] flex items-center justify-center rounded-[9px] transition"
+                            className="col-span-2 sm:col-span-1 order-2 sm:order-4 justify-self-end sm:justify-self-auto bg-slate-100 hover:bg-rose-500/15 text-slate-400 hover:text-rose-600 dark:bg-slate-800/80 dark:hover:bg-rose-950/60 dark:text-slate-400 dark:hover:text-rose-300 border border-slate-200/80 dark:border-slate-700/80 h-8 w-8 sm:h-[36px] sm:w-[36px] flex items-center justify-center rounded-lg transition"
+                            title={isVi ? "Xóa dòng" : "Remove row"}
                           >
-                            <X size={16} />
+                            <X size={15} />
                           </button>
                         </div>
                       </div>
@@ -1047,7 +1135,7 @@ function TowerCard({
                     </div>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         };
@@ -1096,6 +1184,9 @@ function TowerCard({
               <td className="p-1">
                 <input
                   type="text"
+                  inputMode="numeric"
+                  enterKeyHint="done"
+                  onKeyDown={handleEnterKey}
                   placeholder="HP"
                   className="w-full border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded p-1 text-[11px] text-center outline-none focus:border-blue-300 dark:focus:border-cyan-400"
                   value={extra.hp}
@@ -1127,54 +1218,43 @@ function TowerCard({
           return (
             <div
               key={`${round}-mob-res-${i}`}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 p-3 space-y-2.5 text-xs"
+              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 divide-y divide-slate-200/70 dark:divide-slate-800/80 text-xs overflow-hidden"
             >
-              {/* Top Row: Hero Name + Predicted Speed Badge */}
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-black text-sm text-slate-900 dark:text-white truncate">
+              {/* Top Row: Hero Name + Predicted + Guaranteed 1st */}
+              <div className="px-2.5 py-2 flex items-center justify-between gap-2 min-w-0">
+                <span className="font-bold text-[13px] text-slate-900 dark:text-white truncate min-w-0">
                   {r.enemy}
                 </span>
-                <span className="inline-flex items-center gap-1 font-black text-[#9a3412] dark:text-amber-300 bg-[#fed7aa] dark:bg-amber-950/80 border border-[#fb923c] dark:border-amber-700/60 rounded-lg px-2 py-0.5 text-xs shrink-0">
-                  <span>{isVi ? "Dự đoán:" : "Pred:"}</span>
-                  <span>{Number.isFinite(r.mode) ? r.mode.toFixed(0) : "NaN"}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="inline-flex items-center gap-1 font-extrabold text-[#9a3412] dark:text-amber-300 bg-amber-500/15 border border-amber-500/35 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap">
+                    <span className="font-semibold text-[10px] opacity-85">{isVi ? "Dự đoán" : "Pred"}</span>
+                    <span>{Number.isFinite(r.mode) ? r.mode.toFixed(0) : "NaN"}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-extrabold text-[#1d4ed8] dark:text-cyan-300 bg-cyan-500/15 border border-cyan-500/35 rounded-md px-1.5 py-0.5 text-[11px] whitespace-nowrap">
+                    <span className="font-semibold text-[10px] opacity-85">{isVi ? "Trước" : "1st"}</span>
+                    <span>{r.allyMin.toFixed(1)}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Middle Row: Min • Max • TB */}
+              <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/60">
+                <span>
+                  Min: <strong className="text-slate-800 dark:text-slate-200">{r.min.toFixed(1)}</strong>
+                </span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                <span>
+                  Max: <strong className="text-slate-800 dark:text-slate-200">{r.max.toFixed(1)}</strong>
+                </span>
+                <span className="text-slate-300 dark:text-slate-700">•</span>
+                <span>
+                  {isVi ? "TB" : "Avg"}: <strong className="text-slate-800 dark:text-slate-200">{r.mean.toFixed(1)}</strong>
                 </span>
               </div>
 
-              {/* Stats Row: Min / Max / Avg / Guaranteed 1st */}
-              <div className="grid grid-cols-4 gap-1.5 text-center rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 p-2">
-                <div>
-                  <span className="text-[10px] text-slate-400 block">Min</span>
-                  <span className="font-bold text-slate-700 dark:text-slate-200">
-                    {r.min.toFixed(1)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 block">Max</span>
-                  <span className="font-bold text-slate-700 dark:text-slate-200">
-                    {r.max.toFixed(1)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 block">
-                    {isVi ? "TB" : "Avg"}
-                  </span>
-                  <span className="font-bold text-slate-700 dark:text-slate-200">
-                    {r.mean.toFixed(1)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-[#1d4ed8] dark:text-cyan-400 font-semibold block truncate">
-                    {isVi ? "Đi trước" : "1st Spd"}
-                  </span>
-                  <span className="font-black text-[#1d4ed8] dark:text-cyan-300">
-                    {r.allyMin.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Extra Inputs Row: Bond, HP, Immunity */}
-              <div className="grid grid-cols-12 gap-2 items-center">
-                <div className="col-span-6">
+              {/* Bottom Row: Bond, HP, Immunity */}
+              <div className="p-2 grid grid-cols-12 gap-1.5 items-center">
+                <div className="col-span-6 min-w-0">
                   <SearchableSelectInput
                     type="bond"
                     characters={characters}
@@ -1182,23 +1262,26 @@ function TowerCard({
                     allBonds={bonds}
                     value={extra.bond}
                     placeholder="Bond"
-                    className="w-full min-h-[36px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 text-[11px] outline-none focus:border-blue-300 dark:focus:border-cyan-400"
+                    className="w-full min-h-[34px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md px-2 py-1 text-[11px] outline-none focus:border-blue-300 dark:focus:border-cyan-400"
                     onChange={(val) => updateExtra({ ...extra, bond: val })}
                   />
                 </div>
-                <div className="col-span-3">
+                <div className="col-span-3 min-w-0">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    enterKeyHint="done"
+                    onKeyDown={handleEnterKey}
                     placeholder="HP"
-                    className="w-full min-h-[36px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg px-2 py-1 text-[11px] text-center outline-none focus:border-blue-300 dark:focus:border-cyan-400"
+                    className="w-full min-h-[34px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md px-1.5 py-1 text-[11px] text-center outline-none focus:border-blue-300 dark:focus:border-cyan-400"
                     value={extra.hp}
                     onChange={(e) => updateExtra({ ...extra, hp: e.target.value })}
                   />
                 </div>
-                <label className="col-span-3 min-h-[36px] flex items-center justify-end gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                <label className="col-span-3 min-h-[34px] flex items-center justify-end gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
                   <input
                     type="checkbox"
-                    className="w-[17px] h-[17px] accent-[#2563eb] dark:accent-cyan-500"
+                    className="w-[15px] h-[15px] accent-[#2563eb] dark:accent-cyan-500 shrink-0"
                     checked={extra.hasImmunity}
                     onChange={(e) => updateExtra({ ...extra, hasImmunity: e.target.checked })}
                   />
@@ -1209,19 +1292,53 @@ function TowerCard({
           );
         };
 
+        const activeMobileResults = activeMobileRound === "top" ? data.topResults : data.bottomResults;
+
         return (
           <div className="flex flex-col gap-3">
+            {/* Mobile 2-Tab Round Switch (md:hidden) */}
+            <div className="grid md:hidden grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setActiveMobileRound("top")}
+                className={`min-h-[34px] rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                  activeMobileRound === "top"
+                    ? "bg-white dark:bg-slate-800 text-[#1d4ed8] dark:text-cyan-300 shadow-2xs"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                }`}
+              >
+                <span>{t("gvg_team_top", "Team trên")}</span>
+                {topHasData && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 shrink-0" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveMobileRound("bottom")}
+                className={`min-h-[34px] rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                  activeMobileRound === "bottom"
+                    ? "bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-300 shadow-2xs"
+                    : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                }`}
+              >
+                <span>{t("gvg_team_bottom", "Team dưới")}</span>
+                {bottomHasData && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 shrink-0" />
+                )}
+              </button>
+            </div>
+
             {/* 1. Khối Team Trên & Khối Team Dưới */}
             {renderRoundSection("top")}
             {renderRoundSection("bottom")}
 
-            {/* 2. Thanh Nút Hành Động Phía Dưới Vùng Nhập Liệu (Lưới đều trên Mobile) */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+            {/* 2. 1 Hàng Nút Hành Động Thống Nhất Phía Dưới Vùng Nhập Liệu */}
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end items-center gap-2 pt-2.5 border-t border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={handleCalculate}
                 disabled={isCalculating}
-                className="min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
+                className={`${currentUser ? "col-span-2 sm:col-span-1" : ""} min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50`}
               >
                 {isCalculating
                   ? isVi
@@ -1230,27 +1347,12 @@ function TowerCard({
                   : t("gvg_calculate", "Tính Tốc Độ")}
               </button>
 
-              <button
-                type="button"
-                onClick={handleCopyTable}
-                className={`min-h-[40px] flex items-center justify-center gap-1 px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap ${
-                  isCopied
-                    ? "bg-emerald-500 text-white"
-                    : "bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200"
-                }`}
-              >
-                {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                <span>
-                  {isCopied ? t("codes_copied", "✓ Đã chép") : t("gvg_copy_table", "Copy bảng")}
-                </span>
-              </button>
-
               {currentUser && (
                 <button
                   type="button"
                   onClick={handleSaveTelemetry}
                   disabled={isSavingTelemetry}
-                  className="col-span-2 sm:col-span-1 min-h-[40px] flex items-center justify-center gap-1 bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
+                  className="min-h-[38px] sm:min-h-[40px] flex items-center justify-center gap-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/40 px-3 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
                 >
                   {isSavingTelemetry ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -1260,41 +1362,44 @@ function TowerCard({
                   <span>{t("gvg_save_telemetry", "Lưu thực chiến")}</span>
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={handleCopyTable}
+                className={`min-h-[38px] sm:min-h-[40px] flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-bold border transition whitespace-nowrap ${
+                  isCopied
+                    ? "bg-emerald-500 text-white border-emerald-500"
+                    : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700"
+                }`}
+              >
+                {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                <span>
+                  {isCopied ? t("codes_copied", "✓ Đã chép") : t("gvg_copy_table", "Copy bảng")}
+                </span>
+              </button>
             </div>
 
             {/* 3. BẢNG KẾT QUẢ DỰ ĐOÁN (Desktop Table + Mobile Vertical Cards) */}
             <div className="mt-1 border-t border-gray-200 dark:border-slate-800 pt-3">
-              <h3 className="text-[14px] font-bold text-[#1e3a8a] dark:text-cyan-400 mb-2">
+              <h3 className="text-[13.5px] sm:text-[14px] font-bold text-[#1e3a8a] dark:text-cyan-400 mb-2">
                 {t("gvg_results_title", "Bảng kết quả dự đoán tốc độ")}
+                <span className="md:hidden text-[11px] font-semibold text-slate-400 ml-1.5">
+                  ({activeMobileRound === "top" ? t("gvg_team_top", "Team trên") : t("gvg_team_bottom", "Team dưới")})
+                </span>
               </h3>
 
-              {/* Mobile View (< md): Vertical Result Cards */}
-              <div className="block md:hidden space-y-2.5">
-                {data.topResults.length === 0 && data.bottomResults.length === 0 ? (
-                  <div className="py-5 text-center text-xs text-gray-400 dark:text-slate-500 italic rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+              {/* Mobile View (< md): Vertical Flat Result Cards cho vòng đang chọn */}
+              <div className="block md:hidden space-y-2">
+                {activeMobileResults.length === 0 ? (
+                  <div className="py-4 text-center text-xs text-gray-400 dark:text-slate-500 italic rounded-lg border border-dashed border-slate-200 dark:border-slate-800">
                     {isVi
-                      ? 'Chưa có kết quả. Vui lòng nhập dữ liệu và nhấn "Tính Tốc Độ".'
+                      ? 'Chưa có kết quả. Nhập thông số rồi nhấn "Tính Tốc Độ".'
                       : 'No results yet. Enter stats and click "Calculate".'}
                   </div>
                 ) : (
-                  <>
-                    {data.topResults.length > 0 && (
-                      <div className="space-y-2">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1d4ed8] dark:text-cyan-400 px-1">
-                          {t("gvg_team_top", "Team trên")}
-                        </div>
-                        {data.topResults.map((r, i) => renderMobileResultCard(r, i, "top"))}
-                      </div>
-                    )}
-                    {data.bottomResults.length > 0 && (
-                      <div className="space-y-2 pt-1">
-                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 px-1">
-                          {t("gvg_team_bottom", "Team dưới")}
-                        </div>
-                        {data.bottomResults.map((r, i) => renderMobileResultCard(r, i, "bottom"))}
-                      </div>
-                    )}
-                  </>
+                  activeMobileResults.map((r, i) =>
+                    renderMobileResultCard(r, i, activeMobileRound)
+                  )
                 )}
               </div>
 
@@ -1350,6 +1455,7 @@ function TowerCard({
           </div>
         );
       })()}
+      </div>
     </div>
   );
 }
@@ -1382,6 +1488,7 @@ export default function GVGCalculator() {
 
   // Tower Management State
   const [openTowerIds, setOpenTowerIds] = useState<TowerId[]>(["top"]);
+  const [activeMobileTower, setActiveMobileTower] = useState<TowerId>("top");
   const [collapsedTowerIds, setCollapsedTowerIds] = useState<TowerId[]>([]);
   const [towersData, setTowersData] = useState<Record<TowerId, TowerData>>({
     top: createDefaultTowerData(),
@@ -1390,6 +1497,11 @@ export default function GVGCalculator() {
     main: createDefaultTowerData(),
   });
   const [isStorageHydrated, setIsStorageHydrated] = useState(false);
+  const [dispatchRoundTarget, setDispatchRoundTarget] = useState<{
+    tower: TowerId;
+    round: "top" | "bottom";
+    seq: number;
+  } | null>(null);
 
   // Toast feedback
   const [toastMessage, setToastMessage] = useState<{ msg: string; type: "success" | "error" } | null>(null);
@@ -1414,6 +1526,14 @@ export default function GVGCalculator() {
         if (parsedState && typeof parsedState === "object") {
           if (Array.isArray(parsedState.openTowerIds) && parsedState.openTowerIds.length > 0) {
             setOpenTowerIds(parsedState.openTowerIds);
+          }
+          if (
+            parsedState.activeMobileTower &&
+            ["top", "mid", "bot", "main"].includes(parsedState.activeMobileTower)
+          ) {
+            setActiveMobileTower(parsedState.activeMobileTower);
+          } else if (Array.isArray(parsedState.openTowerIds) && parsedState.openTowerIds.length > 0) {
+            setActiveMobileTower(parsedState.openTowerIds[0]);
           }
           if (Array.isArray(parsedState.collapsedTowerIds)) {
             setCollapsedTowerIds(parsedState.collapsedTowerIds);
@@ -1449,6 +1569,7 @@ export default function GVGCalculator() {
         STORAGE_STATE_KEY,
         JSON.stringify({
           openTowerIds,
+          activeMobileTower,
           collapsedTowerIds,
           towersData,
         })
@@ -1456,7 +1577,7 @@ export default function GVGCalculator() {
     } catch (e) {
       console.error("Lỗi lưu sessionStorage GVG:", e);
     }
-  }, [isStorageHydrated, openTowerIds, collapsedTowerIds, towersData]);
+  }, [isStorageHydrated, openTowerIds, activeMobileTower, collapsedTowerIds, towersData]);
 
   // 3. Đồng bộ Auth qua LanguageContext (giữ lại placeholder sạch)
 
@@ -1533,6 +1654,9 @@ export default function GVGCalculator() {
     if (!openTowerIds.includes(dispatchTower)) {
       setOpenTowerIds((prev) => [...prev, dispatchTower]);
     }
+    // Chuyển tab Mobile sang đúng tháp & vòng vừa nạp
+    setActiveMobileTower(dispatchTower);
+    setDispatchRoundTarget({ tower: dispatchTower, round: dispatchRound, seq: Date.now() });
     // Mở rộng tháp nếu đang thu gọn
     setCollapsedTowerIds((prev) => prev.filter((id) => id !== dispatchTower));
 
@@ -1547,7 +1671,7 @@ export default function GVGCalculator() {
 
       const newAllies = [...currentTowerData[alliesKey]];
       dispatchOff.slice(0, 3).forEach((name, i) => {
-        newAllies[i] = { name, start: "", end: "101", speed: "" };
+        newAllies[i] = { name, start: "", end: "", speed: "" };
       });
 
       const newEnemies = [...currentTowerData[enemiesKey]];
@@ -1577,26 +1701,45 @@ export default function GVGCalculator() {
     setIsDispatchDismissed(true);
   };
 
-  // Tính tất cả các tháp đang mở
+  // Tính tất cả các tháp đang mở hoặc có dữ liệu
   const handleCalculateAll = () => {
     let anyCalculated = false;
     const newTowersData = { ...towersData };
 
-    openTowerIds.forEach((tId) => {
+    ALL_TOWERS.forEach((tw) => {
+      const tId = tw.id;
       const tData = newTowersData[tId];
       if (!tData) return;
 
       const validTopAllies = tData.topAllies
-        .map((a) => ({ ...a, start: Number(a.start), end: Number(a.end), speed: Number(a.speed) }))
+        .map((a) => ({
+          ...a,
+          start: a.start.trim() === "" ? 0 : Number(a.start),
+          end: a.end.trim() === "" ? 100 : Number(a.end),
+          speed: Number(a.speed),
+        }))
         .filter((a) => a.end > 0 && a.speed > 0);
       const validTopEnemies = tData.topEnemies
-        .map((e) => ({ ...e, start: Number(e.start), end: Number(e.end) }))
+        .map((e) => ({
+          ...e,
+          start: e.start.trim() === "" ? 0 : Number(e.start),
+          end: Number(e.end),
+        }))
         .filter((e) => e.end > 0);
       const validBottomAllies = tData.bottomAllies
-        .map((a) => ({ ...a, start: Number(a.start), end: Number(a.end), speed: Number(a.speed) }))
+        .map((a) => ({
+          ...a,
+          start: a.start.trim() === "" ? 0 : Number(a.start),
+          end: a.end.trim() === "" ? 100 : Number(a.end),
+          speed: Number(a.speed),
+        }))
         .filter((a) => a.end > 0 && a.speed > 0);
       const validBottomEnemies = tData.bottomEnemies
-        .map((e) => ({ ...e, start: Number(e.start), end: Number(e.end) }))
+        .map((e) => ({
+          ...e,
+          start: e.start.trim() === "" ? 0 : Number(e.start),
+          end: Number(e.end),
+        }))
         .filter((e) => e.end > 0);
 
       let topRes: any[] = [];
@@ -1643,10 +1786,10 @@ export default function GVGCalculator() {
     ];
     let count = 0;
 
-    openTowerIds.forEach((tId) => {
-      const towerObj = ALL_TOWERS.find((tw) => tw.id === tId);
+    ALL_TOWERS.forEach((towerObj) => {
+      const tId = towerObj.id;
       const tData = towersData[tId];
-      if (!towerObj || !tData) return;
+      if (!tData) return;
       if (tData.topResults.length === 0 && tData.bottomResults.length === 0) return;
 
       count++;
@@ -1707,6 +1850,17 @@ export default function GVGCalculator() {
         )
       );
   };
+
+  const towersWithDataCount = useMemo(
+    () => ALL_TOWERS.filter((tw) => hasTowerData(towersData[tw.id])).length,
+    [towersData]
+  );
+
+  // Danh sách tháp cần render (đảm bảo activeMobileTower luôn có mặt để Mobile chỉ hiển thị đúng 1 tháp)
+  const renderedTowerIds = useMemo(() => {
+    if (openTowerIds.includes(activeMobileTower)) return openTowerIds;
+    return [activeMobileTower, ...openTowerIds];
+  }, [openTowerIds, activeMobileTower]);
 
   // Mở khóa Tính Tốc GVG cho mọi tài khoản đã đăng nhập (Viewer, Contributor, Admin)
   const canAccessGvg = Boolean(currentUser);
@@ -1783,9 +1937,9 @@ export default function GVGCalculator() {
     <div className="max-w-[1420px] mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 font-sans text-[#172033] dark:text-slate-100 min-h-screen transition-colors duration-150">
       {/* Toast Feedback */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-5 duration-300">
+        <div className="fixed bottom-[76px] md:bottom-6 right-3 md:right-6 left-3 md:left-auto z-50 animate-in fade-in slide-in-from-bottom-5 duration-300 pointer-events-none flex justify-end">
           <div
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-xs font-bold border backdrop-blur-md ${
+            className={`flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl text-xs font-bold border md:backdrop-blur-md pointer-events-auto max-w-full ${
               toastMessage.type === "success"
                 ? "bg-emerald-600/95 text-white border-emerald-400/40"
                 : "bg-rose-600/95 text-white border-rose-400/40"
@@ -1799,63 +1953,78 @@ export default function GVGCalculator() {
 
       {/* THANH ĐIỀU PHỐI NHANH (KHI NHẬN TƯỚNG TỪ MATCHUP /GVG?DEF=...&OFF=...) */}
       {(dispatchDef.length > 0 || dispatchOff.length > 0) && !isDispatchDismissed && (
-        <div className="mb-4 p-3 sm:p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 dark:border-amber-500/20 animate-in fade-in duration-200">
+        <div className="mb-4 p-3 sm:p-4 rounded-xl bg-white dark:bg-slate-900 border border-cyan-500/35 dark:border-cyan-500/30 animate-in fade-in duration-200">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-xl bg-amber-500 text-white shrink-0 mt-0.5">
-                <Zap size={18} />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                  {isVi
-                    ? "Điều Phối Đội Hình Chiến Thuật Từ PvP Matchup"
-                    : "Quick Formation Dispatch from PvP Matchup"}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5 leading-snug">
+                  <Zap size={16} className="text-cyan-500 shrink-0" />
+                  <span>
+                    {isVi
+                      ? "Điều Phối Đội Hình Chiến Thuật"
+                      : "Quick Formation Dispatch"}
+                  </span>
                 </h3>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs mt-1 text-slate-600 dark:text-slate-300">
-                  <div>
-                    <span className="font-bold text-rose-600 dark:text-rose-400">
-                      {isVi ? "Phe địch (Thủ):" : "Enemies (Def):"}
-                    </span>{" "}
-                    {dispatchDef.length > 0 ? dispatchDef.join(", ") : `[${isVi ? "Trống" : "Empty"}]`}
-                  </div>
-                  <div>
-                    <span className="font-bold text-cyan-600 dark:text-cyan-400">
-                      {isVi ? "Phe mình (Công):" : "Allies (Atk):"}
-                    </span>{" "}
-                    {dispatchOff.length > 0 ? dispatchOff.join(", ") : `[${isVi ? "Trống" : "Empty"}]`}
-                  </div>
+                <button
+                  type="button"
+                  onClick={() => setIsDispatchDismissed(true)}
+                  className="lg:hidden h-7 w-7 flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 -mr-1 -mt-0.5"
+                  title={isVi ? "Bỏ qua" : "Dismiss"}
+                  aria-label={isVi ? "Bỏ qua" : "Dismiss"}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+                <div>
+                  <span className="font-bold text-rose-600 dark:text-rose-400">
+                    {isVi ? "Phe địch (Thủ):" : "Enemies (Def):"}
+                  </span>{" "}
+                  {dispatchDef.length > 0 ? dispatchDef.join(", ") : `[${isVi ? "Trống" : "Empty"}]`}
+                </div>
+                <div>
+                  <span className="font-bold text-cyan-600 dark:text-cyan-400">
+                    {isVi ? "Phe mình (Công):" : "Allies (Atk):"}
+                  </span>{" "}
+                  {dispatchOff.length > 0 ? dispatchOff.join(", ") : `[${isVi ? "Trống" : "Empty"}]`}
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
-              {/* Chọn Tháp */}
-              <select
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full lg:w-auto shrink-0">
+              {/* Chọn Tháp bằng CustomSelect */}
+              <CustomSelect
                 value={dispatchTower}
-                onChange={(e) => setDispatchTower(e.target.value as TowerId)}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200"
-              >
-                {ALL_TOWERS.map((tw) => (
-                  <option key={tw.id} value={tw.id}>
-                    {isVi ? tw.name : tw.nameEn}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setDispatchTower(val as TowerId)}
+                options={ALL_TOWERS.map((tw) => ({
+                  value: tw.id,
+                  label: isVi ? tw.name : tw.nameEn,
+                }))}
+                ariaLabel={isVi ? "Chọn tháp" : "Select tower"}
+                size="sm"
+                className="w-full sm:w-auto"
+                buttonClassName="w-full h-9 justify-between"
+              />
 
-              {/* Chọn Vòng */}
-              <select
+              {/* Chọn Vòng bằng CustomSelect */}
+              <CustomSelect
                 value={dispatchRound}
-                onChange={(e) => setDispatchRound(e.target.value as "top" | "bottom")}
-                className="min-h-[38px] px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200"
-              >
-                <option value="top">{t("gvg_team_top", "Team trên")}</option>
-                <option value="bottom">{t("gvg_team_bottom", "Team dưới")}</option>
-              </select>
+                onChange={(val) => setDispatchRound(val as "top" | "bottom")}
+                options={[
+                  { value: "top", label: t("gvg_team_top", "Team trên") },
+                  { value: "bottom", label: t("gvg_team_bottom", "Team dưới") },
+                ]}
+                ariaLabel={isVi ? "Chọn team" : "Select team"}
+                size="sm"
+                align="right"
+                className="w-full sm:w-auto"
+                buttonClassName="w-full h-9 justify-between"
+              />
 
               <button
                 type="button"
                 onClick={handleApplyDispatch}
-                className="min-h-[38px] flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition-all active:scale-95"
+                className="col-span-2 sm:col-span-1 w-full sm:w-auto min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-xs transition-all active:scale-95 whitespace-nowrap"
               >
                 <Check size={14} />
                 <span>{isVi ? "Điền vào bảng" : "Apply to Tower"}</span>
@@ -1864,8 +2033,9 @@ export default function GVGCalculator() {
               <button
                 type="button"
                 onClick={() => setIsDispatchDismissed(true)}
-                className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                className="hidden lg:flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
                 title={isVi ? "Bỏ qua" : "Dismiss"}
+                aria-label={isVi ? "Bỏ qua" : "Dismiss"}
               >
                 <X size={16} />
               </button>
@@ -1875,40 +2045,81 @@ export default function GVGCalculator() {
       )}
 
       {/* TOP HEADER & THANH ĐIỀU KHIỂN THÁP */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-4 gap-3">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-3 sm:mb-4 gap-2.5 sm:gap-3">
         <div>
-          <h1 className="text-[19px] sm:text-[20px] m-0 tracking-tight font-bold text-[#172033] dark:text-white flex items-center gap-2">
+          <h1 className="text-[18px] sm:text-[20px] m-0 tracking-tight font-bold text-[#172033] dark:text-white flex items-center gap-2">
             {t("gvg_title", "Ark Re:Code GVG - Tính tốc độ")}
           </h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-[13px] m-0 mt-[3px]">
+          <p className="text-[#64748b] dark:text-slate-400 text-[12px] sm:text-[13px] m-0 mt-[2px]">
             {t("gvg_subtitle", "Tính độc lập 4 cụm Tháp. Thuật toán mô phỏng Monte Carlo trực tiếp trên trình duyệt.")}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
-          <button
-            type="button"
-            onClick={handleCalculateAll}
-            className="min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
-          >
-            {t("gvg_calc_all", "Tính tất cả")}
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyAllTables}
-            className="min-h-[40px] flex items-center justify-center bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
-          >
-            {t("gvg_copy_all", "Copy tất cả bảng")}
-          </button>
+        {/* Chỉ hiện [Tính tất cả] & [Copy tất cả bảng] khi có >= 2 tháp có dữ liệu */}
+        {towersWithDataCount >= 2 && (
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
+            <button
+              type="button"
+              onClick={handleCalculateAll}
+              className="min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
+            >
+              {t("gvg_calc_all", "Tính tất cả")}
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyAllTables}
+              className="min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-[#e5e7eb] hover:bg-gray-300 text-[#334155] dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
+            >
+              {t("gvg_copy_all", "Copy tất cả bảng")}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* MOBILE 4-TOWER QUICK TABS (1 hàng gọn: Trên | Giữa | Dưới | Chính + chấm dữ liệu) */}
+      <div className="md:hidden p-1 mb-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-4 gap-1 w-full">
+          {ALL_TOWERS.map((tower) => {
+            const isActive = activeMobileTower === tower.id;
+            const hasData = hasTowerData(towersData[tower.id]);
+            return (
+              <button
+                key={tower.id}
+                type="button"
+                onClick={() => {
+                  setActiveMobileTower(tower.id);
+                  if (!openTowerIds.includes(tower.id)) {
+                    setOpenTowerIds((prev) => [...prev, tower.id]);
+                  }
+                  setCollapsedTowerIds((prev) => prev.filter((id) => id !== tower.id));
+                }}
+                className={`min-h-[36px] px-1.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
+                  isActive
+                    ? "bg-cyan-600 text-white shadow-2xs"
+                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                }`}
+              >
+                <span>{isVi ? tower.shortName : tower.shortNameEn}</span>
+                {hasData && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                      isActive ? "bg-white" : "bg-cyan-500"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* THANH CHỌN 4 THÁP RÕ RÀNG (THÁP TRÊN, THÁP GIỮA, THÁP DƯỚI, NHÀ CHÍNH) */}
-      <div className="p-2.5 mb-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+      {/* DESKTOP 4-TOWER SELECTOR (giữ nguyên mở song song nhiều tháp) */}
+      <div className="hidden md:block p-2.5 mb-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div className="grid grid-cols-4 gap-2 w-full">
           {ALL_TOWERS.map((tower) => {
             const isOpen = openTowerIds.includes(tower.id);
             const towerLabel = isVi ? tower.name : tower.nameEn;
+            const hasData = hasTowerData(towersData[tower.id]);
             return (
               <button
                 key={tower.id}
@@ -1937,6 +2148,13 @@ export default function GVGCalculator() {
               >
                 {isOpen ? <Check size={14} className="shrink-0" /> : <Plus size={14} className="shrink-0" />}
                 <span className="truncate">{towerLabel}</span>
+                {hasData && (
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                      isOpen ? "bg-white" : "bg-cyan-500"
+                    }`}
+                  />
+                )}
               </button>
             );
           })}
@@ -1944,7 +2162,7 @@ export default function GVGCalculator() {
       </div>
 
       {/* DANH SÁCH CÁC THÁP ĐANG MỞ */}
-      {openTowerIds.length === 0 ? (
+      {renderedTowerIds.length === 0 ? (
         <div className="p-8 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mb-3">
             {isVi
@@ -1955,7 +2173,10 @@ export default function GVGCalculator() {
             {ALL_TOWERS.map((tw) => (
               <button
                 key={tw.id}
-                onClick={() => setOpenTowerIds([tw.id])}
+                onClick={() => {
+                  setOpenTowerIds([tw.id]);
+                  setActiveMobileTower(tw.id);
+                }}
                 className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-[#2563eb] hover:bg-blue-700 text-white transition-all shadow-xs"
               >
                 + {isVi ? `Mở ${tw.name}` : `Open ${tw.nameEn}`}
@@ -1964,42 +2185,50 @@ export default function GVGCalculator() {
           </div>
         </div>
       ) : (
-        openTowerIds.map((towerId) => {
+        renderedTowerIds.map((towerId) => {
           const towerObj = ALL_TOWERS.find((t) => t.id === towerId);
           if (!towerObj) return null;
 
           const data = towersData[towerId] || createDefaultTowerData();
           const isCollapsed = collapsedTowerIds.includes(towerId);
+          const isVisibleOnDesktop = openTowerIds.includes(towerId);
 
           return (
-            <TowerCard
+            <div
               key={towerId}
-              tower={towerObj}
-              data={data}
-              isCollapsed={isCollapsed}
-              currentUser={currentUser}
-              characters={characters}
-              bonds={bonds}
-              telemetryStats={telemetryStats}
-              onUpdate={(updated) =>
-                setTowersData((prev) => ({
-                  ...prev,
-                  [towerId]: updated,
-                }))
-              }
-              onToggleCollapse={() => {
-                if (isCollapsed) {
-                  setCollapsedTowerIds(collapsedTowerIds.filter((id) => id !== towerId));
-                } else {
-                  setCollapsedTowerIds([...collapsedTowerIds, towerId]);
+              className={`${
+                towerId === activeMobileTower ? "block" : "hidden"
+              } ${isVisibleOnDesktop ? "md:block" : "md:hidden"}`}
+            >
+              <TowerCard
+                tower={towerObj}
+                data={data}
+                isCollapsed={isCollapsed}
+                currentUser={currentUser}
+                characters={characters}
+                bonds={bonds}
+                telemetryStats={telemetryStats}
+                dispatchRoundTarget={dispatchRoundTarget}
+                onUpdate={(updated) =>
+                  setTowersData((prev) => ({
+                    ...prev,
+                    [towerId]: updated,
+                  }))
                 }
-              }}
-              onClose={() => {
-                setOpenTowerIds(openTowerIds.filter((id) => id !== towerId));
-              }}
-              showToast={showToast}
-              onRefreshTelemetry={loadTelemetry}
-            />
+                onToggleCollapse={() => {
+                  if (isCollapsed) {
+                    setCollapsedTowerIds(collapsedTowerIds.filter((id) => id !== towerId));
+                  } else {
+                    setCollapsedTowerIds([...collapsedTowerIds, towerId]);
+                  }
+                }}
+                onClose={() => {
+                  setOpenTowerIds(openTowerIds.filter((id) => id !== towerId));
+                }}
+                showToast={showToast}
+                onRefreshTelemetry={loadTelemetry}
+              />
+            </div>
           );
         })
       )}

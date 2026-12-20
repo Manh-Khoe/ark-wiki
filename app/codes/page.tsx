@@ -202,6 +202,13 @@ export default function CodesPage() {
             <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-400" />
             <input
               type="text"
+              enterKeyHint="search"
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t("codes_search_placeholder", "Tìm mã code hoặc quà tặng...")}

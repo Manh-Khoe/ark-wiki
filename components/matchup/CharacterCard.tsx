@@ -106,6 +106,7 @@ interface CharacterCardProps {
   dragIdPrefix?: string;
   source?: "picker" | "slot";
   fromSlotId?: string;
+  fluidOnMobile?: boolean;
 }
 
 function CharacterCard({
@@ -124,6 +125,7 @@ function CharacterCard({
   dragIdPrefix = "picker",
   source = "picker",
   fromSlotId,
+  fluidOnMobile = false,
 }: CharacterCardProps) {
   const { hideNsfwBonds } = useLanguage();
   const [imageError, setImageError] = useState(false);
@@ -265,11 +267,13 @@ function CharacterCard({
           character.name
         )}&backgroundColor=0f172a`;
 
-  const sizeClasses = {
-    sm: "w-14 sm:w-16",
-    md: "w-16 sm:w-20",
-    lg: "w-20 sm:w-24",
-  }[size];
+  const sizeClasses = fluidOnMobile
+    ? "w-full sm:w-20"
+    : {
+        sm: "w-14 sm:w-16",
+        md: "w-16 sm:w-20",
+        lg: "w-20 sm:w-24",
+      }[size];
 
   const handleClick = (e: React.MouseEvent) => {
     setIsHovered(false);
@@ -324,9 +328,11 @@ function CharacterCard({
               setIsHovered(false);
               onRemove();
             }}
-            className="absolute -top-1.5 -right-1.5 z-30 flex h-5 w-5 items-center justify-center rounded-full bg-rose-500 text-white shadow-md hover:bg-rose-600 transition-colors"
+            className={`absolute -top-1.5 -right-1.5 z-30 flex items-center justify-center rounded-full bg-rose-500 text-white shadow-md hover:bg-rose-600 transition-colors ${
+              fluidOnMobile ? "h-4 w-4 sm:h-5 sm:w-5" : "h-5 w-5"
+            }`}
           >
-            <X className="h-3 w-3 stroke-[3]" />
+            <X className={fluidOnMobile ? "h-2.5 w-2.5 sm:h-3 sm:w-3 stroke-[3]" : "h-3 w-3 stroke-[3]"} />
           </button>
         )}
 
@@ -406,15 +412,19 @@ function CharacterCard({
         {/* Character Name centered below (bỏ truncate để không cắt 2 đầu chuỗi đã rút gọn từ formatShortCharName) */}
         <span
           title={character.name}
-          className={`mt-1 w-full text-center whitespace-nowrap leading-tight tracking-tight font-medium transition-colors block ${
-            size === "sm" ? "text-[10px] sm:text-[10.5px]" : "text-[11px] sm:text-xs"
+          className={`mt-1 w-full text-center whitespace-nowrap leading-tight tracking-tight font-medium transition-colors block overflow-hidden ${
+            fluidOnMobile
+              ? "text-[10px] sm:text-xs"
+              : size === "sm"
+              ? "text-[10px] sm:text-[10.5px]"
+              : "text-[11px] sm:text-xs"
           } ${
             isSelected
               ? "text-cyan-700 dark:text-cyan-300 font-bold"
               : "text-slate-800 dark:text-slate-200 group-hover:text-cyan-600 dark:group-hover:text-cyan-400"
           }`}
         >
-          {formatShortCharName(character.name, size === "sm" ? 11 : 12)}
+          {formatShortCharName(character.name, fluidOnMobile ? 9 : size === "sm" ? 11 : 12)}
         </span>
       </div>
 

@@ -297,6 +297,13 @@ export default function LeaderboardPage() {
           <Search className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
           <input
             type="text"
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={

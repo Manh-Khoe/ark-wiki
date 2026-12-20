@@ -856,6 +856,13 @@ export default function EquipmentModal({
                   </div>
                   <input
                     type="text"
+                    enterKeyHint="search"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
                     value={searchBondTerm}
                     onChange={(e) => setSearchBondTerm(e.target.value)}
                     placeholder={

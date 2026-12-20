@@ -716,6 +716,13 @@ export default function MetaTierListTab({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <input
             type="text"
+            enterKeyHint="search"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
             placeholder={isVi ? "Tìm tên tướng..." : "Search hero..."}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -1065,7 +1072,7 @@ export default function MetaTierListTab({
                             </div>
 
                             {/* Right: Quick actions [Tính tốc GVG] + [Nạp vào Bàn Chiến Thuật] */}
-                            <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-center">
+                            <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto shrink-0">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -1088,15 +1095,16 @@ export default function MetaTierListTab({
                                   }
                                   router.push(gvgUrl);
                                 }}
-                                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white dark:text-amber-400 dark:hover:text-white border border-amber-500/30 px-2.5 py-1.5 text-xs font-bold transition active:scale-95 shrink-0"
+                                className="min-h-[36px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/35 px-2.5 py-1.5 text-xs font-bold transition active:scale-95 whitespace-nowrap shrink-0"
                                 title={
                                   isVi
                                     ? "Chuyển cặp đấu này sang Máy Tính Tốc Độ GVG để đo tốc độ"
                                     : "Open this matchup in the GVG Speed Calculator"
                                 }
                               >
-                                <Zap className="h-3.5 w-3.5 fill-current" />
-                                <span>{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
+                                <Zap className="h-3.5 w-3.5 shrink-0" />
+                                <span className="sm:hidden">{isVi ? "Tính tốc" : "Speed"}</span>
+                                <span className="hidden sm:inline">{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
                               </button>
 
                               <button
@@ -1113,17 +1121,18 @@ export default function MetaTierListTab({
                                     targetMode
                                   );
                                 }}
-                                className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500 text-cyan-700 hover:text-white dark:text-cyan-300 dark:hover:text-white border border-cyan-500/30 px-3 py-1.5 text-xs font-bold transition active:scale-95 shrink-0"
+                                className="min-h-[36px] w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500 text-cyan-700 hover:text-white dark:text-cyan-300 dark:hover:text-white border border-cyan-500/30 px-3 py-1.5 text-xs font-bold transition active:scale-95 whitespace-nowrap shrink-0"
                                 title={
                                   isVi
                                     ? "Nạp giải pháp giải mã này lên Bàn Chiến Thuật"
                                     : "Load this counter formation onto the Tactical Board"
                                 }
                               >
-                                <span>
+                                <span className="sm:hidden">{isVi ? "Nạp vào bàn" : "Load"}</span>
+                                <span className="hidden sm:inline">
                                   {isVi ? "Nạp vào Bàn Chiến Thuật" : "Load to Board"}
                                 </span>
-                                <ArrowRight className="h-3 w-3" />
+                                <ArrowRight className="h-3 w-3 shrink-0" />
                               </button>
                             </div>
                           </div>
@@ -1214,8 +1223,9 @@ export default function MetaTierListTab({
                                       }
                                     >
                                       <span>{isVi ? "Bài của bạn" : "Yours"}</span>
-                                      <span className="font-bold">
-                                        {sol.votes || 0} 👍
+                                      <span className="inline-flex items-center gap-1 font-bold">
+                                        <span>{sol.votes || 0}</span>
+                                        <ThumbsUp className="h-3 w-3 shrink-0" />
                                       </span>
                                     </span>
                                   </div>
