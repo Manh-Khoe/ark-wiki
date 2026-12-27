@@ -106,14 +106,16 @@ function MobileBottomNavContent({
   pathname,
   isVi,
   openChallengesCount,
-  tabParam,
+  activeHomeTab,
   resolved = true,
+  onInstantHomeTabChange,
 }: {
   pathname: string;
   isVi: boolean;
   openChallengesCount: number;
-  tabParam: string | null;
+  activeHomeTab: "pvp" | "meta";
   resolved?: boolean;
+  onInstantHomeTabChange?: (tab: "pvp" | "meta") => void;
 }) {
   const items = [
     {
@@ -121,14 +123,14 @@ function MobileBottomNavContent({
       href: "/",
       label: isVi ? "Khắc Chế" : "Matchup",
       icon: Swords,
-      isActive: resolved ? pathname === "/" && tabParam !== "meta" : false,
+      isActive: resolved ? pathname === "/" && activeHomeTab !== "meta" : false,
     },
     {
       key: "meta",
       href: "/?tab=meta",
       label: "Meta",
       icon: LayoutGrid,
-      isActive: resolved ? pathname === "/" && tabParam === "meta" : false,
+      isActive: resolved ? pathname === "/" && activeHomeTab === "meta" : false,
     },
     {
       key: "challenges",
@@ -154,6 +156,42 @@ function MobileBottomNavContent({
     },
   ];
 
+  const handleNavClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    item: (typeof items)[number]
+  ) => {
+    // Bấm lại đúng tab đang active khi đang cuộn dưới sâu -> cuộn mượt lên đỉnh trang
+    if (item.isActive) {
+      e.preventDefault();
+      if (window.scrollY > 0) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return;
+    }
+
+    // Đang ở trang chủ "/" mà chuyển qua lại giữa Khắc Chế <-> Meta -> đồng bộ tức thì 1 khung hình
+    if (
+      pathname === "/" &&
+      (item.key === "matchup" || item.key === "meta")
+    ) {
+      e.preventDefault();
+      const nextHomeTab: "pvp" | "meta" =
+        item.key === "meta" ? "meta" : "pvp";
+      const targetUrl = nextHomeTab === "meta" ? "/?tab=meta" : "/";
+      window.history.replaceState(null, "", targetUrl);
+      onInstantHomeTabChange?.(nextHomeTab);
+      window.dispatchEvent(
+        new CustomEvent("ark-home-tab-change", {
+          detail: { tab: nextHomeTab },
+        })
+      );
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      });
+    }
+  };
+
   return (
     <nav
       aria-label="Mobile Navigation"
@@ -167,6 +205,8 @@ function MobileBottomNavContent({
               key={item.key}
               href={item.href}
               prefetch={true}
+              scroll={false}
+              onClick={(e) => handleNavClick(e, item)}
               className={`relative flex flex-col items-center justify-center gap-0.5 py-1 px-1 transition-colors ${
                 item.isActive
                   ? "text-cyan-600 dark:text-cyan-400 font-bold"
@@ -206,13 +246,52 @@ function MobileBottomNavWithParams({
 }) {
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
+  const [activeHomeTab, setActiveHomeTab] = useState<"pvp" | "meta">(() =>
+    tabParam === "meta" ? "meta" : "pvp"
+  );
+  const prevRouteKeyRef = useRef(`${pathname}?${tabParam || ""}`);
+
+  useEffect(() => {
+    setActiveHomeTab(tabParam === "meta" ? "meta" : "pvp");
+    const nextRouteKey = `${pathname}?${tabParam || ""}`;
+    if (prevRouteKeyRef.current !== nextRouteKey) {
+      prevRouteKeyRef.current = nextRouteKey;
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      });
+    }
+  }, [pathname, tabParam]);
+
+  useEffect(() => {
+    const handleHomeTabChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: "pvp" | "meta" }>).detail;
+      if (detail?.tab === "meta" || detail?.tab === "pvp") {
+        setActiveHomeTab(detail.tab);
+      }
+    };
+    const handlePopState = () => {
+      if (window.location.pathname === "/") {
+        const sp = new URLSearchParams(window.location.search);
+        setActiveHomeTab(sp.get("tab") === "meta" ? "meta" : "pvp");
+      }
+    };
+    window.addEventListener("ark-home-tab-change", handleHomeTabChange);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("ark-home-tab-change", handleHomeTabChange);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
   return (
     <MobileBottomNavContent
       pathname={pathname}
       isVi={isVi}
       openChallengesCount={openChallengesCount}
-      tabParam={tabParam}
+      activeHomeTab={activeHomeTab}
       resolved={true}
+      onInstantHomeTabChange={setActiveHomeTab}
     />
   );
 }
@@ -448,6 +527,22 @@ export default function Navbar() {
           <div className="flex items-center gap-4 shrink-0">
             <Link
               href="/"
+              scroll={false}
+              onClick={(e) => {
+                if (pathname === "/") {
+                  e.preventDefault();
+                  const isMeta = new URLSearchParams(window.location.search).get("tab") === "meta";
+                  if (isMeta) {
+                    window.history.replaceState(null, "", "/");
+                    window.dispatchEvent(
+                      new CustomEvent("ark-home-tab-change", { detail: { tab: "pvp" } })
+                    );
+                    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+                  } else if (window.scrollY > 0) {
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }
+                }
+              }}
               className="group flex items-center transition-transform hover:scale-[1.01]"
             >
               <div className="flex flex-col">
@@ -475,6 +570,25 @@ export default function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  scroll={false}
+                  onClick={(e) => {
+                    if (item.href === "/" && pathname === "/") {
+                      e.preventDefault();
+                      const isMeta = new URLSearchParams(window.location.search).get("tab") === "meta";
+                      if (isMeta) {
+                        window.history.replaceState(null, "", "/");
+                        window.dispatchEvent(
+                          new CustomEvent("ark-home-tab-change", { detail: { tab: "pvp" } })
+                        );
+                        window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+                      } else if (window.scrollY > 0) {
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }
+                    } else if (isActive && window.scrollY > 0) {
+                      e.preventDefault();
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }
+                  }}
                   className={`relative flex items-center gap-1.5 lg:gap-2 rounded-lg px-3 py-1.5 text-xs lg:text-sm font-medium transition-all duration-200 shrink-0 ${
                     isActive
                       ? "bg-slate-100 text-cyan-600 dark:bg-slate-800/90 dark:text-cyan-400 font-bold shadow-2xs"
@@ -510,6 +624,7 @@ export default function Navbar() {
             {/* 1. Kho Code Icon Button on Mobile Header */}
             <Link
               href="/codes"
+              scroll={false}
               className={`md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border transition-all focus:outline-none ${
                 pathname === "/codes"
                   ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-600 dark:border-cyan-400/60 dark:bg-cyan-500/15 dark:text-cyan-400 shadow-2xs"
@@ -673,7 +788,7 @@ export default function Navbar() {
             pathname={pathname}
             isVi={isVi}
             openChallengesCount={openChallengesCount}
-            tabParam={null}
+            activeHomeTab="pvp"
             resolved={false}
           />
         }

@@ -99,20 +99,58 @@ function MatchupPageContent() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [activeTab]);
 
-  const handleSwitchMainTab = useCallback(
-    (nextTab: TabMode) => {
-      if (nextTab === "meta") {
+  // Lắng nghe chuyển tab tức thì 1 khung hình từ Navbar (ark-home-tab-change) và Back/Forward (popstate)
+  useEffect(() => {
+    const handleInstantTabChange = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ tab?: "pvp" | "meta" }>).detail;
+      if (detail?.tab === "meta") {
         setHasMountedMeta(true);
+        setActiveTab("meta");
+      } else if (detail?.tab === "pvp") {
+        setActiveTab("gvg");
       }
-      setActiveTab(nextTab);
-      if (nextTab === "meta") {
-        router.replace("/?tab=meta", { scroll: false });
-      } else if (tabParam === "meta") {
-        router.replace("/", { scroll: false });
+    };
+    const handlePopState = () => {
+      if (window.location.pathname !== "/") return;
+      const sp = new URLSearchParams(window.location.search);
+      const hasBoardAction =
+        sp.get("edit") ||
+        sp.get("challenge") ||
+        sp.get("post_challenge") === "1" ||
+        sp.get("def");
+      if (!hasBoardAction && sp.get("tab") === "meta") {
+        setHasMountedMeta(true);
+        setActiveTab("meta");
+      } else {
+        setActiveTab("gvg");
       }
-    },
-    [router, tabParam]
-  );
+    };
+    window.addEventListener("ark-home-tab-change", handleInstantTabChange);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("ark-home-tab-change", handleInstantTabChange);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  const handleSwitchMainTab = useCallback((nextTab: TabMode) => {
+    if (nextTab === "meta") {
+      setHasMountedMeta(true);
+    }
+    setActiveTab(nextTab);
+    if (nextTab === "meta" || nextTab === "gvg") {
+      const homeTab: "pvp" | "meta" = nextTab === "meta" ? "meta" : "pvp";
+      const targetUrl = homeTab === "meta" ? "/?tab=meta" : "/";
+      window.history.replaceState(null, "", targetUrl);
+      window.dispatchEvent(
+        new CustomEvent("ark-home-tab-change", { detail: { tab: homeTab } })
+      );
+    }
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    });
+  }, []);
 
   // Nạp đội hình phòng thủ từ query ?def=Chloe,Aoi,Lily&mode=gvg (VD: mở từ trang Thử Thách)
   useEffect(() => {
@@ -778,11 +816,18 @@ function MatchupPageContent() {
       setAllyTeam(new Array(targetMaxSlots).fill(null));
     }
 
-    // Chuyển sang Tab Bàn Chiến Thuật -> Tự động kích hoạt Auto-Search tìm kiếm giải pháp & đồng bộ URL
+    // Chuyển sang Tab Bàn Chiến Thuật -> đồng bộ tức thì 1 khung hình & cuộn lên đỉnh trang
     setActiveTab("gvg");
-    if (tabParam === "meta") {
-      router.replace("/", { scroll: false });
+    if (typeof window !== "undefined" && window.location.search.includes("tab=meta")) {
+      window.history.replaceState(null, "", "/");
     }
+    window.dispatchEvent(
+      new CustomEvent("ark-home-tab-change", { detail: { tab: "pvp" } })
+    );
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    });
   };
 
   return (
@@ -793,7 +838,7 @@ function MatchupPageContent() {
       onDragEnd={handleDragEnd}
       onDragCancel={() => setActiveCharacter(null)}
     >
-      <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
+      <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 scroll-mt-14 md:scroll-mt-16">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-10 space-y-2.5 sm:space-y-4">
           {/* Page Header: Title & Desktop 2-Tab Switcher (ẩn hoàn toàn trên Mobile vì đã có trên Bottom Nav) */}
           <div className="hidden md:flex md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
@@ -1053,7 +1098,7 @@ export default function MatchupPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
+        <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150 scroll-mt-14 md:scroll-mt-16">
           <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-10 space-y-3">
             <div className="h-7 w-56 rounded-lg bg-slate-200/70 dark:bg-slate-900/80 animate-pulse" />
             <div className="h-64 w-full rounded-xl bg-slate-200/50 dark:bg-slate-900/50 animate-pulse" />

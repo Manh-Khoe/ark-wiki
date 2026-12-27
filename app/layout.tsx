@@ -56,7 +56,7 @@ export default function RootLayout({
         >
           <LanguageProvider>
             <Navbar />
-            <div className="flex-1 flex flex-col pb-20 md:pb-0">{children}</div>
+            <div className="flex-1 flex flex-col pb-20 md:pb-0 scroll-mt-14 md:scroll-mt-16">{children}</div>
           </LanguageProvider>
         </ThemeProvider>
       </body>
