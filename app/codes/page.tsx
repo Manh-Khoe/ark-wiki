@@ -133,7 +133,7 @@ export default function CodesPage() {
                 {activeCount} {isVi ? "mã đang hoạt động" : "active code(s)"}
               </span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="hidden md:block text-xs text-slate-500 dark:text-slate-400 mt-1">
               {t(
                 "codes_subtitle",
                 "Tổng hợp danh sách Giftcode quà tặng mới nhất, kiểm tra hạn sử dụng và sao chép 1-chạm vào game"

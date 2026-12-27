@@ -623,7 +623,7 @@ export default function ChallengesPage() {
               </button>
             </div>
 
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="hidden md:block text-xs text-slate-500 dark:text-slate-400">
               {isVi
                 ? "Đăng đội thủ khó nhờ cộng đồng phá giải — thưởng x2–x3 điểm."
                 : "Post tough defense teams for community solvers — x2–x3 bonus points."}

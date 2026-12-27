@@ -795,8 +795,8 @@ function MatchupPageContent() {
     >
       <main className="flex-1 w-full bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 pt-2.5 sm:pt-6 pb-8 sm:pb-10 space-y-2.5 sm:space-y-4">
-          {/* Page Header: Title & Desktop 2-Tab Switcher (ẩn thanh tab trên Mobile vì đã có trên Bottom Nav) */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-2.5 pb-2 sm:pb-2.5 border-b border-slate-200 dark:border-slate-800">
+          {/* Page Header: Title & Desktop 2-Tab Switcher (ẩn hoàn toàn trên Mobile vì đã có trên Bottom Nav) */}
+          <div className="hidden md:flex md:flex-row md:items-center justify-between gap-2.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
             <div>
               <h1 className="text-base sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase">
                 {t("home_title", "Khắc Chế & Đội Hình Meta")}
@@ -852,7 +852,7 @@ function MatchupPageContent() {
 
           {/* Main Content Area: Giữ mount MetaTierListTab sau lần mở đầu để chuyển tab Khắc Chế ↔ Meta tức thì 0ms */}
           {hasMountedMeta && (
-            <div className={activeTab === "meta" ? "pt-2 block" : "hidden"}>
+            <div className={activeTab === "meta" ? "md:pt-2 block" : "hidden"}>
               <MetaTierListTab
                 onLoadToMatchup={handleLoadMetaToMatchup}
                 isActive={activeTab === "meta"}

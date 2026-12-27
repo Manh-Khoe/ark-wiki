@@ -96,6 +96,57 @@ interface MetaTierListTabProps {
   isActive?: boolean;
 }
 
+const META_CACHE_TTL_MS = 120_000;
+
+const metaModuleCache: {
+  gvg: MetaTeamItem[] | null;
+  arena: MetaTeamItem[] | null;
+  gvgTotalCount: number | null;
+  arenaTotalCount: number | null;
+  tacticalTags: TacticalTag[] | null;
+  lastFetchedAt: { gvg: number; arena: number };
+  lastSelectedMode: "gvg" | "arena";
+} = {
+  gvg: null,
+  arena: null,
+  gvgTotalCount: null,
+  arenaTotalCount: null,
+  tacticalTags: null,
+  lastFetchedAt: { gvg: 0, arena: 0 },
+  lastSelectedMode: "gvg",
+};
+
+function clearMetaModuleCache() {
+  metaModuleCache.gvg = null;
+  metaModuleCache.arena = null;
+  metaModuleCache.gvgTotalCount = null;
+  metaModuleCache.arenaTotalCount = null;
+  metaModuleCache.lastFetchedAt = { gvg: 0, arena: 0 };
+}
+
+function updateCachedCounterVotes(
+  mode: "gvg" | "arena",
+  counterId: string,
+  updater: (votes: number) => number
+) {
+  const list = metaModuleCache[mode];
+  if (!list) return;
+  metaModuleCache[mode] = list.map((team) => ({
+    ...team,
+    counters: team.counters.map((cnt) =>
+      cnt.id === counterId ? { ...cnt, votes: updater(cnt.votes || 0) } : cnt
+    ),
+  }));
+}
+
+let hasRegisteredModuleMetaListener = false;
+if (typeof window !== "undefined" && !hasRegisteredModuleMetaListener) {
+  hasRegisteredModuleMetaListener = true;
+  window.addEventListener("ark-meta-updated", () => {
+    clearMetaModuleCache();
+  });
+}
+
 export default function MetaTierListTab({
   onLoadToMatchup,
   isActive = true,
@@ -103,7 +154,9 @@ export default function MetaTierListTab({
   const router = useRouter();
   const { language, t, user } = useLanguage();
   const isVi = language === "vi";
-  const [selectedModeTab, setSelectedModeTab] = useState<"gvg" | "arena">("gvg");
+  const [selectedModeTab, setSelectedModeTab] = useState<"gvg" | "arena">(
+    () => metaModuleCache.lastSelectedMode
+  );
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTagFilter, setSelectedTagFilter] = useState<string>("all");
   const [metaSortBy, setMetaSortBy] = useState<
@@ -112,22 +165,32 @@ export default function MetaTierListTab({
   const INITIAL_VISIBLE_META = 15;
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_META);
   const [expandedTeamId, setExpandedTeamId] = useState<string | null>(null);
-  const [dynamicTeams, setDynamicTeams] = useState<MetaTeamItem[]>([]);
-  const [gvgTotalCount, setGvgTotalCount] = useState<number | null>(null);
-  const [arenaTotalCount, setArenaTotalCount] = useState<number | null>(null);
+  const [dynamicTeams, setDynamicTeams] = useState<MetaTeamItem[]>(
+    () => metaModuleCache[metaModuleCache.lastSelectedMode] ?? []
+  );
+  const [gvgTotalCount, setGvgTotalCount] = useState<number | null>(
+    () => metaModuleCache.gvgTotalCount
+  );
+  const [arenaTotalCount, setArenaTotalCount] = useState<number | null>(
+    () => metaModuleCache.arenaTotalCount
+  );
   const [metaRefreshTick, setMetaRefreshTick] = useState(0);
-  const teamsCacheRef = useRef<{
-    gvg: MetaTeamItem[] | null;
-    arena: MetaTeamItem[] | null;
-  }>({ gvg: null, arena: null });
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => metaModuleCache[metaModuleCache.lastSelectedMode] === null
+  );
   const [votedIds, setVotedIds] = useState<Set<string>>(new Set());
-  const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>([]);
+  const [tacticalTags, setTacticalTags] = useState<TacticalTag[]>(
+    () => metaModuleCache.tacticalTags ?? []
+  );
   const [votingId, setVotingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [loginPromptOpen, setLoginPromptOpen] = useState(false);
   const [loginPromptReason, setLoginPromptReason] = useState<"vote" | "gvg">("vote");
   const [pendingGvgPath, setPendingGvgPath] = useState<string | null>(null);
+
+  useEffect(() => {
+    metaModuleCache.lastSelectedMode = selectedModeTab;
+  }, [selectedModeTab]);
 
   const fetchModeCounts = useCallback(async () => {
     if (!isSupabaseConfigured) return;
@@ -142,21 +205,39 @@ export default function MetaTierListTab({
           .select("id", { count: "exact", head: true })
           .eq("mode", "arena"),
       ]);
-      if (typeof gvgRes.count === "number") setGvgTotalCount(gvgRes.count);
-      if (typeof arenaRes.count === "number") setArenaTotalCount(arenaRes.count);
+      if (typeof gvgRes.count === "number") {
+        metaModuleCache.gvgTotalCount = gvgRes.count;
+        setGvgTotalCount(gvgRes.count);
+      }
+      if (typeof arenaRes.count === "number") {
+        metaModuleCache.arenaTotalCount = arenaRes.count;
+        setArenaTotalCount(arenaRes.count);
+      }
     } catch {}
   }, []);
 
-  // Tải danh sách Tag động từ master_tags & số lượng đội hình GVG/Arena độc lập
+  // Tải danh sách Tag động từ master_tags & số lượng đội hình GVG/Arena độc lập (dùng cache module)
   useEffect(() => {
-    fetchMasterTags().then(setTacticalTags);
-    fetchModeCounts();
+    if (metaModuleCache.tacticalTags && metaModuleCache.tacticalTags.length > 0) {
+      setTacticalTags(metaModuleCache.tacticalTags);
+    } else {
+      fetchMasterTags().then((tags) => {
+        metaModuleCache.tacticalTags = tags;
+        setTacticalTags(tags);
+      });
+    }
+    if (
+      metaModuleCache.gvgTotalCount === null ||
+      metaModuleCache.arenaTotalCount === null
+    ) {
+      fetchModeCounts();
+    }
   }, [fetchModeCounts]);
 
-  // Lắng nghe sự kiện lưu/sửa/xóa counter để xóa cache và làm mới dữ liệu Meta
+  // Lắng nghe sự kiện lưu/sửa/xóa counter để xóa cache module và làm mới dữ liệu Meta
   useEffect(() => {
     const handleMetaUpdated = () => {
-      teamsCacheRef.current = { gvg: null, arena: null };
+      clearMetaModuleCache();
       fetchModeCounts();
       setMetaRefreshTick((prev) => prev + 1);
     };
@@ -225,6 +306,9 @@ export default function MetaTierListTab({
         ),
       }))
     );
+    updateCachedCounterVotes(selectedModeTab, counterId, (v) =>
+      Math.max(0, v + delta)
+    );
 
     try {
       const res = await toggleCounterVote(counterId, currentVotes, authorId);
@@ -246,6 +330,7 @@ export default function MetaTierListTab({
             ),
           }))
         );
+        updateCachedCounterVotes(selectedModeTab, counterId, () => currentVotes);
 
         if (res.error === "AUTH_REQUIRED") {
           setLoginPromptOpen(true);
@@ -268,6 +353,7 @@ export default function MetaTierListTab({
             ),
           }))
         );
+        updateCachedCounterVotes(selectedModeTab, counterId, () => res.newVotes!);
       }
     } catch {
       // Rollback
@@ -285,6 +371,7 @@ export default function MetaTierListTab({
           ),
         }))
       );
+      updateCachedCounterVotes(selectedModeTab, counterId, () => currentVotes);
       setToastMessage(
         isVi
           ? "Đã có lỗi xảy ra khi xử lý bình chọn!"
@@ -296,24 +383,31 @@ export default function MetaTierListTab({
     }
   };
 
-  // Fetch dữ liệu thực tế từ Supabase dựa trên mode đang chọn (cache riêng từng mode -> chuyển 0ms)
+  // Fetch dữ liệu thực tế từ Supabase dựa trên mode đang chọn (cache cấp module -> quay lại tức thì 0ms)
   useEffect(() => {
     let cancelled = false;
-    const cached = teamsCacheRef.current[selectedModeTab];
-    if (cached) {
+    const cached = metaModuleCache[selectedModeTab];
+    const isFresh =
+      cached !== null &&
+      Date.now() - metaModuleCache.lastFetchedAt[selectedModeTab] <= META_CACHE_TTL_MS;
+
+    if (cached !== null) {
       setDynamicTeams(cached);
       setIsLoading(false);
-      return;
+      if (isFresh) return;
     }
 
     async function fetchRealMeta() {
       if (!isSupabaseConfigured) {
         setDynamicTeams([]);
+        setIsLoading(false);
         return;
       }
 
       const modeToFetch = selectedModeTab;
-      setIsLoading(true);
+      if (cached === null) {
+        setIsLoading(true);
+      }
       try {
         // 1. Lấy danh sách từ bảng matchups theo mode đang chọn (kèm profiles của counter)
         let data: any[] | null = null;
@@ -568,21 +662,38 @@ export default function MetaTierListTab({
             };
           });
 
-          // Sắp xếp các matchup có nhiều giải pháp nhất lên đầu & lưu cache độc lập theo từng mode
+          // Sắp xếp các matchup có nhiều giải pháp nhất lên đầu & lưu cache cấp module độc lập theo từng mode
           mapped.sort((a, b) => (b.counterCount || 0) - (a.counterCount || 0));
-          teamsCacheRef.current[modeToFetch] = mapped;
+          metaModuleCache[modeToFetch] = mapped;
+          metaModuleCache.lastFetchedAt[modeToFetch] = Date.now();
           if (modeToFetch === "gvg") {
-            setGvgTotalCount((prev) => (prev === null ? mapped.length : Math.max(prev, mapped.length)));
+            const nextCount =
+              metaModuleCache.gvgTotalCount === null
+                ? mapped.length
+                : Math.max(metaModuleCache.gvgTotalCount, mapped.length);
+            metaModuleCache.gvgTotalCount = nextCount;
+            setGvgTotalCount(nextCount);
           } else {
-            setArenaTotalCount((prev) => (prev === null ? mapped.length : Math.max(prev, mapped.length)));
+            const nextCount =
+              metaModuleCache.arenaTotalCount === null
+                ? mapped.length
+                : Math.max(metaModuleCache.arenaTotalCount, mapped.length);
+            metaModuleCache.arenaTotalCount = nextCount;
+            setArenaTotalCount(nextCount);
           }
           if (!cancelled) {
             setDynamicTeams(mapped);
           }
         } else {
-          teamsCacheRef.current[modeToFetch] = [];
-          if (modeToFetch === "gvg") setGvgTotalCount(0);
-          else setArenaTotalCount(0);
+          metaModuleCache[modeToFetch] = [];
+          metaModuleCache.lastFetchedAt[modeToFetch] = Date.now();
+          if (modeToFetch === "gvg") {
+            metaModuleCache.gvgTotalCount = 0;
+            setGvgTotalCount(0);
+          } else {
+            metaModuleCache.arenaTotalCount = 0;
+            setArenaTotalCount(0);
+          }
           if (!cancelled) {
             setDynamicTeams([]);
           }
@@ -676,13 +787,46 @@ export default function MetaTierListTab({
 
   return (
     <div className="space-y-2.5 sm:space-y-3.5">
-      {/* Hàng 1: Công tắc GVG (X) / Arena (Y) tích hợp số lượng đội hình */}
+      {/* Hàng 1: Công tắc GVG (X) / Arena (Y) — phẳng gạch chân Cyan trên Mobile (< md), giữ pill trên Desktop (md:) */}
       <div className="flex items-center justify-between gap-2">
-        <div className="grid grid-cols-2 w-full sm:inline-flex sm:w-auto p-1 rounded-lg bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
+        {/* Mobile Flat Underline Tabs */}
+        <div className="grid grid-cols-2 w-full border-b border-slate-200 dark:border-slate-800 md:hidden">
           <button
             type="button"
             onClick={() => setSelectedModeTab("gvg")}
-            className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-md px-3 sm:px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+            className={`pb-2.5 pt-1 text-xs font-bold inline-flex items-center justify-center gap-1.5 border-b-2 transition-colors whitespace-nowrap ${
+              selectedModeTab === "gvg"
+                ? "border-cyan-500 text-cyan-600 dark:text-cyan-400"
+                : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            <Swords className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              GVG{gvgLabelCount !== null ? ` (${gvgLabelCount})` : ""}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSelectedModeTab("arena")}
+            className={`pb-2.5 pt-1 text-xs font-bold inline-flex items-center justify-center gap-1.5 border-b-2 transition-colors whitespace-nowrap ${
+              selectedModeTab === "arena"
+                ? "border-cyan-500 text-cyan-600 dark:text-cyan-400"
+                : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+            }`}
+          >
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              Arena{arenaLabelCount !== null ? ` (${arenaLabelCount})` : ""}
+            </span>
+          </button>
+        </div>
+
+        {/* Desktop Pill Tabs (giữ nguyên) */}
+        <div className="hidden md:inline-flex w-auto p-1 rounded-lg bg-slate-200/80 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-800 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSelectedModeTab("gvg")}
+            className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-md px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
               selectedModeTab === "gvg"
                 ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
@@ -696,7 +840,7 @@ export default function MetaTierListTab({
           <button
             type="button"
             onClick={() => setSelectedModeTab("arena")}
-            className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-md px-3 sm:px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+            className={`min-h-[36px] flex items-center justify-center gap-1.5 rounded-md px-4 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
               selectedModeTab === "arena"
                 ? "bg-white text-cyan-700 shadow-xs dark:bg-cyan-600 dark:text-white"
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"

@@ -721,7 +721,7 @@ function TowerCard({
   const bottomHasData = hasRoundData(data.bottomAllies, data.bottomEnemies, data.bottomResults);
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-3 sm:p-4 mb-4 transition-colors duration-150">
+    <div className="bg-transparent md:bg-white dark:md:bg-slate-900 rounded-none md:rounded-xl border-0 md:border md:border-slate-200 dark:md:border-slate-800 p-0 md:p-4 mb-4 transition-colors duration-150">
       {/* HEADER THÁP MOBILE (< md): gọn 1 hàng, bỏ trùng lặp nút */}
       <div className="flex md:hidden items-center justify-between gap-2 mb-2.5 pb-2 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2 min-w-0">
@@ -758,7 +758,7 @@ function TowerCard({
       {/* HEADER THÁP DESKTOP (>= md): giữ đầy đủ nút thao tác */}
       <div className="hidden md:flex items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2">
-          <div className="w-1.5 h-5 bg-[#2563eb] dark:bg-cyan-500 rounded-full"></div>
+          <div className="w-1.5 h-5 bg-cyan-500 rounded-full"></div>
           <h2 className="text-[17px] font-bold text-[#1e3a8a] dark:text-cyan-400 m-0">
             {towerLabel}
           </h2>
@@ -774,7 +774,7 @@ function TowerCard({
             type="button"
             onClick={handleCalculate}
             disabled={isCalculating}
-            className="min-h-[38px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
+            className="min-h-[38px] flex items-center justify-center bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
           >
             {isCalculating ? (isVi ? "Đang tính..." : "Calculating...") : t("gvg_calculate", "Tính Tốc Độ")}
           </button>
@@ -1196,7 +1196,7 @@ function TowerCard({
               <td className="p-1.5 text-center">
                 <input
                   type="checkbox"
-                  className="w-[17px] h-[17px] accent-[#2563eb] dark:accent-cyan-500"
+                  className="w-[17px] h-[17px] accent-cyan-600 dark:accent-cyan-500"
                   checked={extra.hasImmunity}
                   onChange={(e) => updateExtra({ ...extra, hasImmunity: e.target.checked })}
                 />
@@ -1281,7 +1281,7 @@ function TowerCard({
                 <label className="col-span-3 min-h-[34px] flex items-center justify-end gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
                   <input
                     type="checkbox"
-                    className="w-[15px] h-[15px] accent-[#2563eb] dark:accent-cyan-500 shrink-0"
+                    className="w-[15px] h-[15px] accent-cyan-600 dark:accent-cyan-500 shrink-0"
                     checked={extra.hasImmunity}
                     onChange={(e) => updateExtra({ ...extra, hasImmunity: e.target.checked })}
                   />
@@ -1338,7 +1338,7 @@ function TowerCard({
                 type="button"
                 onClick={handleCalculate}
                 disabled={isCalculating}
-                className={`${currentUser ? "col-span-2 sm:col-span-1" : ""} min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50`}
+                className={`${currentUser ? "col-span-2 sm:col-span-1" : ""} min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50`}
               >
                 {isCalculating
                   ? isVi
@@ -2044,9 +2044,13 @@ export default function GVGCalculator() {
         </div>
       )}
 
-      {/* TOP HEADER & THANH ĐIỀU KHIỂN THÁP */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-3 sm:mb-4 gap-2.5 sm:gap-3">
-        <div>
+      {/* TOP HEADER & THANH ĐIỀU KHIỂN THÁP (ẩn tiêu đề & mô tả trên Mobile để vào thẳng bảng tính) */}
+      <div
+        className={`${
+          towersWithDataCount >= 2 ? "flex" : "hidden md:flex"
+        } flex-col lg:flex-row justify-between items-start lg:items-end mb-3 sm:mb-4 gap-2.5 sm:gap-3`}
+      >
+        <div className="hidden md:block">
           <h1 className="text-[18px] sm:text-[20px] m-0 tracking-tight font-bold text-[#172033] dark:text-white flex items-center gap-2">
             {t("gvg_title", "Ark Re:Code GVG - Tính tốc độ")}
           </h1>
@@ -2061,7 +2065,7 @@ export default function GVGCalculator() {
             <button
               type="button"
               onClick={handleCalculateAll}
-              className="min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-[#2563eb] hover:bg-blue-700 dark:bg-cyan-600 dark:hover:bg-cyan-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
+              className="min-h-[38px] sm:min-h-[40px] flex items-center justify-center bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap"
             >
               {t("gvg_calc_all", "Tính tất cả")}
             </button>
@@ -2076,41 +2080,35 @@ export default function GVGCalculator() {
         )}
       </div>
 
-      {/* MOBILE 4-TOWER QUICK TABS (1 hàng gọn: Trên | Giữa | Dưới | Chính + chấm dữ liệu) */}
-      <div className="md:hidden p-1 mb-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <div className="grid grid-cols-4 gap-1 w-full">
-          {ALL_TOWERS.map((tower) => {
-            const isActive = activeMobileTower === tower.id;
-            const hasData = hasTowerData(towersData[tower.id]);
-            return (
-              <button
-                key={tower.id}
-                type="button"
-                onClick={() => {
-                  setActiveMobileTower(tower.id);
-                  if (!openTowerIds.includes(tower.id)) {
-                    setOpenTowerIds((prev) => [...prev, tower.id]);
-                  }
-                  setCollapsedTowerIds((prev) => prev.filter((id) => id !== tower.id));
-                }}
-                className={`min-h-[36px] px-1.5 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
-                  isActive
-                    ? "bg-cyan-600 text-white shadow-2xs"
-                    : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                }`}
-              >
-                <span>{isVi ? tower.shortName : tower.shortNameEn}</span>
-                {hasData && (
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                      isActive ? "bg-white" : "bg-cyan-500"
-                    }`}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+      {/* MOBILE 4-TOWER QUICK TABS (phẳng gạch chân Cyan full-width: Trên | Giữa | Dưới | Chính + chấm dữ liệu) */}
+      <div className="md:hidden grid grid-cols-4 w-full border-b border-slate-200 dark:border-slate-800 mb-3">
+        {ALL_TOWERS.map((tower) => {
+          const isActive = activeMobileTower === tower.id;
+          const hasData = hasTowerData(towersData[tower.id]);
+          return (
+            <button
+              key={tower.id}
+              type="button"
+              onClick={() => {
+                setActiveMobileTower(tower.id);
+                if (!openTowerIds.includes(tower.id)) {
+                  setOpenTowerIds((prev) => [...prev, tower.id]);
+                }
+                setCollapsedTowerIds((prev) => prev.filter((id) => id !== tower.id));
+              }}
+              className={`pb-2.5 pt-1 text-xs font-bold inline-flex items-center justify-center gap-1 border-b-2 transition-colors whitespace-nowrap ${
+                isActive
+                  ? "border-cyan-500 text-cyan-600 dark:text-cyan-400"
+                  : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+              }`}
+            >
+              <span>{isVi ? tower.shortName : tower.shortNameEn}</span>
+              {hasData && (
+                <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 shrink-0" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* DESKTOP 4-TOWER SELECTOR (giữ nguyên mở song song nhiều tháp) */}
@@ -2142,7 +2140,7 @@ export default function GVGCalculator() {
                 }}
                 className={`min-h-[40px] w-full px-3 py-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1.5 border ${
                   isOpen
-                    ? "bg-[#2563eb] text-white border-transparent dark:bg-cyan-600"
+                    ? "bg-cyan-600 text-white border-transparent"
                     : "bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
@@ -2177,7 +2175,7 @@ export default function GVGCalculator() {
                   setOpenTowerIds([tw.id]);
                   setActiveMobileTower(tw.id);
                 }}
-                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-[#2563eb] hover:bg-blue-700 text-white transition-all shadow-xs"
+                className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition-all shadow-xs"
               >
                 + {isVi ? `Mở ${tw.name}` : `Open ${tw.nameEn}`}
               </button>

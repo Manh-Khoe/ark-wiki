@@ -254,7 +254,7 @@ export default function LeaderboardPage() {
                 <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin text-cyan-500" : ""}`} />
               </button>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            <p className="hidden md:block text-xs text-slate-500 dark:text-slate-400 mt-1">
               {isVi
                 ? "Vinh danh các thành viên đóng góp nhiều giải pháp giải mã tháp thủ xuất sắc nhất"
                 : "Honoring top tacticians contributing the best counter solutions"}

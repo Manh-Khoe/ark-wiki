@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { User } from "@supabase/supabase-js";
@@ -79,6 +79,8 @@ export default function CounterList({
   const [votedIds, setVotedIds] = useState<string[]>([]);
   const [votingId, setVotingId] = useState<string | null>(null);
   const [localVoteCounts, setLocalVoteCounts] = useState<Record<string, number>>({});
+  const [orderedIds, setOrderedIds] = useState<string[]>([]);
+  const lastOrderContextRef = useRef({ defenseHash: "", sortBy: "", idKey: "" });
   const [appliedId, setAppliedId] = useState<string | null>(null);
   const [sortBy, setSortBy] = useState<"helpful" | "newest">("helpful");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -97,24 +99,88 @@ export default function CounterList({
   const [submittingChallenge, setSubmittingChallenge] = useState(false);
   const [challengeFormError, setChallengeFormError] = useState<string | null>(null);
 
+  const computeSortedIds = useCallback(
+    (
+      list: CounterRecord[],
+      modeSort: "helpful" | "newest",
+      voteMap: Record<string, number>
+    ): string[] => {
+      const copy = [...list];
+      if (modeSort === "newest") {
+        copy.sort((a, b) => {
+          const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          if (tB !== tA) return tB - tA;
+          return (voteMap[b.id] ?? b.votes ?? 0) - (voteMap[a.id] ?? a.votes ?? 0);
+        });
+      } else {
+        copy.sort((a, b) => {
+          const vDiff =
+            (voteMap[b.id] ?? b.votes ?? 0) - (voteMap[a.id] ?? a.votes ?? 0);
+          if (vDiff !== 0) return vDiff;
+          const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+          const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+          return tB - tA;
+        });
+      }
+      return copy.map((c) => c.id);
+    },
+    []
+  );
+
+  const defenseHash = useMemo(() => {
+    if (!isReadyToSearch) return "";
+    if (defenseTeamSlots && defenseTeamSlots.length > 0) {
+      return generateMatchupHash(defenseTeamSlots.map((c) => c?.name || ""));
+    }
+    return generateMatchupHash(defenseTeamNames || []);
+  }, [isReadyToSearch, defenseTeamSlots, defenseTeamNames]);
+
+  useEffect(() => {
+    const idKey = counters.map((c) => c.id).sort().join(",");
+    const prev = lastOrderContextRef.current;
+
+    if (defenseHash !== prev.defenseHash) {
+      setLocalVoteCounts({});
+      setOrderedIds(computeSortedIds(counters, sortBy, {}));
+      lastOrderContextRef.current = { defenseHash, sortBy, idKey };
+      return;
+    }
+
+    if (sortBy !== prev.sortBy || idKey !== prev.idKey) {
+      setOrderedIds(computeSortedIds(counters, sortBy, localVoteCounts));
+      lastOrderContextRef.current = { defenseHash, sortBy, idKey };
+    }
+    // Không tự re-sort khi chỉ đổi votes (cùng defenseHash, sortBy và idKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counters, sortBy, defenseHash, computeSortedIds]);
+
   const sortedCounters = useMemo(() => {
-    const copy = [...counters];
-    if (sortBy === "newest") {
-      return copy.sort((a, b) => {
-        const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
-        const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
-        if (tB !== tA) return tB - tA;
-        return (b.votes ?? 0) - (a.votes ?? 0);
+    if (counters.length === 0) return [];
+    const byId = new Map<string, CounterRecord>();
+    counters.forEach((c) => byId.set(c.id, c));
+
+    const result: CounterRecord[] = [];
+    const seen = new Set<string>();
+    orderedIds.forEach((id) => {
+      const item = byId.get(id);
+      if (item) {
+        result.push(item);
+        seen.add(id);
+      }
+    });
+
+    if (result.length < counters.length) {
+      const remaining = counters.filter((c) => !seen.has(c.id));
+      const fallbackIds = computeSortedIds(remaining, sortBy, localVoteCounts);
+      fallbackIds.forEach((id) => {
+        const item = byId.get(id);
+        if (item) result.push(item);
       });
     }
-    return copy.sort((a, b) => {
-      const vDiff = (b.votes ?? 0) - (a.votes ?? 0);
-      if (vDiff !== 0) return vDiff;
-      const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
-      const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
-      return tB - tA;
-    });
-  }, [counters, sortBy]);
+
+    return result;
+  }, [counters, orderedIds, sortBy, localVoteCounts, computeSortedIds]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -130,14 +196,6 @@ export default function CounterList({
     }
     fetchUserVotedCounterIds(userId).then(setVotedIds);
   }, [userId]);
-
-  const defenseHash = useMemo(() => {
-    if (!isReadyToSearch) return "";
-    if (defenseTeamSlots && defenseTeamSlots.length > 0) {
-      return generateMatchupHash(defenseTeamSlots.map((c) => c?.name || ""));
-    }
-    return generateMatchupHash(defenseTeamNames || []);
-  }, [isReadyToSearch, defenseTeamSlots, defenseTeamNames]);
 
   const loadOpenChallenge = useCallback(async () => {
     if (!defenseHash || !isSupabaseConfigured) {
@@ -375,14 +433,13 @@ export default function CounterList({
           );
         }
       } else {
-        // Cập nhật số vote chính xác từ server
+        // Cập nhật số vote chính xác từ server tại chỗ (không re-sort gây nhảy bài)
         if (typeof res.newVotes === "number") {
           setLocalVoteCounts((prev) => ({
             ...prev,
             [counter.id]: res.newVotes!,
           }));
         }
-        if (onRefresh) onRefresh();
       }
     } catch (err: any) {
       // Rollback nếu có exception

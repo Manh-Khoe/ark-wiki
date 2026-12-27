@@ -1887,7 +1887,7 @@ export default function GVGMatchupTab({
                 )}
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-nowrap md:flex-wrap items-center gap-1.5 w-full md:w-auto overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
               {tacticalTags.map((tag) => {
                 const isSelected = selectedTags.includes(tag.label);
                 return (
@@ -1896,7 +1896,7 @@ export default function GVGMatchupTab({
                     type="button"
                     onClick={() => toggleTag(tag.label)}
                     style={isSelected ? tag.customActiveStyle : tag.customStyle}
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border transition-all active:scale-95 select-none ${
+                    className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10.5px] font-bold border transition-all active:scale-95 select-none ${
                       isSelected
                         ? tag.activeClass
                         : `${tag.bgClass} ${tag.textClass} ${tag.borderClass} hover:opacity-85`
