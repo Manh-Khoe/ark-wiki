@@ -1935,6 +1935,23 @@ export default function GVGMatchupTab({
           </div>
         )}
 
+        {/* Expandable Strategy Note (Mobile: mở ngay dưới hàng Tag Chiến Thuật / Ghi chú ▾) */}
+        {showNote && (
+          <div className="md:hidden mt-1 mb-2 animate-in fade-in slide-in-from-top-1 duration-150">
+            <textarea
+              rows={2}
+              value={strategyNote}
+              onChange={(e) => setStrategyNote(e.target.value)}
+              placeholder={
+                isVi
+                  ? "Ghi chú chiến thuật (ví dụ: Thứ tự kỹ năng, dồn sát thương mục tiêu chủ lực, lưu ý xếp đội hình)..."
+                  : "Strategy note (e.g. skill turn order, speed tuning, priority target)..."
+              }
+              className="w-full rounded-lg border border-slate-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 p-2.5 text-xs outline-none transition focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-xs"
+            />
+          </div>
+        )}
+
         {/* Main Slots Area: 3 Slots (GVG) hoặc 4 Slots (Arena) */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4">
           {/* Left: Slots ĐỘI HÌNH PHÒNG THỦ */}
@@ -2017,9 +2034,9 @@ export default function GVGMatchupTab({
           </div>
         </div>
 
-        {/* Expandable Strategy Note */}
+        {/* Expandable Strategy Note (Desktop: giữ nguyên vị trí bên dưới 2 đội hình) */}
         {showNote && (
-          <div className="mt-3 pt-3 border-t border-slate-200 dark:border-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="hidden md:block mt-3 pt-3 border-t border-slate-200 dark:border-gray-800 animate-in fade-in slide-in-from-top-1 duration-150">
             <textarea
               rows={2}
               value={strategyNote}

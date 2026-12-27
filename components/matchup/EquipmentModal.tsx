@@ -11,7 +11,6 @@ import {
   getGearById,
   getElementConfig,
 } from "@/data/mockCharacters";
-import { RoleIconBadge, ElementIconBadge } from "./CharacterCard";
 import {
   X,
   Check,
@@ -275,6 +274,15 @@ export default function EquipmentModal({
   const twoPieceGears = GEARS.filter((g) => g.requires === 2);
   const activeBondData = getBondById(selectedBond);
 
+  const getElementIconSrc = (element: string) => {
+    const normalized = (element || "").toLowerCase();
+    if (normalized.includes("water") || normalized.includes("thủy")) return "/icons/water.png";
+    if (normalized.includes("nature") || normalized.includes("mộc")) return "/icons/nature.png";
+    if (normalized.includes("light") || normalized.includes("quang")) return "/icons/light.png";
+    if (normalized.includes("dark") || normalized.includes("ám")) return "/icons/dark.png";
+    return "/icons/flame.png";
+  };
+
   // Safe early return AFTER all hooks and derived variables have executed
   if (!isOpen || !character) return null;
 
@@ -287,7 +295,7 @@ export default function EquipmentModal({
         {/* Header with Character Info (thu gọn trên Mobile) */}
         <div className="flex items-center justify-between gap-2 min-w-0 px-3.5 py-2.5 sm:px-5 sm:py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3.5 flex-1 min-w-0">
-            {/* Character Avatar Miniature */}
+            {/* Character Avatar Miniature (sạch 100% không đè icon lên khuôn mặt nhân vật) */}
             <div className="relative h-10 w-10 sm:h-12 sm:w-12 rounded-lg overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900 shrink-0">
               {character.avatarUrl || character.name ? (
                 <img
@@ -298,12 +306,16 @@ export default function EquipmentModal({
               ) : (
                 <div className="h-full w-full bg-slate-800" />
               )}
-              <RoleIconBadge role={character.role} />
-              <ElementIconBadge element={character.element} />
             </div>
 
             <div className="min-w-0">
               <div className="flex items-center flex-wrap gap-1 sm:gap-2">
+                <img
+                  src={getElementIconSrc(character.element)}
+                  alt={getElementConfig(character.element).label}
+                  className="h-4 w-4 shrink-0"
+                  style={{ objectFit: "contain", imageRendering: "crisp-edges" }}
+                />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
                   {character.name}
                 </h3>

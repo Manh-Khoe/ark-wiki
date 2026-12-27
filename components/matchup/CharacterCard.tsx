@@ -44,13 +44,13 @@ export function RoleIconBadge({ role }: { role: string }) {
   }
 
   return (
-    <div className="absolute top-1 left-1 z-10 flex h-5 w-5 items-center justify-center rounded-[4px] bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 shadow-xs p-0.5 pointer-events-none">
+    <div className="absolute top-0.5 left-0.5 sm:top-1 sm:left-1 z-10 flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-[4px] bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 shadow-xs p-0.5 pointer-events-none">
       <img
         src={iconPath}
         alt={label}
         width={14}
         height={14}
-        className="w-3.5 h-3.5 dark:invert"
+        className="w-3 h-3 sm:w-3.5 sm:h-3.5 dark:invert"
         style={{ objectFit: "contain", imageRendering: "crisp-edges" }}
       />
     </div>
@@ -77,13 +77,13 @@ export function ElementIconBadge({ element }: { element: string }) {
   }
 
   return (
-    <div className="absolute top-1 right-1 z-10 flex h-5 w-5 items-center justify-center rounded-full shadow-xs p-0.5 pointer-events-none">
+    <div className="absolute top-0.5 right-0.5 sm:top-1 sm:right-1 z-10 flex h-4 w-4 sm:h-5 sm:w-5 items-center justify-center rounded-full shadow-xs p-0.5 pointer-events-none">
       <img
         src={iconPath}
         alt={label}
         width={14}
         height={14}
-        className="w-3.5 h-3.5"
+        className="w-3 h-3 sm:w-3.5 sm:h-3.5"
         style={{ objectFit: "contain", imageRendering: "crisp-edges" }}
       />
     </div>
@@ -268,7 +268,7 @@ function CharacterCard({
         )}&backgroundColor=0f172a`;
 
   const sizeClasses = fluidOnMobile
-    ? "w-full sm:w-20"
+    ? "w-full md:w-20"
     : {
         sm: "w-14 sm:w-16",
         md: "w-16 sm:w-20",
@@ -329,10 +329,10 @@ function CharacterCard({
               onRemove();
             }}
             className={`absolute -top-1.5 -right-1.5 z-30 flex items-center justify-center rounded-full bg-rose-500 text-white shadow-md hover:bg-rose-600 transition-colors ${
-              fluidOnMobile ? "h-4 w-4 sm:h-5 sm:w-5" : "h-5 w-5"
+              fluidOnMobile ? "h-4 w-4 md:h-5 md:w-5" : "h-5 w-5"
             }`}
           >
-            <X className={fluidOnMobile ? "h-2.5 w-2.5 sm:h-3 sm:w-3 stroke-[3]" : "h-3 w-3 stroke-[3]"} />
+            <X className={fluidOnMobile ? "h-2.5 w-2.5 md:h-3 md:w-3 stroke-[3]" : "h-3 w-3 stroke-[3]"} />
           </button>
         )}
 
@@ -414,7 +414,7 @@ function CharacterCard({
           title={character.name}
           className={`mt-1 w-full text-center whitespace-nowrap leading-tight tracking-tight font-medium transition-colors block overflow-hidden ${
             fluidOnMobile
-              ? "text-[10px] sm:text-xs"
+              ? "text-[10px] md:text-xs"
               : size === "sm"
               ? "text-[10px] sm:text-[10.5px]"
               : "text-[11px] sm:text-xs"

@@ -38,22 +38,58 @@ import BackToTopButton from "@/components/ui/BackToTopButton";
 import { HallOfFameIcon } from "@/components/icons/GameIcons";
 import ScoringRulesModal from "@/components/ui/ScoringRulesModal";
 
+const LEADERBOARD_CACHE_TTL_MS = 120_000;
+const leaderboardModuleCache: {
+  data: ContributorLeaderboardItem[] | null;
+  lastFetchedAt: number;
+} = {
+  data: null,
+  lastFetchedAt: 0,
+};
+
+let hasLeaderboardCacheListeners = false;
+if (typeof window !== "undefined" && !hasLeaderboardCacheListeners) {
+  hasLeaderboardCacheListeners = true;
+  const clearCache = () => {
+    leaderboardModuleCache.data = null;
+    leaderboardModuleCache.lastFetchedAt = 0;
+  };
+  window.addEventListener("ark-profile-updated", clearCache);
+  window.addEventListener("ark-meta-updated", clearCache);
+  window.addEventListener("ark-challenges-updated", clearCache);
+}
+
 export default function LeaderboardPage() {
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [leaderboard, setLeaderboard] = useState<ContributorLeaderboardItem[]>([]);
+  const [leaderboard, setLeaderboard] = useState<ContributorLeaderboardItem[]>(
+    () => leaderboardModuleCache.data ?? []
+  );
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => leaderboardModuleCache.data === null
+  );
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [scoringModalOpen, setScoringModalOpen] = useState(false);
 
-  const fetchLeaderboard = async () => {
+  const fetchLeaderboard = async (force = false) => {
     if (!isSupabaseConfigured) {
       setIsLoading(false);
       return;
     }
 
-    setIsLoading(true);
+    const hasCache = leaderboardModuleCache.data !== null;
+    const isFresh =
+      hasCache &&
+      Date.now() - leaderboardModuleCache.lastFetchedAt <= LEADERBOARD_CACHE_TTL_MS;
+
+    if (!force && hasCache) {
+      setLeaderboard(leaderboardModuleCache.data!);
+      setIsLoading(false);
+      if (isFresh) return;
+    } else if (!hasCache) {
+      setIsLoading(true);
+    }
     try {
       const { data, error } = await supabase
         .from("contributor_leaderboard")
@@ -172,6 +208,8 @@ export default function LeaderboardPage() {
         })
         .sort((a, b) => b.total_points - a.total_points);
 
+      leaderboardModuleCache.data = normalized;
+      leaderboardModuleCache.lastFetchedAt = Date.now();
       setLeaderboard(normalized);
     } catch (err) {
       console.error("Lỗi fetchLeaderboard:", err);
@@ -181,7 +219,16 @@ export default function LeaderboardPage() {
   };
 
   useEffect(() => {
-    fetchLeaderboard();
+    fetchLeaderboard(false);
+
+    const handleInvalidate = () => {
+      leaderboardModuleCache.data = null;
+      leaderboardModuleCache.lastFetchedAt = 0;
+      fetchLeaderboard(true);
+    };
+    window.addEventListener("ark-profile-updated", handleInvalidate);
+    window.addEventListener("ark-meta-updated", handleInvalidate);
+    window.addEventListener("ark-challenges-updated", handleInvalidate);
 
     if (isSupabaseConfigured) {
       supabase.auth.getSession().then(({ data: { session } }) => {
@@ -198,8 +245,16 @@ export default function LeaderboardPage() {
 
       return () => {
         subscription.unsubscribe();
+        window.removeEventListener("ark-profile-updated", handleInvalidate);
+        window.removeEventListener("ark-meta-updated", handleInvalidate);
+        window.removeEventListener("ark-challenges-updated", handleInvalidate);
       };
     }
+    return () => {
+      window.removeEventListener("ark-profile-updated", handleInvalidate);
+      window.removeEventListener("ark-meta-updated", handleInvalidate);
+      window.removeEventListener("ark-challenges-updated", handleInvalidate);
+    };
   }, []);
 
   const myIndex = currentUser
@@ -244,7 +299,7 @@ export default function LeaderboardPage() {
               {/* Nút làm mới gọn cùng hàng tiêu đề trên Mobile (< sm) */}
               <button
                 type="button"
-                onClick={fetchLeaderboard}
+                onClick={() => fetchLeaderboard(true)}
                 disabled={isLoading}
                 className="sm:hidden min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 shrink-0"
                 title={isVi ? "Làm mới bảng xếp hạng" : "Refresh leaderboard"}
@@ -272,7 +327,7 @@ export default function LeaderboardPage() {
 
             <button
               type="button"
-              onClick={fetchLeaderboard}
+              onClick={() => fetchLeaderboard(true)}
               disabled={isLoading}
               className="hidden sm:inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 whitespace-nowrap"
               title={isVi ? "Làm mới bảng xếp hạng" : "Refresh leaderboard"}

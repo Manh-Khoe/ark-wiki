@@ -75,6 +75,30 @@ interface InlineCounterItem {
   offenseTeam: EquippedCharacter[];
 }
 
+const CHALLENGES_CACHE_TTL_MS = 60_000;
+const challengesModuleCache: {
+  challenges: ChallengeRecord[] | null;
+  counterCountMap: Record<string, number>;
+  config: ChallengeConfig;
+  userId: string | null;
+  lastFetchedAt: number;
+} = {
+  challenges: null,
+  counterCountMap: {},
+  config: DEFAULT_CHALLENGE_CONFIG,
+  userId: null,
+  lastFetchedAt: 0,
+};
+
+let hasChallengesCacheListener = false;
+if (typeof window !== "undefined" && !hasChallengesCacheListener) {
+  hasChallengesCacheListener = true;
+  window.addEventListener("ark-challenges-updated", () => {
+    challengesModuleCache.challenges = null;
+    challengesModuleCache.lastFetchedAt = 0;
+  });
+}
+
 export default function ChallengesPage() {
   const { language, user, userRole, t } = useLanguage();
   const isVi = language === "vi";
@@ -83,8 +107,16 @@ export default function ChallengesPage() {
     Boolean(currentUserId) &&
     (userRole === "contributor" || userRole === "admin");
 
-  const [challenges, setChallenges] = useState<ChallengeRecord[]>([]);
-  const [counterCountMap, setCounterCountMap] = useState<Record<string, number>>({});
+  const hasMatchingCache =
+    challengesModuleCache.challenges !== null &&
+    challengesModuleCache.userId === currentUserId;
+
+  const [challenges, setChallenges] = useState<ChallengeRecord[]>(() =>
+    hasMatchingCache ? challengesModuleCache.challenges! : []
+  );
+  const [counterCountMap, setCounterCountMap] = useState<Record<string, number>>(() =>
+    hasMatchingCache ? challengesModuleCache.counterCountMap : {}
+  );
   const [expandedChallengeId, setExpandedChallengeId] = useState<string | null>(null);
   const [countersByMatchup, setCountersByMatchup] = useState<
     Record<string, InlineCounterItem[]>
@@ -92,9 +124,11 @@ export default function ChallengesPage() {
   const [loadingMatchupCounters, setLoadingMatchupCounters] = useState<
     Record<string, boolean>
   >({});
-  const [config, setConfig] = useState<ChallengeConfig>(DEFAULT_CHALLENGE_CONFIG);
-  const [isLoading, setIsLoading] = useState(true);
-  const hasLoadedRef = useRef(false);
+  const [config, setConfig] = useState<ChallengeConfig>(() =>
+    hasMatchingCache ? challengesModuleCache.config : DEFAULT_CHALLENGE_CONFIG
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(() => !hasMatchingCache);
+  const hasLoadedRef = useRef<boolean>(hasMatchingCache);
 
   // Filters & Pagination
   const [statusTab, setStatusTab] = useState<StatusFilter>("open");
@@ -124,12 +158,27 @@ export default function ChallengesPage() {
   );
 
   const fetchChallenges = useCallback(
-    async (silent = false) => {
+    async (silent = false, force = false) => {
       if (!isSupabaseConfigured) {
         setIsLoading(false);
         return;
       }
-      if (!silent && !hasLoadedRef.current) {
+
+      const cacheValidForUser =
+        challengesModuleCache.challenges !== null &&
+        challengesModuleCache.userId === currentUserId;
+      const isFresh =
+        cacheValidForUser &&
+        Date.now() - challengesModuleCache.lastFetchedAt <= CHALLENGES_CACHE_TTL_MS;
+
+      if (!force && cacheValidForUser) {
+        setChallenges(challengesModuleCache.challenges!);
+        setCounterCountMap(challengesModuleCache.counterCountMap);
+        setConfig(challengesModuleCache.config);
+        setIsLoading(false);
+        hasLoadedRef.current = true;
+        if (isFresh) return;
+      } else if (!silent && !hasLoadedRef.current && !cacheValidForUser) {
         setIsLoading(true);
       }
 
@@ -146,7 +195,13 @@ export default function ChallengesPage() {
 
         const rawChallenges = chRes.data || [];
         if (chRes.error || rawChallenges.length === 0) {
+          challengesModuleCache.challenges = [];
+          challengesModuleCache.counterCountMap = {};
+          challengesModuleCache.config = cfg;
+          challengesModuleCache.userId = currentUserId;
+          challengesModuleCache.lastFetchedAt = Date.now();
           setChallenges([]);
+          setCounterCountMap({});
           hasLoadedRef.current = true;
           return;
         }
@@ -256,6 +311,11 @@ export default function ChallengesPage() {
           };
         });
 
+        challengesModuleCache.challenges = hydrated;
+        challengesModuleCache.counterCountMap = countMap;
+        challengesModuleCache.config = cfg;
+        challengesModuleCache.userId = currentUserId;
+        challengesModuleCache.lastFetchedAt = Date.now();
         setChallenges(hydrated);
         hasLoadedRef.current = true;
       } catch (err) {
@@ -268,11 +328,15 @@ export default function ChallengesPage() {
   );
 
   useEffect(() => {
-    fetchChallenges(hasLoadedRef.current);
+    fetchChallenges(hasLoadedRef.current, false);
   }, [fetchChallenges]);
 
   useEffect(() => {
-    const onUpdated = () => fetchChallenges(true);
+    const onUpdated = () => {
+      challengesModuleCache.challenges = null;
+      challengesModuleCache.lastFetchedAt = 0;
+      fetchChallenges(true, true);
+    };
     window.addEventListener("ark-challenges-updated", onUpdated);
     return () => window.removeEventListener("ark-challenges-updated", onUpdated);
   }, [fetchChallenges]);
@@ -536,10 +600,10 @@ export default function ChallengesPage() {
     const prevBoosted = challenge.has_boosted;
     const prevCount = challenge.boosts_count;
 
-    // Optimistic UI
+    // Optimistic UI (đồng bộ luôn vào module cache)
     setBoostingId(challenge.id);
-    setChallenges((prev) =>
-      prev.map((item) =>
+    setChallenges((prev) => {
+      const next = prev.map((item) =>
         item.id === challenge.id
           ? {
               ...item,
@@ -547,8 +611,12 @@ export default function ChallengesPage() {
               boosts_count: Math.max(0, prevCount + (prevBoosted ? -1 : 1)),
             }
           : item
-      )
-    );
+      );
+      if (challengesModuleCache.userId === currentUserId) {
+        challengesModuleCache.challenges = next;
+      }
+      return next;
+    });
 
     const res = await toggleChallengeBoost(
       challenge.id,
@@ -559,13 +627,17 @@ export default function ChallengesPage() {
     setBoostingId(null);
     if (!res.success) {
       // Rollback
-      setChallenges((prev) =>
-        prev.map((item) =>
+      setChallenges((prev) => {
+        const next = prev.map((item) =>
           item.id === challenge.id
             ? { ...item, has_boosted: prevBoosted, boosts_count: prevCount }
             : item
-        )
-      );
+        );
+        if (challengesModuleCache.userId === currentUserId) {
+          challengesModuleCache.challenges = next;
+        }
+        return next;
+      });
       showToast(res.error || "Không thể cập nhật +1 Cần giải", "error");
     }
   };
@@ -579,13 +651,17 @@ export default function ChallengesPage() {
       });
       if (error) throw error;
 
-      setChallenges((prev) =>
-        prev.map((item) =>
+      setChallenges((prev) => {
+        const next = prev.map((item) =>
           item.id === confirmCloseTarget.id
-            ? { ...item, status: "closed" }
+            ? { ...item, status: "closed" as const }
             : item
-        )
-      );
+        );
+        if (challengesModuleCache.userId === currentUserId) {
+          challengesModuleCache.challenges = next;
+        }
+        return next;
+      });
       setConfirmCloseTarget(null);
       window.dispatchEvent(new CustomEvent("ark-challenges-updated"));
       showToast(
@@ -615,7 +691,7 @@ export default function ChallengesPage() {
               {/* Mobile quick refresh icon inline with title (balanced like /leaderboard) */}
               <button
                 type="button"
-                onClick={() => fetchChallenges(true)}
+                onClick={() => fetchChallenges(true, true)}
                 className="sm:hidden min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 shrink-0"
                 title={isVi ? "Làm mới danh sách" : "Refresh list"}
                 aria-label={isVi ? "Làm mới danh sách" : "Refresh list"}
@@ -661,7 +737,7 @@ export default function ChallengesPage() {
 
             <button
               type="button"
-              onClick={() => fetchChallenges(true)}
+              onClick={() => fetchChallenges(true, true)}
               className="hidden sm:inline-flex min-h-[38px] items-center justify-center rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
               title={isVi ? "Làm mới danh sách" : "Refresh list"}
             >

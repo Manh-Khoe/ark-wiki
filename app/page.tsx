@@ -51,22 +51,22 @@ function MatchupPageContent() {
   const postChallengeParam = searchParams.get("post_challenge");
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [activeTab, setActiveTab] = useState<TabMode>(() =>
-    tabParam === "meta" &&
-    !editCounterId &&
-    !challengeParam &&
-    postChallengeParam !== "1" &&
-    !defParam
-      ? "meta"
-      : "gvg"
-  );
+  const resolveInitialTab = (): TabMode => {
+    const winTab =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("tab")
+        : null;
+    const effectiveTab = tabParam ?? winTab;
+    const hasBoardAction =
+      Boolean(editCounterId) ||
+      Boolean(challengeParam) ||
+      postChallengeParam === "1" ||
+      Boolean(defParam);
+    return !hasBoardAction && effectiveTab === "meta" ? "meta" : "gvg";
+  };
+  const [activeTab, setActiveTab] = useState<TabMode>(resolveInitialTab);
   const [hasMountedMeta, setHasMountedMeta] = useState<boolean>(
-    () =>
-      tabParam === "meta" &&
-      !editCounterId &&
-      !challengeParam &&
-      postChallengeParam !== "1" &&
-      !defParam
+    () => resolveInitialTab() === "meta"
   );
   const [showScrollToBoard, setShowScrollToBoard] = useState(false);
   const [mode, setMode] = useState<GameMode>("gvg");
@@ -80,7 +80,12 @@ function MatchupPageContent() {
       setActiveTab("gvg");
       return;
     }
-    const nextTab: TabMode = tabParam === "meta" ? "meta" : "gvg";
+    const winTab =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("tab")
+        : null;
+    const effectiveTab = tabParam ?? winTab;
+    const nextTab: TabMode = effectiveTab === "meta" ? "meta" : "gvg";
     if (nextTab === "meta") {
       setHasMountedMeta(true);
     }

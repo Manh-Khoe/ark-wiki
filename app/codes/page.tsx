@@ -40,46 +40,74 @@ function formatDate(iso: string | null | undefined, isVi: boolean): string {
   }
 }
 
+const CODES_CACHE_TTL_MS = 180_000;
+const codesModuleCache: {
+  data: RedeemCodeRecord[] | null;
+  lastFetchedAt: number;
+} = {
+  data: null,
+  lastFetchedAt: 0,
+};
+
 export default function CodesPage() {
   const { language, t } = useLanguage();
   const isVi = language === "vi";
-  const [codes, setCodes] = useState<RedeemCodeRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [codes, setCodes] = useState<RedeemCodeRecord[]>(
+    () => codesModuleCache.data ?? []
+  );
+  const [isLoading, setIsLoading] = useState<boolean>(
+    () => codesModuleCache.data === null
+  );
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterTab, setFilterTab] = useState<"all" | "active" | "expired">("all");
   const [showRedeemGuide, setShowRedeemGuide] = useState(false);
 
-  const fetchCodes = async () => {
-    setIsLoading(true);
-    try {
-      if (!isSupabaseConfigured) {
-        setCodes([]);
-        setIsLoading(false);
-        return;
-      }
+  const fetchCodes = async (force = false) => {
+    if (!isSupabaseConfigured) {
+      setCodes([]);
+      setIsLoading(false);
+      return;
+    }
 
+    const hasCache = codesModuleCache.data !== null;
+    const isFresh =
+      hasCache && Date.now() - codesModuleCache.lastFetchedAt <= CODES_CACHE_TTL_MS;
+
+    if (!force && hasCache) {
+      setCodes(codesModuleCache.data!);
+      setIsLoading(false);
+      if (isFresh) return;
+    } else if (!hasCache) {
+      setIsLoading(true);
+    }
+
+    try {
       const { data, error } = await supabase
         .from("redeem_codes")
         .select("*")
         .order("is_active", { ascending: false })
         .order("created_at", { ascending: false });
 
-      if (error || !data) {
-        setCodes([]);
-      } else {
+      if (!error && data) {
+        codesModuleCache.data = data;
+        codesModuleCache.lastFetchedAt = Date.now();
         setCodes(data);
+      } else if (!hasCache) {
+        setCodes([]);
       }
     } catch (err) {
       console.error("Lỗi khi tải mã code:", err);
-      setCodes([]);
+      if (!hasCache) {
+        setCodes([]);
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchCodes();
+    fetchCodes(false);
   }, []);
 
   const handleCopyCode = async (code: string) => {
@@ -142,7 +170,7 @@ export default function CodesPage() {
 
           <button
             type="button"
-            onClick={fetchCodes}
+            onClick={() => fetchCodes(true)}
             disabled={isLoading}
             className="min-h-[36px] shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition active:scale-95 disabled:opacity-60 shadow-2xs"
             title={isVi ? "Làm mới danh sách giftcode" : "Refresh giftcodes"}

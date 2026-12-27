@@ -52,11 +52,10 @@ export default function DroppableSlot({
     },
   });
 
-  const sizeClasses = hideLabelOnMobile
-    ? "w-full sm:w-20"
+  const sizeClasses = hideLabelOnMobile || size === "md"
+    ? "w-full max-w-[76px] mx-auto md:mx-0 md:max-w-none md:w-20"
     : {
         sm: "w-14 sm:w-16",
-        md: "w-16 sm:w-20",
         lg: "w-20 sm:w-24",
       }[size];
 
@@ -78,10 +77,10 @@ export default function DroppableSlot({
 
   return (
     <div className={`flex flex-col items-center ${sizeClasses}`}>
-      {/* Slot Label (ẩn trên Mobile ở chế độ Arena 4v4 để 4 ô thoáng đãng) */}
+      {/* Slot Label (ẩn đồng nhất trên Mobile cho cả GVG 3v3 & Arena 4v4 để kích thước 2 chế độ bằng nhau tuyệt đối) */}
       <span
         className={`text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1 truncate max-w-full inline-flex items-center gap-0.5 ${
-          hideLabelOnMobile ? "hidden sm:inline-flex" : ""
+          hideLabelOnMobile || size === "md" ? "hidden md:inline-flex" : ""
         }`}
       >
         <span>{label || `#${slotIndex + 1}`}</span>
@@ -106,7 +105,7 @@ export default function DroppableSlot({
             source="slot"
             fromSlotId={slotId}
             size={size}
-            fluidOnMobile={hideLabelOnMobile}
+            fluidOnMobile={hideLabelOnMobile || size === "md"}
           />
         ) : (
           <div className="flex flex-col items-center">
@@ -149,7 +148,9 @@ export default function DroppableSlot({
             </div>
             <span
               className={`mt-1 w-full text-center text-slate-400 dark:text-slate-600 truncate leading-tight ${
-                hideLabelOnMobile ? "text-[10px] sm:text-xs" : "text-[11px] sm:text-xs"
+                hideLabelOnMobile || size === "md"
+                  ? "text-[10px] md:text-xs"
+                  : "text-[11px] sm:text-xs"
               }`}
             >
               {isVi ? "[Trống]" : "[Empty]"}
