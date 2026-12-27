@@ -20,6 +20,7 @@ import {
   fetchChallengeConfig,
   fetchMaxServerScore,
 } from "@/utils/supabase";
+import { HallOfFameIcon } from "@/components/icons/GameIcons";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface ScoringRulesModalProps {
@@ -223,7 +224,7 @@ export default function ScoringRulesModal({
               className="w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800/40 transition-colors"
             >
               <span className="font-extrabold text-slate-800 dark:text-slate-100 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                <Crown className="h-3.5 w-3.5 text-cyan-500 shrink-0" />
+                <HallOfFameIcon className="h-4 w-4 text-cyan-500 shrink-0" />
                 <span>
                   {isVi
                     ? `Xem bảng ${ascendingRanks.length} Cảnh Giới`

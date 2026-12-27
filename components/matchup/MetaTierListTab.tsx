@@ -46,6 +46,11 @@ import {
   ArrowUpDown,
   Edit3,
 } from "lucide-react";
+import {
+  GuildCrestIcon,
+  ArenaColosseumIcon,
+  SpeedChevronIcon,
+} from "@/components/icons/GameIcons";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 export interface MetaCounterSolution {
@@ -800,7 +805,7 @@ export default function MetaTierListTab({
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
-            <Swords className="h-3.5 w-3.5 shrink-0" />
+            <GuildCrestIcon className="h-4 w-4 shrink-0" />
             <span>
               GVG{gvgLabelCount !== null ? ` (${gvgLabelCount})` : ""}
             </span>
@@ -814,7 +819,7 @@ export default function MetaTierListTab({
                 : "border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
             }`}
           >
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <ArenaColosseumIcon className="h-4 w-4 shrink-0" />
             <span>
               Arena{arenaLabelCount !== null ? ` (${arenaLabelCount})` : ""}
             </span>
@@ -832,7 +837,7 @@ export default function MetaTierListTab({
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
-            <Swords className="h-3.5 w-3.5 shrink-0" />
+            <GuildCrestIcon className="h-4 w-4 shrink-0" />
             <span>
               GVG{gvgLabelCount !== null ? ` (${gvgLabelCount})` : ""}
             </span>
@@ -846,7 +851,7 @@ export default function MetaTierListTab({
                 : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
             }`}
           >
-            <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+            <ArenaColosseumIcon className="h-4 w-4 shrink-0" />
             <span>
               Arena{arenaLabelCount !== null ? ` (${arenaLabelCount})` : ""}
             </span>
@@ -1246,7 +1251,7 @@ export default function MetaTierListTab({
                                     : "Open this matchup in the GVG Speed Calculator"
                                 }
                               >
-                                <Zap className="h-3.5 w-3.5 shrink-0" />
+                                <SpeedChevronIcon className="h-4 w-4 shrink-0" />
                                 <span className="sm:hidden">{isVi ? "Tính tốc" : "Speed"}</span>
                                 <span className="hidden sm:inline">{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
                               </button>

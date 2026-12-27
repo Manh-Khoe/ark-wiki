@@ -46,6 +46,10 @@ import {
   Flame,
   Plus,
 } from "lucide-react";
+import {
+  ShieldStarIcon,
+  SpeedChevronIcon,
+} from "@/components/icons/GameIcons";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface CounterListProps {
@@ -477,7 +481,7 @@ export default function CounterList({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="min-w-0">
           <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 flex-wrap">
-            <ShieldCheck className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
+            <ShieldStarIcon className="h-4 w-4 text-cyan-600 dark:text-cyan-400 shrink-0" />
             <span>{isVi ? "Đội Hình Giải Mã Cộng Đồng" : "Community Counter Solutions"}</span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/20">
               {counters.length} {isVi ? "giải pháp" : "solutions"}
@@ -872,7 +876,7 @@ export default function CounterList({
                           : "Send matchup to GVG Speed Calculator"
                       }
                     >
-                      <Zap className="h-3.5 w-3.5 fill-amber-500 text-amber-500 shrink-0" />
+                      <SpeedChevronIcon className="h-4 w-4 shrink-0" />
                       <span>{isVi ? "Tính tốc" : "Speed Calc"}</span>
                     </button>
 

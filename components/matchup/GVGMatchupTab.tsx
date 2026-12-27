@@ -11,6 +11,13 @@ import {
   findCharacterByName,
 } from "@/data/mockCharacters";
 import DroppableSlot from "./DroppableSlot";
+import {
+  CrossedSwordsIcon,
+  ShieldStarIcon,
+  SpeedChevronIcon,
+  GuildCrestIcon,
+  ArenaColosseumIcon,
+} from "@/components/icons/GameIcons";
 import CounterList from "./CounterList";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
@@ -30,8 +37,6 @@ import {
   sanitizeTextInput,
 } from "@/utils/supabase";
 import {
-  Swords,
-  Shield,
   ArrowUpDown,
   Trash2,
   Copy,
@@ -41,11 +46,9 @@ import {
   ChevronUp,
   CloudUpload,
   Loader2,
-  Trophy,
   Lock,
   Tag,
   MoreHorizontal,
-  Zap,
   Edit3,
   X,
   Flame,
@@ -1504,7 +1507,7 @@ export default function GVGMatchupTab({
                     : "GVG Mode: Up to 3 heroes per side"
                 }
               >
-                <Swords className="h-3.5 w-3.5 shrink-0" />
+                <GuildCrestIcon className="h-4 w-4 shrink-0" />
                 <span className="sm:hidden">GVG 3v3</span>
                 <span className="hidden sm:inline">GVG (3v3)</span>
               </button>
@@ -1528,7 +1531,7 @@ export default function GVGMatchupTab({
                     : "Arena Mode: Up to 4 heroes per side"
                 }
               >
-                <Trophy className="h-3.5 w-3.5 shrink-0" />
+                <ArenaColosseumIcon className="h-4 w-4 shrink-0" />
                 <span className="sm:hidden">Arena 4v4</span>
                 <span className="hidden sm:inline">Arena (4v4)</span>
               </button>
@@ -1726,7 +1729,7 @@ export default function GVGMatchupTab({
                   : "Send this matchup to the GVG Speed Calculator"
               }
             >
-              <Zap className="h-3.5 w-3.5 fill-current shrink-0" />
+              <SpeedChevronIcon className="h-4 w-4 shrink-0" />
               <span>{t("matchup_calc_gvg", "Tính tốc GVG")}</span>
             </button>
 
@@ -1937,7 +1940,7 @@ export default function GVGMatchupTab({
           {/* Left: Slots ĐỘI HÌNH PHÒNG THỦ */}
           <div className="flex-1 w-full flex flex-col items-center sm:items-start">
             <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
-              <Swords className="h-3.5 w-3.5" />
+              <ShieldStarIcon className="h-4 w-4 shrink-0" />
               <span>{isVi ? "ĐỘI HÌNH PHÒNG THỦ" : "DEFENSE TEAM"}</span>
               {isDefenseLocked && (
                 <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9.5px] font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30 normal-case tracking-normal">
@@ -1983,7 +1986,7 @@ export default function GVGMatchupTab({
           {/* Right: Slots ĐỘI HÌNH TẤN CÔNG */}
           <div className="flex-1 w-full flex flex-col items-center sm:items-end">
             <div className="flex items-center gap-1.5 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">
-              <Shield className="h-3.5 w-3.5" />
+              <CrossedSwordsIcon className="h-4 w-4 shrink-0" />
               <span>{isVi ? "ĐỘI HÌNH TẤN CÔNG" : "OFFENSE TEAM"}</span>
             </div>
 
@@ -2063,7 +2066,7 @@ export default function GVGMatchupTab({
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-cyan-600 dark:text-cyan-400 font-bold text-sm">
-                <Zap className="h-4 w-4 fill-current text-amber-500" />
+                <SpeedChevronIcon className="h-4 w-4 text-amber-500 shrink-0" />
                 <span>{t("vote_login_title", "Yêu Cầu Đăng Nhập")}</span>
               </div>
               <button

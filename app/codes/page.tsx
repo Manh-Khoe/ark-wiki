@@ -17,6 +17,7 @@ import {
   isSupabaseConfigured,
   RedeemCodeRecord,
 } from "@/utils/supabase";
+import { GiftBoxIcon } from "@/components/icons/GameIcons";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 function isCodeStillValid(item: RedeemCodeRecord): boolean {
@@ -123,9 +124,7 @@ export default function CodesPage() {
         <div className="flex items-start sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                <Gift className="h-4 w-4" />
-              </span>
+              <GiftBoxIcon className="h-6 w-6 text-amber-500 shrink-0" />
               <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight">
                 {t("codes_title", "Kho Giftcode Ark Re:Code")}
               </h1>

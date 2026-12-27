@@ -35,6 +35,7 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext";
 import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
 import BackToTopButton from "@/components/ui/BackToTopButton";
+import { HallOfFameIcon } from "@/components/icons/GameIcons";
 import ScoringRulesModal from "@/components/ui/ScoringRulesModal";
 
 export default function LeaderboardPage() {
@@ -234,9 +235,7 @@ export default function LeaderboardPage() {
           <div className="min-w-0">
             <div className="flex items-start sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 border border-amber-500/30">
-                  <Trophy className="h-4 w-4" />
-                </span>
+                <HallOfFameIcon className="h-6 w-6 text-amber-500 shrink-0" />
                 <h1 className="text-base sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight">
                   {t("leaderboard_title", "Bảng Xếp Hạng Chiến Lược Gia")}
                 </h1>

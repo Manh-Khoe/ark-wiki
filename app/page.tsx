@@ -25,13 +25,15 @@ import SingleCounterTab from "@/components/matchup/SingleCounterTab";
 import MetaTierListTab from "@/components/matchup/MetaTierListTab";
 import EquipmentModal from "@/components/matchup/EquipmentModal";
 import {
-  Swords,
   Crosshair,
-  Trophy,
   X,
   AlertCircle,
   ArrowUp,
 } from "lucide-react";
+import {
+  CrossedSwordsIcon,
+  CombatRecordIcon,
+} from "@/components/icons/GameIcons";
 import { useLanguage } from "@/contexts/LanguageContext";
 
 type TabMode = "gvg" | "single" | "meta";
@@ -862,7 +864,7 @@ function MatchupPageContent() {
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                <Swords className="h-3.5 w-3.5 shrink-0" />
+                <CrossedSwordsIcon className="h-4 w-4 shrink-0" />
                 <span>{t("home_tab_gvg", "PvP Matchup")}</span>
               </button>
 
@@ -889,7 +891,7 @@ function MatchupPageContent() {
                     : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                 }`}
               >
-                <Trophy className="h-3.5 w-3.5 shrink-0" />
+                <CombatRecordIcon className="h-4 w-4 shrink-0" />
                 <span>{t("home_tab_meta", "Meta Tier List")}</span>
               </button>
             </div>

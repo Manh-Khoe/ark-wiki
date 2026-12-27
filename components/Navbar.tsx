@@ -18,22 +18,24 @@ import {
   fetchOpenChallengesCount,
 } from "@/utils/supabase";
 import {
-  Zap,
-  Swords,
-  Flame,
-  LayoutGrid,
   LogOut,
   User as UserIcon,
   Loader2,
   HelpCircle,
-  Trophy,
   Settings,
   Heart,
   ChevronDown,
-  Gift,
   ShieldCheck,
   Lock,
 } from "lucide-react";
+import {
+  CrossedSwordsIcon,
+  CombatRecordIcon,
+  HuntBeastIcon,
+  SpeedChevronIcon,
+  RankingPodiumIcon,
+  GiftBoxIcon,
+} from "@/components/icons/GameIcons";
 import ThemeToggle from "@/components/ThemeToggle";
 import { useLanguage, TranslationKey } from "@/contexts/LanguageContext";
 import GuideModal from "@/components/GuideModal";
@@ -74,31 +76,31 @@ const navItems: NavItem[] = [
     nameKey: "nav_matchup",
     fallbackName: "Khắc Chế & Meta",
     href: "/",
-    icon: Swords,
+    icon: CrossedSwordsIcon,
   },
   {
     nameKey: "nav_challenges",
     fallbackName: "Thử Thách",
     href: "/challenges",
-    icon: Flame,
+    icon: HuntBeastIcon,
   },
   {
     nameKey: "nav_gvg",
     fallbackName: "Tính Tốc GVG",
     href: "/gvg",
-    icon: Zap,
+    icon: SpeedChevronIcon,
   },
   {
     nameKey: "nav_codes",
     fallbackName: "Kho Code",
     href: "/codes",
-    icon: Gift,
+    icon: GiftBoxIcon,
   },
   {
     nameKey: "nav_leaderboard",
     fallbackName: "Bảng Xếp Hạng",
     href: "/leaderboard",
-    icon: Trophy,
+    icon: RankingPodiumIcon,
   },
 ];
 
@@ -122,21 +124,21 @@ function MobileBottomNavContent({
       key: "matchup",
       href: "/",
       label: isVi ? "Khắc Chế" : "Matchup",
-      icon: Swords,
+      icon: CrossedSwordsIcon,
       isActive: resolved ? pathname === "/" && activeHomeTab !== "meta" : false,
     },
     {
       key: "meta",
       href: "/?tab=meta",
       label: "Meta",
-      icon: LayoutGrid,
+      icon: CombatRecordIcon,
       isActive: resolved ? pathname === "/" && activeHomeTab === "meta" : false,
     },
     {
       key: "challenges",
       href: "/challenges",
       label: isVi ? "Thử Thách" : "Challenges",
-      icon: Flame,
+      icon: HuntBeastIcon,
       isActive: pathname === "/challenges",
       badge: openChallengesCount,
     },
@@ -144,14 +146,14 @@ function MobileBottomNavContent({
       key: "gvg",
       href: "/gvg",
       label: isVi ? "Tính Tốc" : "Speed",
-      icon: Zap,
+      icon: SpeedChevronIcon,
       isActive: pathname === "/gvg",
     },
     {
       key: "leaderboard",
       href: "/leaderboard",
       label: isVi ? "BXH" : "Rank",
-      icon: Trophy,
+      icon: RankingPodiumIcon,
       isActive: pathname === "/leaderboard",
     },
   ];
@@ -217,7 +219,7 @@ function MobileBottomNavContent({
                 <span className="absolute top-0 inset-x-3 h-[2px] rounded-full bg-gradient-to-r from-cyan-500 to-blue-500" />
               )}
               <div className="relative flex items-center justify-center">
-                <Icon className="h-[19px] w-[19px]" />
+                <Icon className="h-5 w-5" />
                 {item.badge !== undefined && item.badge > 0 && (
                   <span className="absolute -top-1.5 -right-2.5 inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-amber-500 text-white text-[9px] font-black leading-none ring-2 ring-white dark:ring-slate-950">
                     {item.badge > 99 ? "99+" : item.badge}
@@ -633,7 +635,7 @@ export default function Navbar() {
               title={t("nav_codes", "Kho Code")}
               aria-label={t("nav_codes", "Kho Code")}
             >
-              <Gift className="h-4 w-4" />
+              <GiftBoxIcon className="h-4 w-4" />
             </Link>
 
             {/* 2. Help Button [?] — hiện cả Mobile & Desktop */}

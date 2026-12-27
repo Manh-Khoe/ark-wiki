@@ -29,6 +29,7 @@ import CharacterCard from "@/components/matchup/CharacterCard";
 import UserAvatar from "@/components/ui/UserAvatar";
 import CustomSelect from "@/components/ui/CustomSelect";
 import BackToTopButton from "@/components/ui/BackToTopButton";
+import { HuntBeastIcon } from "@/components/icons/GameIcons";
 import ScoringRulesModal from "@/components/ui/ScoringRulesModal";
 import {
   Flame,
@@ -605,7 +606,7 @@ export default function ChallengesPage() {
           <div className="space-y-1 min-w-0">
             <div className="flex items-center justify-between sm:justify-start gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <Flame className="h-5 w-5 text-amber-500 shrink-0" />
+                <HuntBeastIcon className="h-6 w-6 text-amber-500 shrink-0" />
                 <h1 className="text-lg sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white uppercase leading-tight">
                   {isVi ? "THỬ THÁCH GIẢI MÃ" : "COUNTER CHALLENGES"}
                 </h1>
@@ -847,7 +848,7 @@ export default function ChallengesPage() {
           </div>
         ) : filteredAndSorted.length === 0 ? (
           <div className="py-10 px-3 sm:py-12 sm:px-4 text-center rounded-none border-0 bg-transparent sm:rounded-xl sm:border sm:border-dashed sm:border-slate-200 dark:sm:border-slate-800 sm:bg-white dark:sm:bg-slate-900 space-y-2">
-            <Flame className="h-6 w-6 text-slate-400/70 mx-auto" />
+            <HuntBeastIcon className="h-7 w-7 text-slate-400/70 mx-auto" />
             <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
               {isVi
                 ? "Chưa có Thử Thách nào phù hợp với bộ lọc"
