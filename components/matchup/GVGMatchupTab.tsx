@@ -1492,7 +1492,7 @@ export default function GVGMatchupTab({
                 type="button"
                 disabled={isDefenseLocked}
                 onClick={() => onModeChange("gvg")}
-                className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
+                className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
                   isGvg
                     ? "bg-cyan-500 text-white shadow-xs"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -1516,7 +1516,7 @@ export default function GVGMatchupTab({
                 type="button"
                 disabled={isDefenseLocked}
                 onClick={() => onModeChange("arena")}
-                className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
+                className={`min-h-[34px] sm:min-h-[36px] inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-bold transition-colors whitespace-nowrap shrink-0 disabled:cursor-not-allowed ${
                   !isGvg
                     ? "bg-purple-600 text-white shadow-xs"
                     : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -1542,7 +1542,7 @@ export default function GVGMatchupTab({
               <button
                 type="button"
                 onClick={() => setMobileActionsOpen((prev) => !prev)}
-                className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 transition whitespace-nowrap shrink-0"
+                className="min-h-[34px] inline-flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 sm:px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 transition whitespace-nowrap shrink-0"
               >
                 <MoreHorizontal className="h-3.5 w-3.5 shrink-0" />
                 <span>{isVi ? "Thao tác" : "Actions"}</span>
