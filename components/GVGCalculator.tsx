@@ -165,7 +165,20 @@ function SearchableSelectInput({
   const { hideNsfwBonds } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0, width: 220 });
+  const [dropdownPos, setDropdownPos] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+    openUpward: boolean;
+  }>({
+    top: 0,
+    left: 0,
+    width: 220,
+    maxHeight: 260,
+    openUpward: false,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -196,22 +209,42 @@ function SearchableSelectInput({
     setQuery(getDisplayFromValue(value));
   }, [value, getDisplayFromValue]);
 
-  // Dropdown portal position calculation (không bị cắt khuất bởi overflow-x-auto)
+  // Dropdown portal position calculation (auto-flip + visualViewport, không bị cắt khuất)
   const updatePosition = useCallback(() => {
     if (inputRef.current) {
       const rect = inputRef.current.getBoundingClientRect();
-      const popWidth = Math.max(rect.width, type === "bond" ? 270 : 200);
-      let left = rect.left;
-      if (left + popWidth > window.innerWidth - 12) {
-        left = window.innerWidth - popWidth - 12;
-      }
-      if (left < 10) left = 10;
+      const vw = window.visualViewport?.width ?? window.innerWidth;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
+      const viewportTop = window.visualViewport?.offsetTop ?? 0;
 
-      setDropdownPos({
-        top: rect.bottom + 4,
-        left,
-        width: popWidth,
-      });
+      const spaceBelow = viewportTop + vh - rect.bottom - 12;
+      const spaceAbove = rect.top - viewportTop - 12;
+      const openUpward = spaceBelow < 240 && spaceAbove > spaceBelow;
+      const maxHeight = openUpward
+        ? Math.min(280, Math.max(140, spaceAbove))
+        : Math.min(280, Math.max(140, spaceBelow));
+
+      const minPopWidth = type === "bond" ? 280 : 200;
+      const popWidth = Math.min(vw - 16, Math.max(rect.width, minPopWidth));
+      const clampedLeft = Math.max(8, Math.min(rect.left, vw - popWidth - 8));
+
+      setDropdownPos(
+        openUpward
+          ? {
+              bottom: window.innerHeight - rect.top + 4,
+              left: clampedLeft,
+              width: popWidth,
+              maxHeight,
+              openUpward: true,
+            }
+          : {
+              top: rect.bottom + 4,
+              left: clampedLeft,
+              width: popWidth,
+              maxHeight,
+              openUpward: false,
+            }
+      );
     }
   }, [type]);
 
@@ -221,9 +254,13 @@ function SearchableSelectInput({
       const onScroll = () => updatePosition();
       window.addEventListener("scroll", onScroll, true);
       window.addEventListener("resize", onScroll);
+      window.visualViewport?.addEventListener("resize", onScroll);
+      window.visualViewport?.addEventListener("scroll", onScroll);
       return () => {
         window.removeEventListener("scroll", onScroll, true);
         window.removeEventListener("resize", onScroll);
+        window.visualViewport?.removeEventListener("resize", onScroll);
+        window.visualViewport?.removeEventListener("scroll", onScroll);
       };
     }
   }, [isOpen, updatePosition]);
@@ -269,12 +306,15 @@ function SearchableSelectInput({
             ref={dropdownRef}
             style={{
               position: "fixed",
-              top: dropdownPos.top,
+              ...(dropdownPos.openUpward
+                ? { bottom: dropdownPos.bottom }
+                : { top: dropdownPos.top }),
               left: dropdownPos.left,
               width: dropdownPos.width,
+              maxHeight: dropdownPos.maxHeight,
               zIndex: 99999,
             }}
-            className="max-h-60 overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl py-1 text-xs scrollbar-thin animate-in fade-in zoom-in-95 duration-100"
+            className="overflow-y-auto overscroll-contain bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl py-1 text-xs scrollbar-thin animate-in fade-in zoom-in-95 duration-100"
           >
             {type === "character" ? (
               filteredCharacters.length > 0 ? (
@@ -402,6 +442,235 @@ function SearchableSelectInput({
 }
 
 /* =========================================================================
+   COMPONENT: MobileBondPickerModal (Modal chọn Bond riêng cho Mobile < md)
+   ========================================================================= */
+interface MobileBondPickerModalProps {
+  isOpen: boolean;
+  enemyName: string;
+  enemyClass?: string;
+  selectedBond: string;
+  bonds: MasterBondRecord[];
+  hideNsfwBonds: boolean;
+  isVi: boolean;
+  onSelect: (bondId: string) => void;
+  onClose: () => void;
+}
+
+function MobileBondPickerModal({
+  isOpen,
+  enemyName,
+  enemyClass,
+  selectedBond,
+  bonds,
+  hideNsfwBonds,
+  isVi,
+  onSelect,
+  onClose,
+}: MobileBondPickerModalProps) {
+  const [search, setSearch] = useState("");
+  const [viewportHeight, setViewportHeight] = useState<number>(
+    typeof window !== "undefined" ? window.visualViewport?.height ?? window.innerHeight : 700
+  );
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setSearch("");
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const updateVh = () => {
+      setViewportHeight(window.visualViewport?.height ?? window.innerHeight);
+    };
+    updateVh();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+
+    window.addEventListener("resize", updateVh);
+    window.visualViewport?.addEventListener("resize", updateVh);
+    window.visualViewport?.addEventListener("scroll", updateVh);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("resize", updateVh);
+      window.visualViewport?.removeEventListener("resize", updateVh);
+      window.visualViewport?.removeEventListener("scroll", updateVh);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
+  const filteredBonds = useMemo(() => {
+    const q = search.trim();
+    if (!q) return bonds;
+    return bonds.filter(
+      (b) =>
+        matchesVietnameseSearch(b.name, q) ||
+        matchesVietnameseSearch(b.name_vi, q)
+    );
+  }, [bonds, search]);
+
+  if (!isOpen || typeof document === "undefined") return null;
+
+  const maxModalHeight = Math.max(260, viewportHeight - 24);
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] bg-slate-950/60 backdrop-blur-[2px] flex items-start justify-center pt-3 px-3 md:hidden"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={isVi ? `Chọn Bond cho ${enemyName}` : `Select Bond for ${enemyName}`}
+    >
+      <div
+        className="w-full max-w-md rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl flex flex-col overflow-hidden"
+        style={{ maxHeight: maxModalHeight }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">
+              {isVi ? "Bond cho" : "Bond for"} {enemyName}
+              {enemyClass && (
+                <span className="text-slate-400 dark:text-slate-500 font-semibold">
+                  {" "}• {enemyClass}
+                </span>
+              )}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0"
+            aria-label={isVi ? "Đóng" : "Close"}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Search Input */}
+        <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 shrink-0 space-y-2">
+          <div className="relative">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+            />
+            <input
+              ref={inputRef}
+              type="text"
+              enterKeyHint="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  e.currentTarget.blur();
+                }
+              }}
+              placeholder={
+                isVi ? "Tìm Bond (EN / Tiếng Việt)..." : "Search Bond (EN / VI)..."
+              }
+              className="w-full min-h-[38px] rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 pl-9 pr-8 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                aria-label={isVi ? "Xóa tìm kiếm" : "Clear search"}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          {selectedBond && (
+            <button
+              type="button"
+              onClick={() => {
+                onSelect("");
+                onClose();
+              }}
+              className="w-full min-h-[34px] inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/15 text-rose-600 dark:text-rose-300 text-xs font-semibold transition"
+            >
+              <X size={14} />
+              <span>{isVi ? "Bỏ chọn Bond" : "Clear selected Bond"}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Scrollable List */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-slate-800/80">
+          {filteredBonds.length === 0 ? (
+            <div className="py-8 px-4 text-center text-xs text-slate-400 italic">
+              {isVi ? "Không tìm thấy Bond phù hợp" : "No matching Bonds found"}
+            </div>
+          ) : (
+            filteredBonds.map((b) => {
+              const isSelected = selectedBond === b.id || selectedBond === b.name;
+              return (
+                <button
+                  key={b.id}
+                  type="button"
+                  onClick={() => {
+                    onSelect(b.id);
+                    onClose();
+                  }}
+                  className={`w-full min-h-[48px] px-3 py-2 flex items-center gap-2.5 text-left transition-colors ${
+                    isSelected
+                      ? "bg-cyan-50/80 dark:bg-cyan-950/40"
+                      : "hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                  }`}
+                >
+                  {hideNsfwBonds ? (
+                    <div className="w-9 h-9 rounded-md bg-slate-100 dark:bg-slate-800 border border-amber-500/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                      <Shield size={16} />
+                    </div>
+                  ) : b.thumbnail_url ? (
+                    <img
+                      src={b.thumbnail_url}
+                      alt={b.name}
+                      loading="lazy"
+                      className="w-9 h-9 rounded-md object-cover shrink-0 border border-slate-200 dark:border-slate-700"
+                    />
+                  ) : (
+                    <div className="w-9 h-9 rounded-md bg-amber-950 text-amber-300 text-xs flex items-center justify-center font-bold shrink-0">
+                      {b.name.slice(0, 1)}
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">
+                      {b.name}
+                    </div>
+                    {b.name_vi && (
+                      <div className="text-[11px] text-amber-600 dark:text-amber-400 truncate font-medium">
+                        {b.name_vi}
+                      </div>
+                    )}
+                  </div>
+
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 font-medium">
+                    {b.class || "All"}
+                  </span>
+                  {isSelected && (
+                    <Check size={15} className="text-cyan-600 dark:text-cyan-400 shrink-0" />
+                  )}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+/* =========================================================================
    COMPONENT: TowerCard
    ========================================================================= */
 interface TowerCardProps {
@@ -435,7 +704,7 @@ function TowerCard({
   showToast,
   onRefreshTelemetry,
 }: TowerCardProps) {
-  const { language, t } = useLanguage();
+  const { language, t, hideNsfwBonds } = useLanguage();
   const isVi = language === "vi";
   const towerLabel = isVi ? tower.name : tower.nameEn;
   const [isCalculating, setIsCalculating] = useState(false);
@@ -444,6 +713,11 @@ function TowerCard({
   const [isTopRoundCollapsed, setIsTopRoundCollapsed] = useState(false);
   const [isBottomRoundCollapsed, setIsBottomRoundCollapsed] = useState(false);
   const [activeMobileRound, setActiveMobileRound] = useState<"top" | "bottom">("top");
+  const [mobileBondTarget, setMobileBondTarget] = useState<{
+    round: "top" | "bottom";
+    index: number;
+    enemyName: string;
+  } | null>(null);
 
   useEffect(() => {
     if (dispatchRoundTarget && dispatchRoundTarget.tower === tower.id) {
@@ -772,15 +1046,6 @@ function TowerCard({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleCalculate}
-            disabled={isCalculating}
-            className="min-h-[38px] flex items-center justify-center bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
-          >
-            {isCalculating ? (isVi ? "Đang tính..." : "Calculating...") : t("gvg_calculate", "Tính Tốc Độ")}
-          </button>
-
-          <button
-            type="button"
             onClick={handleCopyTable}
             className={`min-h-[38px] flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition whitespace-nowrap ${
               isCopied
@@ -791,27 +1056,6 @@ function TowerCard({
             {isCopied ? <Check size={14} /> : <Copy size={14} />}
             <span>{isCopied ? t("codes_copied", "✓ Đã chép") : t("gvg_copy_table", "Copy bảng")}</span>
           </button>
-
-          {currentUser && (
-            <button
-              type="button"
-              onClick={handleSaveTelemetry}
-              disabled={isSavingTelemetry}
-              className="min-h-[38px] flex items-center justify-center gap-1 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/40 px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap disabled:opacity-50"
-              title={
-                isVi
-                  ? "Lưu chỉ số tốc độ và trang bị phe địch lên cơ sở dữ liệu Telemetry"
-                  : "Upload enemy speed & equipment telemetry to the database"
-              }
-            >
-              {isSavingTelemetry ? (
-                <Loader2 size={14} className="animate-spin" />
-              ) : (
-                <CloudUpload size={14} />
-              )}
-              <span>{t("gvg_save_telemetry", "Lưu thực chiến")}</span>
-            </button>
-          )}
 
           <button
             type="button"
@@ -1215,12 +1459,21 @@ function TowerCard({
             onUpdate(isTop ? { ...data, topExtras: nextArr } : { ...data, bottomExtras: nextArr });
           };
 
+          const selectedBondObj = extra.bond
+            ? bonds.find((b) => b.id === extra.bond || b.name === extra.bond)
+            : undefined;
+          const selectedBondDisplay = selectedBondObj
+            ? selectedBondObj.name_vi
+              ? `${selectedBondObj.name} (${selectedBondObj.name_vi})`
+              : selectedBondObj.name
+            : extra.bond;
+
           return (
             <div
               key={`${round}-mob-res-${i}`}
               className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 divide-y divide-slate-200/70 dark:divide-slate-800/80 text-xs overflow-hidden"
             >
-              {/* Top Row: Hero Name + Predicted + Guaranteed 1st */}
+              {/* Row 1: Hero Name + Predicted & Guaranteed 1st Badges */}
               <div className="px-2.5 py-2 flex items-center justify-between gap-2 min-w-0">
                 <span className="font-bold text-[13px] text-slate-900 dark:text-white truncate min-w-0">
                   {r.enemy}
@@ -1237,55 +1490,71 @@ function TowerCard({
                 </div>
               </div>
 
-              {/* Middle Row: Min • Max • TB */}
-              <div className="px-2.5 py-1.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/60">
-                <span>
+              {/* Row 2: 3 Evenly Distributed Stats (Min | Max | TB) */}
+              <div className="px-2.5 py-1.5 grid grid-cols-3 gap-1 text-[11px] text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/60">
+                <span className="text-left">
                   Min: <strong className="text-slate-800 dark:text-slate-200">{r.min.toFixed(1)}</strong>
                 </span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span>
+                <span className="text-center">
                   Max: <strong className="text-slate-800 dark:text-slate-200">{r.max.toFixed(1)}</strong>
                 </span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span>
+                <span className="text-right">
                   {isVi ? "TB" : "Avg"}: <strong className="text-slate-800 dark:text-slate-200">{r.mean.toFixed(1)}</strong>
                 </span>
               </div>
 
-              {/* Bottom Row: Bond, HP, Immunity */}
-              <div className="p-2 grid grid-cols-12 gap-1.5 items-center">
-                <div className="col-span-6 min-w-0">
-                  <SearchableSelectInput
-                    type="bond"
-                    characters={characters}
-                    bonds={getCompatibleBonds(r.enemy)}
-                    allBonds={bonds}
-                    value={extra.bond}
-                    placeholder="Bond"
-                    className="w-full min-h-[34px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md px-2 py-1 text-[11px] outline-none focus:border-blue-300 dark:focus:border-cyan-400"
-                    onChange={(val) => updateExtra({ ...extra, bond: val })}
-                  />
-                </div>
-                <div className="col-span-3 min-w-0">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    enterKeyHint="done"
-                    onKeyDown={handleEnterKey}
-                    placeholder="HP"
-                    className="w-full min-h-[34px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md px-1.5 py-1 text-[11px] text-center outline-none focus:border-blue-300 dark:focus:border-cyan-400"
-                    value={extra.hp}
-                    onChange={(e) => updateExtra({ ...extra, hp: e.target.value })}
-                  />
-                </div>
-                <label className="col-span-3 min-h-[34px] flex items-center justify-end gap-1 text-[10.5px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
+              {/* Row 3: Full-Width Bond Picker Trigger */}
+              <div className="p-2 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileBondTarget({ round, index: i, enemyName: r.enemy })
+                  }
+                  className="w-full min-h-[38px] flex items-center justify-between gap-2 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-left text-xs transition hover:border-cyan-400 dark:hover:border-cyan-500 min-w-0"
+                >
+                  <span
+                    className={`truncate min-w-0 ${
+                      selectedBondDisplay
+                        ? "font-semibold text-slate-800 dark:text-slate-100"
+                        : "text-slate-400 dark:text-slate-500"
+                    }`}
+                  >
+                    {selectedBondDisplay || (isVi ? "Chọn Bond..." : "Select Bond...")}
+                  </span>
+                  <Search size={14} className="text-slate-400 shrink-0" />
+                </button>
+                {extra.bond && (
+                  <button
+                    type="button"
+                    onClick={() => updateExtra({ ...extra, bond: "" })}
+                    className="min-h-[38px] min-w-[34px] inline-flex items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition shrink-0"
+                    aria-label={isVi ? "Bỏ chọn Bond" : "Clear Bond"}
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+
+              {/* Row 4: HP Input (flex-1) + Immunity Checkbox (full "Miễn dịch") */}
+              <div className="px-2 pb-2 pt-1.5 flex items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  enterKeyHint="done"
+                  onKeyDown={handleEnterKey}
+                  placeholder="HP"
+                  className="flex-1 min-w-0 min-h-[38px] border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-md px-2.5 py-1.5 text-xs outline-none focus:border-blue-300 dark:focus:border-cyan-400"
+                  value={extra.hp}
+                  onChange={(e) => updateExtra({ ...extra, hp: e.target.value })}
+                />
+                <label className="shrink-0 whitespace-nowrap min-h-[38px] px-2.5 rounded-md border border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-800 inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer select-none">
                   <input
                     type="checkbox"
-                    className="w-[15px] h-[15px] accent-cyan-600 dark:accent-cyan-500 shrink-0"
+                    className="w-[16px] h-[16px] accent-cyan-600 dark:accent-cyan-500 shrink-0"
                     checked={extra.hasImmunity}
                     onChange={(e) => updateExtra({ ...extra, hasImmunity: e.target.checked })}
                   />
-                  <span>{isVi ? "Miễn" : "Imm"}</span>
+                  <span>{isVi ? "Miễn dịch" : "Immunity"}</span>
                 </label>
               </div>
             </div>
@@ -1456,6 +1725,44 @@ function TowerCard({
         );
       })()}
       </div>
+
+      {/* Modal chọn Bond riêng cho Mobile (< md) */}
+      <MobileBondPickerModal
+        isOpen={Boolean(mobileBondTarget)}
+        enemyName={mobileBondTarget?.enemyName || ""}
+        enemyClass={
+          mobileBondTarget
+            ? characters.find(
+                (c) =>
+                  c.name.trim().toLowerCase() ===
+                  mobileBondTarget.enemyName.trim().toLowerCase()
+              )?.role
+            : undefined
+        }
+        selectedBond={
+          mobileBondTarget
+            ? (mobileBondTarget.round === "top" ? data.topExtras : data.bottomExtras)[
+                mobileBondTarget.index
+              ]?.bond || ""
+            : ""
+        }
+        bonds={mobileBondTarget ? getCompatibleBonds(mobileBondTarget.enemyName) : bonds}
+        hideNsfwBonds={hideNsfwBonds}
+        isVi={isVi}
+        onSelect={(bondId) => {
+          if (!mobileBondTarget) return;
+          const isTop = mobileBondTarget.round === "top";
+          const nextArr = [...(isTop ? data.topExtras : data.bottomExtras)];
+          if (nextArr[mobileBondTarget.index]) {
+            nextArr[mobileBondTarget.index] = {
+              ...nextArr[mobileBondTarget.index],
+              bond: bondId,
+            };
+            onUpdate(isTop ? { ...data, topExtras: nextArr } : { ...data, bottomExtras: nextArr });
+          }
+        }}
+        onClose={() => setMobileBondTarget(null)}
+      />
     </div>
   );
 }
@@ -2054,9 +2361,6 @@ export default function GVGCalculator() {
           <h1 className="text-[18px] sm:text-[20px] m-0 tracking-tight font-bold text-[#172033] dark:text-white flex items-center gap-2">
             {t("gvg_title", "Ark Re:Code GVG - Tính tốc độ")}
           </h1>
-          <p className="text-[#64748b] dark:text-slate-400 text-[12px] sm:text-[13px] m-0 mt-[2px]">
-            {t("gvg_subtitle", "Tính độc lập 4 cụm Tháp. Thuật toán mô phỏng Monte Carlo trực tiếp trên trình duyệt.")}
-          </p>
         </div>
 
         {/* Chỉ hiện [Tính tất cả] & [Copy tất cả bảng] khi có >= 2 tháp có dữ liệu */}

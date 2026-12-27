@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import BackButton from "@/components/ui/BackButton";
 import DecoratedAvatar, { SupporterBadgePill } from "@/components/DecoratedAvatar";
+import { HallOfFameIcon } from "@/components/icons/GameIcons";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   supabase,
@@ -597,86 +598,95 @@ export default function DonatePage() {
                     const badge =
                       rank === 1
                         ? {
-                            medal: "🥇",
                             cardClass:
-                              "border-amber-500/40 bg-gradient-to-r from-amber-500/10 to-transparent",
-                            textClass: "text-amber-500 font-black",
+                              "border-amber-400/50 dark:border-amber-500/40 bg-gradient-to-r from-amber-50/80 via-white to-amber-50/30 dark:from-amber-950/25 dark:via-slate-900 dark:to-slate-900 shadow-xs",
+                            rankClass:
+                              "bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-400/40",
+                            textClass: "text-amber-600 dark:text-amber-400 font-black",
                           }
                         : rank === 2
                         ? {
-                            medal: "🥈",
                             cardClass:
-                              "border-slate-400/40 bg-gradient-to-r from-slate-400/10 to-transparent",
-                            textClass: "text-slate-600 dark:text-slate-300 font-black",
+                              "border-slate-300/70 dark:border-slate-700 bg-gradient-to-r from-slate-50 via-white to-white dark:from-slate-800/40 dark:via-slate-900 dark:to-slate-900",
+                            rankClass:
+                              "bg-slate-200/80 dark:bg-slate-700/70 text-slate-700 dark:text-slate-200 border border-slate-300/70 dark:border-slate-600/60",
+                            textClass: "text-slate-700 dark:text-slate-200 font-black",
                           }
                         : {
-                            medal: "🥉",
                             cardClass:
-                              "border-amber-700/40 bg-gradient-to-r from-amber-700/10 to-transparent",
+                              "border-amber-700/35 dark:border-amber-700/40 bg-gradient-to-r from-orange-50/50 via-white to-white dark:from-amber-950/15 dark:via-slate-900 dark:to-slate-900",
+                            rankClass:
+                              "bg-orange-500/10 text-amber-700 dark:text-amber-400 border border-amber-700/30",
                             textClass: "text-amber-700 dark:text-amber-400 font-black",
                           };
 
                     return (
                       <div
                         key={`${item.user_id || item.donor_name}-${idx}`}
-                        className="ark-border-flow rounded-xl p-[2px] shadow-sm"
+                        className={`rounded-xl border p-3 sm:p-3.5 flex items-center justify-between gap-2.5 sm:gap-3 transition-colors ${badge.cardClass}`}
                       >
-                        <div className="ark-card-shimmer relative z-10 rounded-[10px] bg-gradient-to-r from-amber-50/90 via-white to-orange-50/50 dark:from-slate-900 dark:via-slate-900 dark:to-amber-950/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <div className="relative z-10 flex items-center gap-3.5 sm:gap-4 min-w-0">
-                            <span className="text-xl shrink-0">{badge.medal}</span>
-                            <div className="p-1.5 shrink-0">
-                              <DecoratedAvatar
-                                src={getUserAvatar(item)}
-                                alt={item.donor_name}
-                                size="lg"
-                                totalDonated={item.total_amount}
-                              />
-                            </div>
-                            <div className="min-w-0 space-y-1">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                {item.user_id ? (
-                                  <Link
-                                    href={`/profile/${item.user_id}`}
-                                    className={`text-xs sm:text-sm font-black hover:opacity-80 transition-opacity truncate ${
-                                      supporterBadge?.tier === "diamond"
-                                        ? "ark-text-shine-diamond"
-                                        : "ark-text-shine"
-                                    }`}
-                                  >
-                                    {item.donor_name}
-                                  </Link>
-                                ) : (
-                                  <h4
-                                    className={`text-xs sm:text-sm font-black truncate ${
-                                      supporterBadge?.tier === "diamond"
-                                        ? "ark-text-shine-diamond"
-                                        : "ark-text-shine"
-                                    }`}
-                                  >
-                                    {item.donor_name}
-                                  </h4>
-                                )}
-                                {supporterBadge && (
-                                  <SupporterBadgePill
-                                    tier={supporterBadge.tier}
-                                    label={supporterBadge.label}
-                                  />
-                                )}
-                              </div>
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap block">
-                                {item.donation_count}{" "}
-                                {isVi ? "lượt đóng góp" : "contribution(s)"}
-                              </span>
-                            </div>
+                        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                          <span
+                            className={`w-7 h-7 rounded-lg inline-flex items-center justify-center shrink-0 text-[11px] font-black ${badge.rankClass}`}
+                          >
+                            {rank === 1 ? (
+                              <HallOfFameIcon className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+                            ) : (
+                              `#${rank}`
+                            )}
+                          </span>
+                          <div className="shrink-0">
+                            <DecoratedAvatar
+                              src={getUserAvatar(item)}
+                              alt={item.donor_name}
+                              size="md"
+                              totalDonated={item.total_amount}
+                            />
                           </div>
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              {item.user_id ? (
+                                <Link
+                                  href={`/profile/${item.user_id}`}
+                                  className={`text-xs sm:text-sm font-bold hover:opacity-80 transition-opacity truncate ${
+                                    supporterBadge?.tier === "diamond"
+                                      ? "ark-text-shine-diamond"
+                                      : "text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {item.donor_name}
+                                </Link>
+                              ) : (
+                                <h4
+                                  className={`text-xs sm:text-sm font-bold truncate ${
+                                    supporterBadge?.tier === "diamond"
+                                      ? "ark-text-shine-diamond"
+                                      : "text-slate-900 dark:text-white"
+                                  }`}
+                                >
+                                  {item.donor_name}
+                                </h4>
+                              )}
+                              {supporterBadge && (
+                                <SupporterBadgePill
+                                  tier={supporterBadge.tier}
+                                  label={supporterBadge.label}
+                                />
+                              )}
+                            </div>
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap block">
+                              {item.donation_count}{" "}
+                              {isVi ? "lượt đóng góp" : "contribution(s)"}
+                            </span>
+                          </div>
+                        </div>
 
-                          <div className="relative z-10 self-end sm:self-auto text-right shrink-0">
-                            <div className={`text-xs sm:text-sm whitespace-nowrap ${badge.textClass}`}>
-                              {formatVND(item.total_amount)}
-                            </div>
-                            <div className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
-                              +{bonusPoints.toLocaleString("vi-VN")}{isVi ? "đ thưởng" : " pts"}
-                            </div>
+                        <div className="text-right shrink-0 whitespace-nowrap">
+                          <div className={`text-xs sm:text-sm ${badge.textClass}`}>
+                            {formatVND(item.total_amount)}
+                          </div>
+                          <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                            +{bonusPoints.toLocaleString("vi-VN")} {isVi ? "điểm" : "pts"}
                           </div>
                         </div>
                       </div>
