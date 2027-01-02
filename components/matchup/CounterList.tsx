@@ -21,9 +21,12 @@ import {
   fetchOpenChallengeForHash,
   fetchUserChallengeQuota,
   toggleChallengeBoost,
+  getMasterCharactersMap,
+  getCachedMasterCharactersMap,
+  resolveLiveCharacter,
 } from "@/utils/supabase";
 import {
-  findCharacterByName,
+  Character,
   SlotCharacter,
   EquippedCharacter,
 } from "@/data/mockCharacters";
@@ -81,6 +84,21 @@ export default function CounterList({
   const { language, t, user } = useLanguage();
   const isVi = language === "vi";
   const [votedIds, setVotedIds] = useState<string[]>([]);
+  const [liveCharMap, setLiveCharMap] = useState<Record<string, Character>>(
+    () => getCachedMasterCharactersMap() || {}
+  );
+
+  useEffect(() => {
+    let active = true;
+    getMasterCharactersMap().then((map) => {
+      if (active && Object.keys(map).length > 0) {
+        setLiveCharMap(map);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [votingId, setVotingId] = useState<string | null>(null);
   const [localVoteCounts, setLocalVoteCounts] = useState<Record<string, number>>({});
   const [orderedIds, setOrderedIds] = useState<string[]>([]);
@@ -823,7 +841,7 @@ export default function CounterList({
                       const name = typeof entry === "string" ? entry : entry?.name;
                       const bond = typeof entry === "object" ? entry?.bond : null;
                       const gears = typeof entry === "object" ? entry?.gears : [];
-                      const char = findCharacterByName(name || "");
+                      const char = resolveLiveCharacter(name || "", liveCharMap);
                       return char ? (
                         <CharacterCard
                           key={`${item.id}-char-${slotIdx}`}
@@ -1119,7 +1137,7 @@ export default function CounterList({
                 {(defenseTeamSlots && defenseTeamSlots.length > 0
                   ? defenseTeamSlots.filter((s): s is EquippedCharacter => Boolean(s))
                   : (defenseTeamNames || [])
-                      .map((n) => findCharacterByName(n))
+                      .map((n) => resolveLiveCharacter(n, liveCharMap))
                       .filter((c): c is EquippedCharacter => Boolean(c))
                 ).map((entry, i) => (
                   <CharacterCard

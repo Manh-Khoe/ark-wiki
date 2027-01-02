@@ -150,6 +150,10 @@ function CharacterCard({
   }, []);
 
   useEffect(() => {
+    setImageError(false);
+  }, [character?.avatarUrl]);
+
+  useEffect(() => {
     if (!character) return;
     let active = true;
     getMasterCharacterRarities().then((map) => {

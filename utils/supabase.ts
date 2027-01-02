@@ -1,5 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
-import { SlotCharacter } from "@/data/mockCharacters";
+import {
+  Character,
+  REAL_CHARACTERS,
+  SlotCharacter,
+  findCharacterByName,
+} from "@/data/mockCharacters";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -994,24 +999,36 @@ export interface RedeemCodeRecord {
   created_at?: string;
 }
 
-// Cache cục bộ cho Meta Builds & Rarity để tránh re-fetch liên tục
+// Cache cục bộ cho Meta Builds, Rarity & Live Master Characters để tránh re-fetch liên tục
 let cachedMetaBuilds: Record<string, CharacterMetaBuild> | null = null;
 let cachedCharacterRarities: Record<string, number> | null = null;
+let cachedMasterCharacters: Record<string, Character> | null = null;
 let metaBuildsFetchPromise: Promise<Record<string, CharacterMetaBuild>> | null = null;
 
+function normalizeMasterElement(el?: string | null): Character["element"] {
+  const val = (el || "").toLowerCase().trim();
+  if (val === "fire" || val === "flame" || val === "hỏa") return "Flame";
+  if (val === "water" || val === "thủy") return "Water";
+  if (val === "nature" || val === "wind" || val === "earth" || val === "mộc") return "Nature";
+  if (val === "light" || val === "quang") return "Light";
+  if (val === "dark" || val === "ám") return "Dark";
+  return "Flame";
+}
+
 /**
- * Xóa cache Meta Builds, Rarity và Trang Bị để cập nhật ngay lập tức khi Admin chỉnh sửa
+ * Xóa cache Meta Builds, Rarity, Master Characters và Trang Bị để cập nhật ngay lập tức khi Admin chỉnh sửa
  */
 export function invalidateMetaBuildsCache(): void {
   cachedMetaBuilds = null;
   cachedCharacterRarities = null;
+  cachedMasterCharacters = null;
   metaBuildsFetchPromise = null;
   characterEquipmentStatsCache.clear();
   pendingStatsRequests.clear();
 }
 
 /**
- * Lấy danh sách thống kê Meta Build & đồng bộ map Rarity của toàn bộ tướng từ bảng master_characters
+ * Lấy danh sách thống kê Meta Build, Rarity & thông tin đầy đủ (avatar/element/role) của toàn bộ tướng từ bảng master_characters
  */
 export async function getMasterMetaBuilds(): Promise<Record<string, CharacterMetaBuild>> {
   if (cachedMetaBuilds) return cachedMetaBuilds;
@@ -1022,17 +1039,41 @@ export async function getMasterMetaBuilds(): Promise<Record<string, CharacterMet
       if (!isSupabaseConfigured) return {};
       const { data, error } = await supabase
         .from("master_characters")
-        .select("id, name, rarity, meta_build");
+        .select("id, name, element, role, avatar_url, rarity, meta_build");
 
       if (error || !data) return {};
 
       const map: Record<string, CharacterMetaBuild> = {};
       const rarityMap: Record<string, number> = {};
+      const charMap: Record<string, Character> = {};
       for (const row of data) {
         const parsedRarity = Number(row.rarity);
         const safeRarity = [3, 4, 5].includes(parsedRarity) ? parsedRarity : 5;
-        if (row.name) rarityMap[row.name.toLowerCase().trim()] = safeRarity;
-        if (row.id) rarityMap[row.id.toLowerCase().trim()] = safeRarity;
+        const nameKey = row.name ? String(row.name).toLowerCase().trim() : "";
+        const idKey = row.id ? String(row.id).toLowerCase().trim() : "";
+        if (nameKey) rarityMap[nameKey] = safeRarity;
+        if (idKey) rarityMap[idKey] = safeRarity;
+
+        if (nameKey) {
+          const staticMatch = REAL_CHARACTERS.find(
+            (rc) =>
+              rc.name.toLowerCase().trim() === nameKey ||
+              (idKey && rc.id.toLowerCase().trim() === idKey)
+          );
+          const charObj: Character = {
+            id: row.id || staticMatch?.id || `char-${nameKey.replace(/[^a-z0-9]+/g, "-")}`,
+            name: row.name,
+            element: row.element
+              ? normalizeMasterElement(row.element)
+              : staticMatch?.element || "Flame",
+            role: (row.role || staticMatch?.role || "Warrior") as Character["role"],
+            avatarUrl: row.avatar_url || staticMatch?.avatarUrl || "",
+            rarity: safeRarity,
+            stars: safeRarity,
+          };
+          charMap[nameKey] = charObj;
+          if (idKey) charMap[idKey] = charObj;
+        }
 
         if (row.meta_build && (row.meta_build.top_bond || row.meta_build.top_sets)) {
           map[row.name.toLowerCase().trim()] = row.meta_build;
@@ -1041,6 +1082,7 @@ export async function getMasterMetaBuilds(): Promise<Record<string, CharacterMet
       }
       cachedMetaBuilds = map;
       cachedCharacterRarities = rarityMap;
+      cachedMasterCharacters = charMap;
       return map;
     } catch {
       return {};
@@ -1059,6 +1101,42 @@ export async function getMasterCharacterRarities(): Promise<Record<string, numbe
   if (cachedCharacterRarities) return cachedCharacterRarities;
   await getMasterMetaBuilds();
   return cachedCharacterRarities || {};
+}
+
+/**
+ * Lấy map toàn bộ tướng sống từ bảng master_characters (dùng chung cache, hỗ trợ tướng mới thêm ngoài 210 tướng tĩnh)
+ */
+export async function getMasterCharactersMap(): Promise<Record<string, Character>> {
+  if (cachedMasterCharacters) return cachedMasterCharacters;
+  await getMasterMetaBuilds();
+  return cachedMasterCharacters || {};
+}
+
+export function getCachedMasterCharactersMap(): Record<string, Character> | null {
+  return cachedMasterCharacters;
+}
+
+/**
+ * Tra cứu thông tin tướng ưu tiên danh sách sống từ Supabase (master_characters), chỉ fallback về static 210 tướng nếu chưa có trong DB
+ */
+export function resolveLiveCharacter(
+  name?: string | null,
+  liveMap?: Record<string, Character> | null
+): Character | null {
+  if (!name || name.trim() === "" || name === "[Trống]") return null;
+  const key = name.toLowerCase().trim();
+  const mapToUse = liveMap || cachedMasterCharacters;
+  const fromLive = mapToUse?.[key];
+  if (fromLive) {
+    if (fromLive.avatarUrl) return fromLive;
+    const staticFallback = REAL_CHARACTERS.find(
+      (rc) => rc.name.toLowerCase().trim() === key
+    );
+    return staticFallback?.avatarUrl
+      ? { ...fromLive, avatarUrl: staticFallback.avatarUrl }
+      : fromLive;
+  }
+  return findCharacterByName(name);
 }
 
 export interface CommunityBondStat {

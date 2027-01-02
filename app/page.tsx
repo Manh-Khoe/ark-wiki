@@ -14,10 +14,14 @@ import {
 } from "@dnd-kit/core";
 import {
   Character,
-  findCharacterByName,
   EquippedCharacter,
   SlotCharacter,
 } from "@/data/mockCharacters";
+import {
+  getMasterCharactersMap,
+  getCachedMasterCharactersMap,
+  resolveLiveCharacter,
+} from "@/utils/supabase";
 import CharacterPicker from "@/components/matchup/CharacterPicker";
 import CharacterCard from "@/components/matchup/CharacterCard";
 import GVGMatchupTab from "@/components/matchup/GVGMatchupTab";
@@ -72,7 +76,22 @@ function MatchupPageContent() {
   const [mode, setMode] = useState<GameMode>("gvg");
   const [isEditingCounter, setIsEditingCounter] = useState(false);
   const [isSolvingChallenge, setIsSolvingChallenge] = useState(false);
+  const [liveCharMap, setLiveCharMap] = useState<Record<string, Character>>(
+    () => getCachedMasterCharactersMap() || {}
+  );
   const isDefenseLocked = isEditingCounter || isSolvingChallenge;
+
+  useEffect(() => {
+    let active = true;
+    getMasterCharactersMap().then((map) => {
+      if (active && Object.keys(map).length > 0) {
+        setLiveCharMap(map);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Đồng bộ URL query (?tab=meta vs ?edit / ?challenge / ?post_challenge=1) với tab đang hiển thị
   useEffect(() => {
@@ -172,33 +191,43 @@ function MatchupPageContent() {
       .slice(0, count);
     if (names.length === 0) return;
 
-    const slots: (EquippedCharacter | null)[] = new Array(count).fill(null);
-    names.forEach((name, idx) => {
-      const char = findCharacterByName(name);
-      if (char) {
-        slots[idx] = { ...char, bond: null, gears: [] };
-      }
-    });
+    let cancelled = false;
+    (async () => {
+      const resolvedMap = await getMasterCharactersMap();
+      if (cancelled) return;
 
-    const allySlots: (EquippedCharacter | null)[] = new Array(count).fill(null);
-    if (offParam) {
-      const offNames = offParam
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .slice(0, count);
-      offNames.forEach((name, idx) => {
-        const char = findCharacterByName(name);
+      const slots: (EquippedCharacter | null)[] = new Array(count).fill(null);
+      names.forEach((name, idx) => {
+        const char = resolveLiveCharacter(name, resolvedMap);
         if (char) {
-          allySlots[idx] = { ...char, bond: null, gears: [] };
+          slots[idx] = { ...char, bond: null, gears: [] };
         }
       });
-    }
 
-    setMode(targetMode);
-    setEnemyTeam(slots);
-    setAllyTeam(allySlots);
-    setActiveTab("gvg");
+      const allySlots: (EquippedCharacter | null)[] = new Array(count).fill(null);
+      if (offParam) {
+        const offNames = offParam
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, count);
+        offNames.forEach((name, idx) => {
+          const char = resolveLiveCharacter(name, resolvedMap);
+          if (char) {
+            allySlots[idx] = { ...char, bond: null, gears: [] };
+          }
+        });
+      }
+
+      setMode(targetMode);
+      setEnemyTeam(slots);
+      setAllyTeam(allySlots);
+      setActiveTab("gvg");
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [defParam, offParam, modeParam, editCounterId, challengeParam]);
 
   // Tab 1: GVG / Arena Matchup
@@ -780,7 +809,7 @@ function MatchupPageContent() {
       const name = typeof item === "string" ? item : item.name;
       const bond = typeof item === "object" ? item.bond : null;
       const gears = typeof item === "object" ? item.gears : [];
-      const baseChar = findCharacterByName(name);
+      const baseChar = resolveLiveCharacter(name, liveCharMap);
       if (!baseChar) return null;
       return {
         ...baseChar,

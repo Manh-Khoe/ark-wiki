@@ -8,7 +8,6 @@ import {
   Character,
   EquippedCharacter,
   SlotCharacter,
-  findCharacterByName,
 } from "@/data/mockCharacters";
 import DroppableSlot from "./DroppableSlot";
 import {
@@ -35,6 +34,8 @@ import {
   getPublicDisplayName,
   TacticalTag,
   sanitizeTextInput,
+  getMasterCharactersMap,
+  resolveLiveCharacter,
 } from "@/utils/supabase";
 import {
   ArrowUpDown,
@@ -486,45 +487,46 @@ export default function GVGMatchupTab({
           (m) => m.parent_id === counterRow.id && m.team_type === "offense"
         );
 
-        // Hỗ trợ cả tướng mới thêm từ master_characters chưa có trong static JSON
+        // Tra cứu thông tin tướng sống từ master_characters (hỗ trợ cả tướng mới thêm ngoài 210 tướng tĩnh)
+        const baseLiveMap = await getMasterCharactersMap();
+        const liveMap: Record<string, Character> = { ...baseLiveMap };
         const missingNames = allMembers
           .map((m) => m.character_name)
-          .filter((n) => n && !findCharacterByName(n));
+          .filter((n) => n && !liveMap[n.trim().toLowerCase()]);
 
-        const dbCharMap = new Map<string, Character>();
         if (missingNames.length > 0) {
           const { data: dbChars } = await supabase
             .from("master_characters")
             .select("id, name, element, role, avatar_url, rarity")
             .in("name", missingNames);
           (dbChars || []).forEach((dc: any) => {
-            dbCharMap.set(dc.name.trim().toLowerCase(), {
+            if (!dc?.name) return;
+            const elRaw = String(dc.element || "").toLowerCase().trim();
+            const safeEl =
+              elRaw === "water" || elRaw === "thủy"
+                ? "Water"
+                : elRaw === "nature" || elRaw === "wind" || elRaw === "earth" || elRaw === "mộc"
+                ? "Nature"
+                : elRaw === "light" || elRaw === "quang"
+                ? "Light"
+                : elRaw === "dark" || elRaw === "ám"
+                ? "Dark"
+                : "Flame";
+            const safeRarity = [3, 4, 5].includes(Number(dc.rarity)) ? Number(dc.rarity) : 5;
+            liveMap[dc.name.trim().toLowerCase()] = {
               id: dc.id,
               name: dc.name,
-              element: (dc.element || "fire") as any,
-              role: (dc.role || "Warrior") as any,
-              rarity: dc.rarity || 5,
-              stars: dc.rarity || 5,
+              element: safeEl,
+              role: (dc.role || "Warrior") as Character["role"],
+              rarity: safeRarity,
+              stars: safeRarity,
               avatarUrl: dc.avatar_url || "",
-            });
+            };
           });
         }
 
-        const resolveChar = (name: string): Character | null => {
-          if (!name) return null;
-          return (
-            findCharacterByName(name) ||
-            dbCharMap.get(name.trim().toLowerCase()) || {
-              id: name.toLowerCase().replace(/\s+/g, "-"),
-              name,
-              element: "fire" as any,
-              role: "Warrior" as any,
-              rarity: 5,
-              stars: 5,
-              avatarUrl: "",
-            }
-          );
-        };
+        const resolveChar = (name: string): Character | null =>
+          resolveLiveCharacter(name, liveMap);
 
         const matchupRel = Array.isArray(counterRow.matchups)
           ? counterRow.matchups[0]
@@ -712,47 +714,47 @@ export default function GVGMatchupTab({
         if (loadSeq !== challengeLoadSeqRef.current) return;
 
         const defMembers = (defRows as TeamMemberRecord[]) || [];
+        const baseLiveMap = await getMasterCharactersMap();
+        const liveMap: Record<string, Character> = { ...baseLiveMap };
         const missingNames = defMembers
           .map((m) => m.character_name)
-          .filter((n) => n && !findCharacterByName(n));
+          .filter((n) => n && !liveMap[n.trim().toLowerCase()]);
 
-        const dbCharMap = new Map<string, Character>();
         if (missingNames.length > 0) {
           const { data: dbChars } = await supabase
             .from("master_characters")
-            .select("*")
+            .select("id, name, element, role, avatar_url, rarity")
             .in("name", missingNames);
           (dbChars || []).forEach((row: any) => {
             if (!row?.name) return;
-            dbCharMap.set(row.name.toLowerCase(), {
-              id: `db-${row.id}`,
+            const elRaw = String(row.element || "").toLowerCase().trim();
+            const safeEl =
+              elRaw === "water" || elRaw === "thủy"
+                ? "Water"
+                : elRaw === "nature" || elRaw === "wind" || elRaw === "earth" || elRaw === "mộc"
+                ? "Nature"
+                : elRaw === "light" || elRaw === "quang"
+                ? "Light"
+                : elRaw === "dark" || elRaw === "ám"
+                ? "Dark"
+                : "Flame";
+            const safeRarity = [3, 4, 5].includes(Number(row.rarity)) ? Number(row.rarity) : 5;
+            liveMap[row.name.trim().toLowerCase()] = {
+              id: row.id,
               name: row.name,
-              element: row.element || "Flame",
-              role: row.role || "Warrior",
-              rarity: Number(row.rarity || 5) as 3 | 4 | 5,
-              stars: Number(row.rarity || 5) as 3 | 4 | 5,
+              element: safeEl,
+              role: (row.role || "Warrior") as Character["role"],
+              rarity: safeRarity,
+              stars: safeRarity,
               avatarUrl: row.avatar_url || "",
-            });
+            };
           });
         }
 
         if (loadSeq !== challengeLoadSeqRef.current) return;
 
-        const resolveChar = (name: string): Character | null => {
-          const fromJson = findCharacterByName(name);
-          if (fromJson) return fromJson;
-          const fromDb = dbCharMap.get(name.toLowerCase());
-          if (fromDb) return fromDb;
-          return {
-            id: `unknown-${name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
-            name,
-            element: "Flame",
-            role: "Warrior",
-            rarity: 5,
-            stars: 5,
-            avatarUrl: "",
-          };
-        };
+        const resolveChar = (name: string): Character | null =>
+          resolveLiveCharacter(name, liveMap);
 
         const matchupRel = Array.isArray(challengeRow.matchups)
           ? challengeRow.matchups[0]
