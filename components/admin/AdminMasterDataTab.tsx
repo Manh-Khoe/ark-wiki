@@ -137,7 +137,6 @@ export default function AdminMasterDataTab({
     role: "Warrior",
     rarity: 5,
     avatar_url: "",
-    detail_url: "",
   });
 
   // Subtab 2: Bond (`master_bonds`)
@@ -536,21 +535,58 @@ export default function AdminMasterDataTab({
   // Handlers CRUD Tướng
   const handleSaveCharMaster = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!charForm.name.trim()) {
+    const cleanName = sanitizeTextInput(charForm.name, 80);
+    if (!cleanName) {
       showToast("Vui lòng nhập tên tướng!", "error");
       return;
     }
+
+    // Kiểm tra trùng tên tướng (không phân biệt hoa/thường) trước khi gọi DB
+    const duplicateChar = characterList.find(
+      (c) =>
+        c.name.trim().toLowerCase() === cleanName.toLowerCase() &&
+        c.id !== editingCharId
+    );
+    if (duplicateChar) {
+      const hiddenHint =
+        duplicateChar.is_active === false
+          ? " (hiện đang bị ẩn — hãy lọc Trạng thái: Đang ẩn để bật lại)"
+          : "";
+      showToast(
+        `Tướng "${duplicateChar.name}" đã tồn tại trong danh sách${hiddenHint}.`,
+        "error"
+      );
+      return;
+    }
+
     setSubmittingMaster(true);
     try {
-      const slug = charForm.name.trim().toLowerCase().replace(/\s+/g, "-");
-      const recordId = editingCharId || `char-${slug}`;
+      const baseSlug =
+        normalizeVietnamese(cleanName)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || `hero-${Date.now()}`;
+
+      let recordId = editingCharId || "";
+      if (!editingCharId) {
+        const existingIds = new Set(
+          characterList.map((c) => c.id.toLowerCase())
+        );
+        let candidate = `char-${baseSlug}`;
+        let suffix = 2;
+        while (existingIds.has(candidate.toLowerCase())) {
+          candidate = `char-${baseSlug}-${suffix}`;
+          suffix += 1;
+        }
+        recordId = candidate;
+      }
+
       const payload = {
-        name: sanitizeTextInput(charForm.name, 80),
+        name: cleanName,
         element: charForm.element,
         role: charForm.role,
         rarity: [3, 4, 5].includes(Number(charForm.rarity)) ? Number(charForm.rarity) : 5,
         avatar_url: sanitizeSafeUrl(charForm.avatar_url) || undefined,
-        detail_url: sanitizeSafeUrl(charForm.detail_url) || undefined,
       };
 
       if (editingCharId) {
@@ -564,7 +600,21 @@ export default function AdminMasterDataTab({
         const { error } = await supabase
           .from("master_characters")
           .insert([{ id: recordId, ...payload, is_active: true }]);
-        if (error) throw error;
+        if (error) {
+          const msgLower = String(error.message || "").toLowerCase();
+          const isPkeyCollision =
+            error.code === "23505" &&
+            msgLower.includes("master_characters_pkey");
+          if (isPkeyCollision) {
+            const fallbackId = `char-${baseSlug}-${Date.now().toString(36).slice(-4)}`;
+            const { error: retryErr } = await supabase
+              .from("master_characters")
+              .insert([{ id: fallbackId, ...payload, is_active: true }]);
+            if (retryErr) throw retryErr;
+          } else {
+            throw error;
+          }
+        }
         showToast(`Đã thêm tướng mới: ${payload.name}`);
       }
 
@@ -579,11 +629,20 @@ export default function AdminMasterDataTab({
         role: "Warrior",
         rarity: 5,
         avatar_url: "",
-        detail_url: "",
       });
       await onRefreshCharacters();
     } catch (err: any) {
-      showToast(err.message || "Lỗi lưu tướng", "error");
+      const msgLower = String(err?.message || "").toLowerCase();
+      if (
+        err?.code === "23505" ||
+        msgLower.includes("master_characters_name_key") ||
+        msgLower.includes("master_characters_pkey") ||
+        msgLower.includes("duplicate key")
+      ) {
+        showToast("Tướng này đã tồn tại trong danh sách!", "error");
+      } else {
+        showToast(err?.message || "Lỗi lưu tướng", "error");
+      }
     } finally {
       setSubmittingMaster(false);
     }
@@ -599,7 +658,6 @@ export default function AdminMasterDataTab({
       role: "Warrior",
       rarity: 5,
       avatar_url: "",
-      detail_url: "",
     });
   };
 
@@ -1149,7 +1207,6 @@ export default function AdminMasterDataTab({
                     role: "Warrior",
                     rarity: 5,
                     avatar_url: "",
-                    detail_url: "",
                   });
                   setShowCharForm(true);
                 }}
@@ -1327,21 +1384,6 @@ export default function AdminMasterDataTab({
                     </span>
                   </div>
                 )}
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  URL Chi Tiết (Wiki Link)
-                </label>
-                <input
-                  type="text"
-                  placeholder="https://arkrecodewiki.miraheze.org/wiki/..."
-                  value={charForm.detail_url}
-                  onChange={(e) =>
-                    setCharForm({ ...charForm, detail_url: e.target.value })
-                  }
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white"
-                />
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -1600,7 +1642,6 @@ export default function AdminMasterDataTab({
                               role: char.role || "Warrior",
                               rarity: charRarity,
                               avatar_url: char.avatar_url || "",
-                              detail_url: "",
                             });
                             window.scrollTo({ top: 120, behavior: "smooth" });
                           }}

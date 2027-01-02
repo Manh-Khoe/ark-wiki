@@ -4,6 +4,14 @@ Tài liệu này đóng vai trò là **"Bộ nhớ cốt lõi" (AI Context Manag
 
 ---
 
+## 🎯 QUY TẮC BẮT BUỘC: SURGICAL FIX & CHỐNG HỒI QUY
+1. **1 Lượt = 1 Vấn Đề (Atomic Scope):** Chỉ sửa đúng lỗi/tính năng được yêu cầu. Tuyệt đối KHÔNG tự ý "tiện tay" tối ưu layout, đổi nguồn ảnh/icon, đổi thuật ngữ hay chỉnh sửa file không liên quan.
+2. **Cấm đổi nguồn dữ liệu đang chạy tốt:** Không tự ý thay URL ảnh/icon từ DB sang file cục bộ hoặc sửa logic lọc dữ liệu khi không được yêu cầu trực tiếp.
+3. **Đóng băng `utils/gvgMath.ts`:** Không sửa bất kỳ dòng nào trong file này.
+4. **Kiểm tra diff trước khi commit:** Luôn chạy `git diff --stat` để xác nhận danh sách file thay đổi chỉ nằm đúng trong phạm vi được giao.
+
+---
+
 ## 🚫 1. NGUYÊN TẮC BẢO TOÀN CSS & CẤU TRÚC GIAO DIỆN
 - **Tuyệt đối không tự ý xóa hoặc làm hỏng các class CSS cấu trúc**:
   - `flex`, `grid`, `col-span-*`, `gap-*`
