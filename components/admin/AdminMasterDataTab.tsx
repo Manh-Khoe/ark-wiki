@@ -26,6 +26,7 @@ import {
   Loader2,
   Trash2,
   Upload,
+  CloudDownload,
   Search,
   Eye,
   Tag as TagIcon,
@@ -69,6 +70,41 @@ function normalizeAdminElement(el?: string | null): CanonicalElement {
   if (val === "light" || val === "quang") return "Light";
   if (val === "dark" || val === "ám") return "Dark";
   return "Flame";
+}
+
+function getSupabaseHost(): string | null {
+  try {
+    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+    if (!raw) return null;
+    return new URL(raw).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function isExternalImageUrl(rawUrl?: string | null): boolean {
+  const trimmed = (rawUrl || "").trim();
+  if (!/^https?:\/\//i.test(trimmed)) return false;
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    const supabaseHost = getSupabaseHost();
+    if (supabaseHost && host === supabaseHost) return false;
+    if (!supabaseHost && host.endsWith(".supabase.co")) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function getExtensionFromMime(mime?: string | null): string {
+  const clean = (mime || "").split(";")[0].trim().toLowerCase();
+  if (clean === "image/png") return "png";
+  if (clean === "image/jpeg" || clean === "image/jpg") return "jpg";
+  if (clean === "image/webp") return "webp";
+  if (clean === "image/gif") return "gif";
+  if (clean === "image/avif") return "avif";
+  if (clean === "image/svg+xml") return "svg";
+  return "png";
 }
 
 // 12 Mã màu Hex gợi ý nhanh chuẩn cho Tag Chiến Thuật
@@ -125,6 +161,7 @@ export default function AdminMasterDataTab({
   // Storage garbage collection: Theo dõi các file vừa tải lên trong phiên sửa hiện tại
   const [pendingUploads, setPendingUploads] = useState<string[]>([]);
   const [uploadingAsset, setUploadingAsset] = useState<string | null>(null);
+  const [rehostingAsset, setRehostingAsset] = useState<string | null>(null);
 
   // File input refs
   const charFileInputRef = useRef<HTMLInputElement>(null);
@@ -221,9 +258,10 @@ export default function AdminMasterDataTab({
   };
 
   const handleUploadFile = async (
-    file: File,
+    file: File | Blob,
     folder: "characters" | "bonds" | "gears",
-    onSuccess: (publicUrl: string) => void
+    onSuccess: (publicUrl: string) => void,
+    options?: { preferredName?: string; successMessage?: string }
   ) => {
     if (!isSupabaseConfigured) {
       showToast("Supabase chưa được cấu hình", "error");
@@ -232,16 +270,33 @@ export default function AdminMasterDataTab({
 
     setUploadingAsset(folder);
     try {
-      const fileExt = file.name.split(".").pop()?.toLowerCase() || "png";
-      const cleanName = file.name
-        .replace(/\.[^/.]+$/, "")
-        .replace(/[^a-zA-Z0-9]/g, "-")
-        .toLowerCase();
+      const originalName = file instanceof File ? file.name : "";
+      const extFromName = originalName.includes(".")
+        ? originalName.split(".").pop()?.toLowerCase()
+        : "";
+      const fileExt =
+        extFromName && /^[a-z0-9]{2,5}$/.test(extFromName)
+          ? extFromName
+          : getExtensionFromMime(file.type);
+
+      const baseRaw =
+        options?.preferredName?.trim() ||
+        originalName.replace(/\.[^/.]+$/, "") ||
+        folder;
+      const cleanName =
+        normalizeVietnamese(baseRaw)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || folder;
       const filePath = `${folder}/${cleanName}-${Date.now()}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
         .from("game-assets")
-        .upload(filePath, file, { cacheControl: "3600", upsert: true });
+        .upload(filePath, file, {
+          cacheControl: "3600",
+          upsert: true,
+          contentType: file.type || undefined,
+        });
 
       if (uploadError) throw uploadError;
 
@@ -253,11 +308,87 @@ export default function AdminMasterDataTab({
       setPendingUploads((prev) => [...prev, filePath]);
 
       onSuccess(publicUrl);
-      showToast(`Tải ảnh lên thành công!`);
+      showToast(options?.successMessage || "Tải ảnh lên thành công!");
     } catch (err: any) {
       showToast(err.message || "Lỗi tải ảnh lên", "error");
     } finally {
       setUploadingAsset(null);
+    }
+  };
+
+  const handlePasteImage = (
+    e: React.ClipboardEvent,
+    folder: "characters" | "bonds" | "gears",
+    preferredName: string,
+    onSuccess: (publicUrl: string) => void
+  ) => {
+    const items = Array.from(e.clipboardData?.items || []);
+    const imageItem = items.find((item) => item.type.startsWith("image/"));
+    let imageFile: File | null = imageItem ? imageItem.getAsFile() : null;
+
+    if (!imageFile) {
+      const files = Array.from(e.clipboardData?.files || []);
+      imageFile = files.find((f) => f.type.startsWith("image/")) || null;
+    }
+
+    if (!imageFile) return;
+
+    e.preventDefault();
+    handleUploadFile(imageFile, folder, onSuccess, {
+      preferredName,
+      successMessage: "Đã dán và lưu ảnh về kho thành công!",
+    });
+  };
+
+  const handleRehostExternalImage = async (
+    rawUrl: string,
+    folder: "characters" | "bonds" | "gears",
+    preferredName: string,
+    onSuccess: (publicUrl: string) => void
+  ) => {
+    const trimmed = rawUrl.trim();
+    if (!isExternalImageUrl(trimmed)) return;
+    if (!isSupabaseConfigured) {
+      showToast("Supabase chưa được cấu hình", "error");
+      return;
+    }
+
+    setRehostingAsset(folder);
+    try {
+      const res = await fetch(trimmed, { mode: "cors" });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const contentType = res.headers.get("content-type") || "";
+      const blob = await res.blob();
+      const effectiveMime = contentType.startsWith("image/")
+        ? contentType
+        : blob.type;
+      if (!effectiveMime || !effectiveMime.startsWith("image/")) {
+        throw new Error("Không phải dữ liệu hình ảnh");
+      }
+
+      const ext = getExtensionFromMime(effectiveMime);
+      const safeName =
+        normalizeVietnamese(preferredName || folder)
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "") || folder;
+      const file = new File([blob], `${safeName}.${ext}`, {
+        type: effectiveMime.split(";")[0].trim(),
+      });
+
+      await handleUploadFile(file, folder, onSuccess, {
+        preferredName: safeName,
+        successMessage: "Đã lưu ảnh về kho Supabase!",
+      });
+    } catch {
+      showToast(
+        "Nguồn ảnh chặn tải tự động (CORS). Hãy chuột phải vào ảnh chọn 'Sao chép hình ảnh' rồi nhấn Ctrl+V vào ô này.",
+        "error"
+      );
+    } finally {
+      setRehostingAsset(null);
     }
   };
 
@@ -1323,11 +1454,17 @@ export default function AdminMasterDataTab({
               </div>
 
               {/* URL Avatar + Upload */}
-              <div>
+              <div
+                onPaste={(e) =>
+                  handlePasteImage(e, "characters", charForm.name, (url) =>
+                    setCharForm((prev) => ({ ...prev, avatar_url: url }))
+                  )
+                }
+              >
                 <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   URL Avatar Tướng & Upload File
                 </label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                   <input
                     type="text"
                     placeholder="VD: /icons/characters/chloe.png hoặc URL ảnh"
@@ -1335,7 +1472,7 @@ export default function AdminMasterDataTab({
                     onChange={(e) =>
                       setCharForm({ ...charForm, avatar_url: e.target.value })
                     }
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
+                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500"
                   />
                   <input
                     type="file"
@@ -1345,17 +1482,51 @@ export default function AdminMasterDataTab({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        handleUploadFile(file, "characters", (url) =>
-                          setCharForm((prev) => ({ ...prev, avatar_url: url }))
+                        handleUploadFile(
+                          file,
+                          "characters",
+                          (url) =>
+                            setCharForm((prev) => ({ ...prev, avatar_url: url })),
+                          { preferredName: charForm.name }
                         );
                       }
                     }}
                   />
+                  {isExternalImageUrl(charForm.avatar_url) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRehostExternalImage(
+                          charForm.avatar_url,
+                          "characters",
+                          charForm.name,
+                          (url) =>
+                            setCharForm((prev) => ({ ...prev, avatar_url: url }))
+                        )
+                      }
+                      disabled={
+                        uploadingAsset === "characters" ||
+                        rehostingAsset === "characters"
+                      }
+                      className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-semibold flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
+                      title="Tải ảnh ngoài và lưu về kho Supabase Storage"
+                    >
+                      {rehostingAsset === "characters" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CloudDownload className="h-3.5 w-3.5" />
+                      )}
+                      <span>Lưu về kho</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => charFileInputRef.current?.click()}
-                    disabled={uploadingAsset === "characters"}
-                    className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
+                    disabled={
+                      uploadingAsset === "characters" ||
+                      rehostingAsset === "characters"
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
                   >
                     {uploadingAsset === "characters" ? (
                       <Loader2 className="h-4 w-4 animate-spin text-rose-500" />
@@ -1365,6 +1536,9 @@ export default function AdminMasterDataTab({
                     <span>Tải ảnh lên</span>
                   </button>
                 </div>
+                <p className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                  Mẹo: Chuột phải ảnh trên web chọn &apos;Sao chép hình ảnh&apos; rồi nhấn Ctrl+V vào ô này để tự lưu về kho.
+                </p>
 
                 {/* Image Preview with click to zoom */}
                 {charForm.avatar_url && (
@@ -1975,11 +2149,17 @@ export default function AdminMasterDataTab({
                 </div>
 
                 {/* URL Thumbnail + Upload */}
-                <div>
+                <div
+                  onPaste={(e) =>
+                    handlePasteImage(e, "bonds", bondForm.name, (url) =>
+                      setBondForm((prev) => ({ ...prev, thumbnail_url: url }))
+                    )
+                  }
+                >
                   <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                     URL Thumbnail Bond & Upload File
                   </label>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                     <input
                       type="text"
                       placeholder="VD: /icons/bonds/sweet-dreams.png hoặc URL ảnh"
@@ -1987,7 +2167,7 @@ export default function AdminMasterDataTab({
                       onChange={(e) =>
                         setBondForm({ ...bondForm, thumbnail_url: e.target.value })
                       }
-                      className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
                     <input
                       type="file"
@@ -1997,20 +2177,57 @@ export default function AdminMasterDataTab({
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) {
-                          handleUploadFile(file, "bonds", (url) =>
-                            setBondForm((prev) => ({
-                              ...prev,
-                              thumbnail_url: url,
-                            }))
+                          handleUploadFile(
+                            file,
+                            "bonds",
+                            (url) =>
+                              setBondForm((prev) => ({
+                                ...prev,
+                                thumbnail_url: url,
+                              })),
+                            { preferredName: bondForm.name }
                           );
                         }
                       }}
                     />
+                    {isExternalImageUrl(bondForm.thumbnail_url) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRehostExternalImage(
+                            bondForm.thumbnail_url,
+                            "bonds",
+                            bondForm.name,
+                            (url) =>
+                              setBondForm((prev) => ({
+                                ...prev,
+                                thumbnail_url: url,
+                              }))
+                          )
+                        }
+                        disabled={
+                          uploadingAsset === "bonds" ||
+                          rehostingAsset === "bonds"
+                        }
+                        className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-semibold flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
+                        title="Tải ảnh ngoài và lưu về kho Supabase Storage"
+                      >
+                        {rehostingAsset === "bonds" ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <CloudDownload className="h-3.5 w-3.5" />
+                        )}
+                        <span>Lưu về kho</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => bondFileInputRef.current?.click()}
-                      disabled={uploadingAsset === "bonds"}
-                      className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
+                      disabled={
+                        uploadingAsset === "bonds" ||
+                        rehostingAsset === "bonds"
+                      }
+                      className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
                     >
                       {uploadingAsset === "bonds" ? (
                         <Loader2 className="h-4 w-4 animate-spin text-amber-500" />
@@ -2020,6 +2237,9 @@ export default function AdminMasterDataTab({
                       <span>Tải ảnh lên</span>
                     </button>
                   </div>
+                  <p className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                    Mẹo: Chuột phải ảnh trên web chọn &apos;Sao chép hình ảnh&apos; rồi nhấn Ctrl+V vào ô này để tự lưu về kho.
+                  </p>
 
                   {/* Bond Image Preview with zoom */}
                   {bondForm.thumbnail_url && (
@@ -2414,11 +2634,17 @@ export default function AdminMasterDataTab({
               </div>
 
               {/* URL Icon + Upload */}
-              <div>
+              <div
+                onPaste={(e) =>
+                  handlePasteImage(e, "gears", gearForm.name, (url) =>
+                    setGearForm((prev) => ({ ...prev, icon: url }))
+                  )
+                }
+              >
                 <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   URL Icon Set Gear & Upload File
                 </label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
                   <input
                     type="text"
                     placeholder="VD: /icons/gear/speed.png hoặc URL ảnh"
@@ -2426,7 +2652,7 @@ export default function AdminMasterDataTab({
                     onChange={(e) =>
                       setGearForm({ ...gearForm, icon: e.target.value })
                     }
-                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    className="flex-1 min-w-[180px] px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-cyan-500"
                   />
                   <input
                     type="file"
@@ -2436,17 +2662,51 @@ export default function AdminMasterDataTab({
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) {
-                        handleUploadFile(file, "gears", (url) =>
-                          setGearForm((prev) => ({ ...prev, icon: url }))
+                        handleUploadFile(
+                          file,
+                          "gears",
+                          (url) =>
+                            setGearForm((prev) => ({ ...prev, icon: url })),
+                          { preferredName: gearForm.name }
                         );
                       }
                     }}
                   />
+                  {isExternalImageUrl(gearForm.icon) && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleRehostExternalImage(
+                          gearForm.icon,
+                          "gears",
+                          gearForm.name,
+                          (url) =>
+                            setGearForm((prev) => ({ ...prev, icon: url }))
+                        )
+                      }
+                      disabled={
+                        uploadingAsset === "gears" ||
+                        rehostingAsset === "gears"
+                      }
+                      className="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/40 font-semibold flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
+                      title="Tải ảnh ngoài và lưu về kho Supabase Storage"
+                    >
+                      {rehostingAsset === "gears" ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <CloudDownload className="h-3.5 w-3.5" />
+                      )}
+                      <span>Lưu về kho</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => gearFileInputRef.current?.click()}
-                    disabled={uploadingAsset === "gears"}
-                    className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
+                    disabled={
+                      uploadingAsset === "gears" ||
+                      rehostingAsset === "gears"
+                    }
+                    className="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 font-semibold flex items-center gap-1.5 shrink-0 transition-colors disabled:opacity-50"
                   >
                     {uploadingAsset === "gears" ? (
                       <Loader2 className="h-4 w-4 animate-spin text-cyan-500" />
@@ -2456,6 +2716,9 @@ export default function AdminMasterDataTab({
                     <span>Tải ảnh lên</span>
                   </button>
                 </div>
+                <p className="mt-1 text-[10.5px] text-slate-500 dark:text-slate-400">
+                  Mẹo: Chuột phải ảnh trên web chọn &apos;Sao chép hình ảnh&apos; rồi nhấn Ctrl+V vào ô này để tự lưu về kho.
+                </p>
 
                 {/* Gear Icon Preview with zoom */}
                 {gearForm.icon && (
