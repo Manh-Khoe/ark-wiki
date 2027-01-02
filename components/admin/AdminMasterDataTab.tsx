@@ -59,6 +59,18 @@ const STANDARD_BOND_CLASSES = [
   "Medic",
 ] as const;
 
+type CanonicalElement = "Flame" | "Water" | "Nature" | "Light" | "Dark";
+
+function normalizeAdminElement(el?: string | null): CanonicalElement {
+  const val = (el || "").toLowerCase().trim();
+  if (val === "fire" || val === "flame" || val === "hỏa") return "Flame";
+  if (val === "water" || val === "thủy") return "Water";
+  if (val === "wind" || val === "nature" || val === "earth" || val === "mộc") return "Nature";
+  if (val === "light" || val === "quang") return "Light";
+  if (val === "dark" || val === "ám") return "Dark";
+  return "Flame";
+}
+
 // 12 Mã màu Hex gợi ý nhanh chuẩn cho Tag Chiến Thuật
 const PRESET_TAG_COLORS = [
   { hex: "#F43F5E", name: "Rose" },
@@ -133,7 +145,7 @@ export default function AdminMasterDataTab({
   const [charVisibleCount, setCharVisibleCount] = useState<number>(24);
   const [charForm, setCharForm] = useState({
     name: "",
-    element: "fire",
+    element: "Flame",
     role: "Warrior",
     rarity: 5,
     avatar_url: "",
@@ -339,14 +351,7 @@ export default function AdminMasterDataTab({
       if (!matchesVietnameseSearch(c.name, charMasterSearch)) return false;
 
       if (charElementFilter !== "all") {
-        const el = (c.element || "fire").toLowerCase();
-        if (charElementFilter === "wind") {
-          if (el !== "wind" && el !== "nature" && el !== "mộc") return false;
-        } else if (charElementFilter === "fire") {
-          if (el !== "fire" && el !== "flame" && el !== "hỏa") return false;
-        } else if (el !== charElementFilter) {
-          return false;
-        }
+        if (normalizeAdminElement(c.element) !== charElementFilter) return false;
       }
 
       if (charRoleFilter !== "all") {
@@ -376,7 +381,7 @@ export default function AdminMasterDataTab({
       }
       if (charSortBy === "element") {
         return (
-          (a.element || "fire").localeCompare(b.element || "fire") ||
+          normalizeAdminElement(a.element).localeCompare(normalizeAdminElement(b.element)) ||
           a.name.localeCompare(b.name, "vi")
         );
       }
@@ -583,7 +588,7 @@ export default function AdminMasterDataTab({
 
       const payload = {
         name: cleanName,
-        element: charForm.element,
+        element: normalizeAdminElement(charForm.element),
         role: charForm.role,
         rarity: [3, 4, 5].includes(Number(charForm.rarity)) ? Number(charForm.rarity) : 5,
         avatar_url: sanitizeSafeUrl(charForm.avatar_url) || undefined,
@@ -625,7 +630,7 @@ export default function AdminMasterDataTab({
       setShowCharForm(false);
       setCharForm({
         name: "",
-        element: "fire",
+        element: "Flame",
         role: "Warrior",
         rarity: 5,
         avatar_url: "",
@@ -654,7 +659,7 @@ export default function AdminMasterDataTab({
     setShowCharForm(false);
     setCharForm({
       name: "",
-      element: "fire",
+      element: "Flame",
       role: "Warrior",
       rarity: 5,
       avatar_url: "",
@@ -712,7 +717,7 @@ export default function AdminMasterDataTab({
             {
               id: char.id,
               name: char.name,
-              element: char.element || "fire",
+              element: normalizeAdminElement(char.element),
               role: char.role || "Warrior",
               avatar_url: char.avatar_url || null,
               is_active: nextActive,
@@ -752,7 +757,7 @@ export default function AdminMasterDataTab({
             {
               id: char.id,
               name: char.name,
-              element: char.element || "fire",
+              element: normalizeAdminElement(char.element),
               role: char.role || "Warrior",
               rarity: nextRarity,
               avatar_url: char.avatar_url || null,
@@ -1203,7 +1208,7 @@ export default function AdminMasterDataTab({
                   setEditingCharId(null);
                   setCharForm({
                     name: "",
-                    element: "fire",
+                    element: "Flame",
                     role: "Warrior",
                     rarity: 5,
                     avatar_url: "",
@@ -1270,11 +1275,11 @@ export default function AdminMasterDataTab({
                     className="w-full"
                     buttonClassName="!rounded-xl !py-2 !bg-slate-50 dark:!bg-slate-950 !border-slate-300 dark:!border-slate-700"
                     options={[
-                      { value: "fire", label: "Hỏa (Fire)" },
-                      { value: "water", label: "Thủy (Water)" },
-                      { value: "wind", label: "Phong / Tự Nhiên (Nature)" },
-                      { value: "light", label: "Quang (Light)" },
-                      { value: "dark", label: "Ám (Dark)" },
+                      { value: "Flame", label: "Hỏa (Flame)" },
+                      { value: "Water", label: "Thủy (Water)" },
+                      { value: "Nature", label: "Phong / Tự Nhiên (Nature)" },
+                      { value: "Light", label: "Quang (Light)" },
+                      { value: "Dark", label: "Ám (Dark)" },
                     ]}
                   />
                 </div>
@@ -1471,11 +1476,11 @@ export default function AdminMasterDataTab({
                 className="w-full"
                 options={[
                   { value: "all", label: "Hệ: Tất cả" },
-                  { value: "fire", label: "Flame" },
-                  { value: "water", label: "Water" },
-                  { value: "wind", label: "Nature" },
-                  { value: "light", label: "Light" },
-                  { value: "dark", label: "Dark" },
+                  { value: "Flame", label: "Flame" },
+                  { value: "Water", label: "Water" },
+                  { value: "Nature", label: "Nature" },
+                  { value: "Light", label: "Light" },
+                  { value: "Dark", label: "Dark" },
                 ]}
               />
 
@@ -1613,7 +1618,7 @@ export default function AdminMasterDataTab({
                             </span>
                           </div>
                           <span className="text-[10px] text-slate-400 block capitalize">
-                            {char.role || "Warrior"} • {char.element || "Fire"}
+                            {char.role || "Warrior"} • {normalizeAdminElement(char.element)}
                           </span>
                         </div>
                       </div>
@@ -1638,7 +1643,7 @@ export default function AdminMasterDataTab({
                             setShowCharForm(true);
                             setCharForm({
                               name: char.name,
-                              element: char.element || "fire",
+                              element: normalizeAdminElement(char.element),
                               role: char.role || "Warrior",
                               rarity: charRarity,
                               avatar_url: char.avatar_url || "",

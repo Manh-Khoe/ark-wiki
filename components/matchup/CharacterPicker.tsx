@@ -139,7 +139,7 @@ export default function CharacterPicker({
       const val = (el || "").toLowerCase().trim();
       if (val === "fire" || val === "flame" || val === "hỏa") return "Flame";
       if (val === "water" || val === "thủy") return "Water";
-      if (val === "nature" || val === "earth" || val === "mộc") return "Nature";
+      if (val === "nature" || val === "wind" || val === "earth" || val === "mộc") return "Nature";
       if (val === "light" || val === "quang") return "Light";
       if (val === "dark" || val === "ám") return "Dark";
       return "Flame";
